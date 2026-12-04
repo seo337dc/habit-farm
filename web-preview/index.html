@@ -69,7 +69,7 @@ body { background: var(--bg); color: var(--ink); font-family: var(--font-body); 
 .mood { position: absolute; top: 70px; left: 50%; transform: translateX(-50%); font-size: 12.5px; font-weight: 700; padding: 5px 12px; border-radius: 999px; white-space: nowrap; pointer-events: none; }
 .mood.warn { background: var(--warn-soft); color: var(--warn); }
 .mood.danger { background: var(--danger-soft); color: var(--danger); }
-.tap-hint { position: absolute; left: 50%; top: 68%; transform: translate(-50%, -50%); background: #ffffff; color: #1d2a1f; font-weight: 700; font-size: 13.5px;
+.tap-hint { position: absolute; left: 50%; top: 68%; transform: translate(-50%, -50%); z-index: 2; background: #ffffff; color: #1d2a1f; font-weight: 700; font-size: 13.5px;
   padding: 8px 14px; border-radius: 999px; box-shadow: 0 6px 16px rgb(0 0 0 / .18); pointer-events: none; white-space: nowrap; animation: bob 1.6s ease-in-out infinite; }
 @keyframes bob { 50% { transform: translate(-50%, calc(-50% - 6px)); } }
 .celebrate { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; pointer-events: none; }
@@ -179,7 +179,7 @@ details.fold > div { padding: 2px 0 14px; display: flex; flex-direction: column;
 .btn-new:disabled small { color: var(--muted); }
 :root[data-theme="dark"] .btn-new:not(:disabled) { background: #17304f; color: #9cc8ff; border-color: #2c5487; }
 @media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) .btn-new:not(:disabled) { background: #17304f; color: #9cc8ff; border-color: #2c5487; } :root:not([data-theme="light"]) .btn-new small { color: #8ab6ef; } }
-.btn-farm { position: absolute; right: 12px; bottom: 12px; z-index: 3; background: #fffdf6; color: #2a7438; font-family: var(--font-display); font-weight: 400; font-size: 15px;
+.btn-farm { position: absolute; left: 12px; top: 72px; z-index: 3; background: #fffdf6; color: #2a7438; font-family: var(--font-display); font-weight: 400; font-size: 15px;
   padding: 7px 14px 7px 8px; border-radius: 999px; box-shadow: 0 3px 0 rgb(0 0 0 / .12), 0 6px 14px rgb(30 60 30 / .18); }
 .btn-farm svg { width: 30px; height: 30px; flex: none; }
 .btn-farm b { font-family: var(--font-body); font-size: 11px; font-weight: 700; background: #2a7438; color: #fff; border-radius: 999px; padding: 1px 7px; margin-left: 2px; }
@@ -610,7 +610,7 @@ details.fold > div { padding: 2px 0 14px; display: flex; flex-direction: column;
     const blobs = tips.filter(p => p.d >= 1);
     let minX = baseX, maxX = baseX, minY = baseY;
     blobs.forEach(p => { minX = Math.min(minX, p.x - R * st.bx); maxX = Math.max(maxX, p.x + R * st.bx); minY = Math.min(minY, p.y - R * st.by); });
-    const TOP = 78, SIDE = 14;                         // 위쪽 팻말·연속 기록 칸과 좌우 여백
+    const TOP = 118, SIDE = 14;                        // 위쪽 팻말·농장 가기 버튼과 좌우 여백
     const k = Math.min(1, (baseY - TOP) / Math.max(1, baseY - minY), (baseX - SIDE) / Math.max(1, baseX - minX), (W - SIDE - baseX) / Math.max(1, maxX - baseX));
 
     ctx.save(); ctx.translate(baseX, baseY); ctx.scale(k, k); ctx.translate(-baseX, -baseY);
@@ -788,7 +788,18 @@ details.fold > div { padding: 2px 0 14px; display: flex; flex-direction: column;
     ? `<path d="${pt.d}" fill="${fruitColor(fr, pt.fill)}" opacity="${pt.a ?? 1}"/>`
     : `<path d="${pt.d}" fill="none" stroke="${fruitColor(fr, pt.stroke)}" stroke-width="${pt.w || 1.5}" stroke-linecap="round" opacity="${pt.a ?? 1}"/>`).join("")}</svg>`;
 
-  function renderHud() {
+  // 농장 가기 = 목표 팻말 바로 아래(왼쪽 위), 물 주기 안내 = 정원 그림 아래쪽
+  function placeOverlays() {
+    const stage = $("stage").getBoundingClientRect(), cv = $("scene").getBoundingClientRect();
+    const sign = document.querySelector("#hud .sign");
+    if (sign) $("openFarm").style.top = Math.round(sign.getBoundingClientRect().bottom - stage.top + 8) + "px";
+    const hint = document.querySelector("#hud .tap-hint");
+    if (hint) hint.style.top = Math.round(cv.bottom - stage.top - 34) + "px";
+  }
+  addEventListener("resize", placeOverlays);
+
+  function renderHud() { renderHudInner(); placeOverlays(); }
+  function renderHudInner() {
     const hud = $("hud");
     if (peek) {
       const pt = peekTree();
