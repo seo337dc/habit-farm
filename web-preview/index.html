@@ -156,7 +156,11 @@ details.fold > div { padding: 2px 0 14px; display: flex; flex-direction: column;
 .ring text { font-family: var(--font-display); font-size: 30px; fill: var(--ink); }
 .ad p { margin: 0; font-size: 13.5px; color: var(--muted); }
 .ad button { width: 100%; }
-.btn-farm { background: var(--sheet); color: var(--leaf-deep); border: 1px solid var(--line); font-family: var(--font-display); font-weight: 400; font-size: 18px; padding: 13px; }
+.scene-wrap { position: relative; }
+.btn-farm { position: absolute; right: 12px; bottom: 12px; z-index: 3; background: #fffdf6; color: #2a7438; font-family: var(--font-display); font-weight: 400; font-size: 15px;
+  padding: 7px 14px 7px 8px; border-radius: 999px; box-shadow: 0 3px 0 rgb(0 0 0 / .12), 0 6px 14px rgb(30 60 30 / .18); }
+.btn-farm svg { width: 30px; height: 30px; flex: none; }
+.btn-farm b { font-family: var(--font-body); font-size: 11px; font-weight: 700; background: #2a7438; color: #fff; border-radius: 999px; padding: 1px 7px; margin-left: 2px; }
 .farm-view { position: fixed; inset: 0; z-index: 15; background: #8fd0f2; display: flex; flex-direction: column; width: 100%; max-width: 430px; margin: 0 auto; box-shadow: 0 0 0 100vmax rgb(20 30 20 / .55); } /* PC에서도 휴대폰 폭으로 */
 .farm-view[hidden] { display: none; }
 .farm-bar { position: absolute; top: 12px; left: 0; right: 0; max-width: 430px; margin: 0 auto; padding: 0 12px; display: flex; gap: 8px; align-items: center; justify-content: space-between; z-index: 2; pointer-events: none; }
@@ -181,11 +185,12 @@ details.fold > div { padding: 2px 0 14px; display: flex; flex-direction: column;
   </div>
 
   <div class="stage" id="stage">
-    <canvas id="scene" aria-label="정원"></canvas>
+    <div class="scene-wrap">
+      <canvas id="scene" aria-label="정원"></canvas>
+      <button class="btn-farm" id="openFarm"></button>
+    </div>
     <div id="hud"></div>
   </div>
-
-  <button class="btn-farm" id="openFarm"></button>
 
   <section class="sheet" id="sheet"></section>
 
@@ -770,7 +775,8 @@ details.fold > div { padding: 2px 0 14px; display: flex; flex-direction: column;
     $("sheet").innerHTML = S.tree ? growSheet(S.tree) : plantSheet();
     $("log").innerHTML = S.log.map(l => `<li>${esc(l)}</li>`).join("") || `<li>아직 기록이 없어요.</li>`;
     $("decor").textContent = `꾸미기 재화 ${S.decor}`;
-    $("openFarm").textContent = `농장으로 이동 · ${S.farm.length}그루`;
+    $("openFarm").innerHTML = `<svg viewBox="0 0 32 32" aria-hidden="true"><path d="M4 15 16 5l12 10v13H4z" fill="#d9603f"/><path d="M7 16h18v12H7z" fill="#fbf3e4"/><path d="M13 20h6v8h-6z" fill="#8a5a3a"/><path d="M2 16 16 4l14 12" fill="none" stroke="#b8492f" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/></svg>농장 가기<b>${S.farm.length}</b>`;
+    $("openFarm").setAttribute("aria-label", `농장으로 이동, 나무 ${S.farm.length}그루`);
     $("book").innerHTML = S.book.length ? `<div class="shelf">${S.book.map(e => `<div class="jar">${fruitIcon(FRUITS[e.fi ?? 0])}<b>${esc(e.fruit)}</b><span>${esc(e.goal)}</span><span>${e.days}일 · ${e.harvested.slice(5).replace("-", ".")}</span></div>`).join("")}</div>`
       : `<p class="empty">나무를 끝까지 키워 열매를 수확하면 여기에 하나씩 모여요.</p>`;
     bind();
