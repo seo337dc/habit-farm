@@ -53,16 +53,20 @@ namespace MiniGarden.FruitHabit.Presentation.DebugTools
             scroll = GUILayout.BeginScrollView(scroll);
 
             habit.RefreshDailyState();
-            var t = habit.Data.currentTree;
+            var t = habit.Current;
             GUILayout.Label($"오늘(KST): {Kst.TodayKey(clock)}   (+{clock.DayOffset}일)");
-            if (t == null)
+            GUILayout.Label($"정원 나무 {habit.Data.growingTrees.Count}/{habit.HabitSlots}칸 (최대 {GrowthRules.MaxHabits}, 수확마다 1칸)");
+            foreach (var g in habit.Data.growingTrees)
+                if (Btn((g == t ? "▶ " : "") + $"{g.goal.text} · {g.fruitType}{(g.harvestedDate != null ? " · 수확함" : "")}")) habit.Select(g.treeId);
+            if (t == null || habit.CanAddHabit)
             {
-                GUILayout.Label("나무 없음. 목표를 정하고 씨앗을 심으세요.");
+                GUILayout.Label(t == null ? "나무 없음. 목표를 정하고 씨앗을 심으세요." : "새 습관 추가하기");
                 goalInput = GUILayout.TextField(goalInput, 20);
                 if (Btn($"열매: {FruitTypes.All[fruitIndex]} (눌러서 바꾸기)")) fruitIndex = (fruitIndex + 1) % FruitTypes.All.Length;
                 if (Btn("씨앗 심기")) Log($"씨앗 심기 → {habit.PlantSeed(goalInput, FruitTypes.All[fruitIndex])}");
+                t = habit.Current;
             }
-            else
+            if (t != null)
             {
                 GUILayout.Label($"목표: {t.goal.text}   열매: {t.fruitType}");
                 GUILayout.Label($"단계: {t.stage}   XP: {t.totalXp}   달성 일수: {t.achievedDays}");

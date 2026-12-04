@@ -157,6 +157,22 @@ details.fold > div { padding: 2px 0 14px; display: flex; flex-direction: column;
 .ad p { margin: 0; font-size: 13.5px; color: var(--muted); }
 .ad button { width: 100%; }
 .scene-wrap { position: relative; }
+.habit-bar { display: flex; gap: 6px; align-items: center; margin-bottom: -4px; }
+.habit-bar[hidden] { display: none; }
+.habits { flex: 1; min-width: 0; display: flex; gap: 6px; overflow-x: auto; scrollbar-width: none; padding: 2px 1px; }
+.habits::-webkit-scrollbar { display: none; }
+.habit-bar button { flex: none; background: var(--sheet); color: var(--ink); border: 1.5px solid var(--line); border-radius: 999px; padding: 5px 11px 5px 6px; font-size: 13px; font-weight: 700; gap: 5px; max-width: 150px; }
+.habits button svg { width: 22px; height: 22px; flex: none; }
+.habits button span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.habits button i { font-style: normal; font-size: 11px; border-radius: 999px; padding: 0 6px; flex: none; }
+.habits button i.ok { background: var(--leaf-soft); color: var(--leaf-deep); }
+.habits button i.warn { background: var(--warn-soft); color: var(--warn); }
+.habits button i.danger { background: var(--danger-soft); color: var(--danger); }
+.habits button i.done { background: #fff1c9; color: #8a5a00; }
+.habits button[aria-pressed="true"] { border-color: var(--leaf); background: var(--leaf-soft); }
+.habit-bar .add { color: var(--leaf-deep); border-style: dashed; padding: 6px 12px; }
+.habit-bar .add[aria-disabled="true"] { color: var(--muted); }
+.habit-bar .add { padding: 6px 10px; } .habit-bar .add small { font-size: 11px; font-weight: 500; opacity: .8; }
 .btn-farm { position: absolute; right: 12px; bottom: 12px; z-index: 3; background: #fffdf6; color: #2a7438; font-family: var(--font-display); font-weight: 400; font-size: 15px;
   padding: 7px 14px 7px 8px; border-radius: 999px; box-shadow: 0 3px 0 rgb(0 0 0 / .12), 0 6px 14px rgb(30 60 30 / .18); }
 .btn-farm svg { width: 30px; height: 30px; flex: none; }
@@ -182,6 +198,11 @@ details.fold > div { padding: 2px 0 14px; display: flex; flex-direction: column;
     <span class="brand">habit farm</span>
     <span class="pill" id="today"></span>
     <span class="pill preview" title="Unity 빌드가 아니라 같은 규칙을 웹으로 옮긴 확인용 화면이에요.">미리보기</span>
+  </div>
+
+  <div class="habit-bar" id="habitBar">
+    <div class="habits" id="habits" role="group" aria-label="내 습관 나무"></div>
+    <button class="add" id="addHabit"></button>
   </div>
 
   <div class="stage" id="stage">
@@ -281,10 +302,26 @@ details.fold > div { padding: 2px 0 14px; display: flex; flex-direction: column;
   const fruitColor = (fr, k) => fr[k] || FRUIT_INK[k];
   const DAY = 86400000, KST = 9 * 3600000, TAPS_NEEDED = 5;
 
-  const fresh = () => ({ tree: null, farm: [], book: [], decor: 0, dayOffset: 0, log: [] });
-  let S = load() || fresh();
-  S.farm = S.farm || [];
-  let ui = { fruit: 0, preset: PRESETS[0][0], custom: "", editing: false, confirmReset: false, taps: 0, err: "" };
+  // 여러 습관: S.trees(정원 나무들) + S.sel(고른 나무). S.tree는 고른 나무를 가리키는 바로가기(저장 안 됨).
+  // S.tree = 새 나무 → 추가하고 고름, S.tree = null → 고른 나무를 정원에서 뺌.
+  const fresh = () => attach({ trees: [], sel: 0, farm: [], book: [], decor: 0, dayOffset: 0, log: [] });
+  function attach(o) {
+    if (!Array.isArray(o.trees)) o.trees = o.tree ? [o.tree] : [];
+    delete o.tree; o.farm = o.farm || [];
+    o.sel = Math.max(0, Math.min(o.sel || 0, o.trees.length - 1));
+    Object.defineProperty(o, "tree", { enumerable: false, configurable: true,
+      get() { return ui.adding ? null : (this.trees[this.sel] ?? null); },
+      set(v) {
+        if (v) { this.trees.push(v); this.sel = this.trees.length - 1; }
+        else { this.trees.splice(this.sel, 1); this.sel = Math.max(0, Math.min(this.sel, this.trees.length - 1)); }
+      } });
+    return o;
+  }
+  const MAX_HABITS = 5;
+  const habitSlots = () => Math.min(MAX_HABITS, 1 + S.book.length); // 처음 1칸, 수확할 때마다 1칸 (최대 5)
+  const canAddHabit = () => S.trees.length < habitSlots();
+  let ui = { fruit: 0, preset: PRESETS[0][0], custom: "", editing: false, adding: false, taps: 0, err: "" };
+  let S = attach(load() || fresh());
   function load() { try { const r = localStorage.getItem("fh-preview-2"); return r ? JSON.parse(r) : null; } catch { return null; } }
   function save() { try { localStorage.setItem("fh-preview-2", JSON.stringify(S)); } catch {} }
 
@@ -297,8 +334,9 @@ details.fold > div { padding: 2px 0 14px; display: flex; flex-direction: column;
   const log = m => { S.log.unshift(`${today().slice(5)}  ${m}`); S.log = S.log.slice(0, 50); };
   const anchor = t => { const a = t.lastAch || t.planted, r = t.rescuedUntil; return r && r > a ? r : a; };
 
-  function refresh() {
-    const t = S.tree; if (!t || t.harvested) return;
+  function refresh() { S.trees.forEach(refreshTree); }
+  function refreshTree(t) {
+    if (!t || t.harvested) return;
     const missed = daysBetween(anchor(t), today()) - 1;
     if (missed <= 0) return;
     if (t.streak > 0) t.streakBefore = t.streak;
@@ -311,6 +349,8 @@ details.fold > div { padding: 2px 0 14px; display: flex; flex-direction: column;
   const G = {
     plant(goal, fruit) {
       if (!validGoal(goal)) return "목표는 2~20자로 적어 주세요.";
+      if (!canAddHabit()) return S.trees.length >= MAX_HABITS ? `습관은 최대 ${MAX_HABITS}개까지 키울 수 있어요.` : "나무를 하나 수확하면 습관을 하나 더 키울 수 있어요.";
+      ui.adding = false;
       S.tree = { goal: goal.trim(), planted: today(), xp: 0, stage: 0, days: 0, streak: 0, streakBefore: 0, wilting: 0,
         lastAch: null, rescuedUntil: null, lastBonus: null, seed: Math.floor(Math.random() * 1e9), fruit: fruit ?? 0 };
       log(`${FRUITS[fruit ?? 0].n} 씨앗 심기: ${goal.trim()}`); return null;
@@ -768,11 +808,29 @@ details.fold > div { padding: 2px 0 14px; display: flex; flex-direction: column;
       </div>`;
   }
 
+  function renderHabits() {
+    $("habitBar").hidden = !S.trees.length;
+    if (!S.trees.length) { $("habits").innerHTML = ""; return; }
+    const chip = (t, i) => {
+      const st = t.harvested ? ["done", "수확"] : t.wilting ? [t.wilting === 2 ? "danger" : "warn", "시듦"] : t.lastAch === today() ? ["ok", "✓"] : null;
+      return `<button data-tree="${i}" aria-pressed="${!ui.adding && i === S.sel}">${fruitIcon(FRUITS[t.fruit ?? 0])}<span>${esc(t.goal)}</span>${st ? `<i class="${st[0]}">${st[1]}</i>` : ""}</button>`;
+    };
+    const can = canAddHabit(), full = S.trees.length >= MAX_HABITS;
+    $("habits").innerHTML = S.trees.map(chip).join("");
+    const add = $("addHabit");
+    add.innerHTML = `+ 습관<small>${S.trees.length}/${habitSlots()}</small>`; add.setAttribute("aria-label", `새 습관 추가, ${S.trees.length}/${habitSlots()}칸 사용 중`);
+    add.setAttribute("aria-disabled", String(!can)); add.setAttribute("aria-pressed", String(ui.adding));
+    $("habits").querySelector('[aria-pressed="true"]')?.scrollIntoView({ block: "nearest", inline: "nearest" });
+    document.querySelectorAll("[data-tree]").forEach(b => b.onclick = () => { ui.adding = false; ui.editing = false; S.sel = +b.dataset.tree; ui.taps = 0; shownGrowth = null; peek = null; render(); });
+    on("addHabit", () => { if (!canAddHabit()) { toast(full ? `습관은 최대 ${MAX_HABITS}개까지 키울 수 있어요` : "나무를 하나 수확하면 습관을 하나 더 키울 수 있어요"); return; } ui.adding = true; ui.err = ""; shownGrowth = null; peek = null; render(); });
+  }
+
   function render() {
     refresh(); save();
     $("today").textContent = `${today().slice(5).replace("-", ".")} KST${S.dayOffset ? ` · +${S.dayOffset}일` : ""}`;
     renderHud();
     $("sheet").innerHTML = S.tree ? growSheet(S.tree) : plantSheet();
+    renderHabits();
     $("log").innerHTML = S.log.map(l => `<li>${esc(l)}</li>`).join("") || `<li>아직 기록이 없어요.</li>`;
     $("decor").textContent = `꾸미기 재화 ${S.decor}`;
     $("openFarm").innerHTML = `<svg viewBox="0 0 32 32" aria-hidden="true"><path d="M4 15 16 5l12 10v13H4z" fill="#d9603f"/><path d="M7 16h18v12H7z" fill="#fbf3e4"/><path d="M13 20h6v8h-6z" fill="#8a5a3a"/><path d="M2 16 16 4l14 12" fill="none" stroke="#b8492f" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/></svg>농장 가기<b>${S.farm.length}</b>`;
@@ -784,7 +842,7 @@ details.fold > div { padding: 2px 0 14px; display: flex; flex-direction: column;
 
   function plantSheet() {
     const custom = !PRESETS.some(p => p[0] === ui.preset);
-    return `<h2>어떤 습관을 키워 볼까요?</h2>
+    return `<h2>${S.trees.length ? "새 습관을 하나 더 키워 볼까요?" : "어떤 습관을 키워 볼까요?"}</h2>
       <div class="presets">${PRESETS.map(([p, ic]) => `<button data-preset="${esc(p)}" aria-pressed="${ui.preset === p}">${ICON[ic]}${esc(p)}</button>`).join("")}</div>
       <button class="btn-line" data-preset="" aria-pressed="${custom}">${ICON.pen} 직접 입력하기</button>
       ${custom ? `<input id="customGoal" type="text" maxlength="20" value="${esc(ui.custom)}" placeholder="예: 스트레칭 10분 (2~20자)" aria-label="목표 직접 입력">` : ""}
@@ -792,7 +850,8 @@ details.fold > div { padding: 2px 0 14px; display: flex; flex-direction: column;
       <h2 style="margin-top:6px">어떤 열매를 키울까요?</h2>
       <div class="fruits">${FRUITS.map((f, i) => `<button data-fruit="${i}" aria-pressed="${ui.fruit === i}" aria-label="${f.n}">${fruitIcon(f)}<span>${f.n}</span></button>`).join("")}</div>
       <button class="btn-main" id="plant">${FRUITS[ui.fruit].n} 씨앗 심기</button>
-      <p class="note">한 번에 목표 하나, 나무 한 그루. 매일 달성하면 12일 뒤 열매를 맺어요.</p>`;
+      ${S.trees.length ? `<button class="btn-line" id="cancelAdd">취소</button>` : ""}
+      <p class="note">습관 하나에 나무 한 그루. 매일 달성하면 12일 뒤 열매를 맺고, 수확할 때마다 습관을 하나 더 키울 수 있어요 (최대 ${MAX_HABITS}개).</p>`;
   }
 
   function growSheet(t) {
@@ -817,9 +876,7 @@ details.fold > div { padding: 2px 0 14px; display: flex; flex-direction: column;
         ${ui.err ? `<p class="err">${esc(ui.err)}</p>` : ""}
         <div class="grid2"><button class="btn-soft" id="saveGoal">문구만 바꾸기</button><button class="btn-line" id="cancelEdit">취소</button></div>
         <p class="note">문구만 바뀌고 나무는 그대로 자라요.</p>` : ""}
-      ${ui.confirmReset ? `<div class="confirm"><p>지금 나무(XP ${t.xp}, ${t.days}일 달성)를 정리하고 새 씨앗부터 시작해요. 되돌릴 수 없어요.</p>
-        <div class="grid2"><button class="btn-line" id="cancelReset">취소</button><button class="btn-fruit" id="doReset" style="font-size:16px;padding:12px">새로 심기</button></div></div>` : ""}
-      ${!ui.editing && !ui.confirmReset ? `<div class="grid2"><button class="btn-line" id="edit">목표 문구 수정</button><button class="btn-line" id="newSeed">새 씨앗 심기</button></div>` : ""}`;
+      ${!ui.editing ? `<button class="btn-line" id="edit">목표 문구 수정</button>` : ""}`;
   }
 
   function on(id, fn) { const el = $(id); if (el) el.onclick = fn; }
@@ -828,7 +885,7 @@ details.fold > div { padding: 2px 0 14px; display: flex; flex-direction: column;
     document.querySelectorAll("[data-preset]").forEach(b => b.onclick = () => { ui.preset = b.dataset.preset; ui.err = ""; render(); if (!ui.preset) $("customGoal")?.focus(); });
     document.querySelectorAll("[data-fruit]").forEach(b => b.onclick = () => { ui.fruit = +b.dataset.fruit; render(); });
     const ci = $("customGoal"); if (ci) ci.oninput = () => ui.custom = ci.value;
-    on("sowNew", () => { if (G.sowNew()) { ui.taps = 0; shownGrowth = null; toast("나무를 농장으로 옮겼어요. 새 씨앗을 골라 주세요!"); } render(); });
+    on("sowNew", () => { if (G.sowNew()) { ui.taps = 0; shownGrowth = null; ui.adding = canAddHabit(); toast("나무를 농장으로 옮겼어요. 새 씨앗을 골라 주세요!"); } render(); });
     on("plant", () => { const e = G.plant(ui.preset || ui.custom, ui.fruit); ui.err = e || ""; if (!e) { ui.taps = 0; burst(W / 2, GROUND - 20, 18, ["#ffe08a", "#ffffff"]); toast("씨앗을 심었어요. 오늘부터 하루 한 번!"); } render(); });
     on("achieve", () => {
       const lv = S.tree.stage;
@@ -858,9 +915,7 @@ details.fold > div { padding: 2px 0 14px; display: flex; flex-direction: column;
     on("edit", () => { ui.editing = true; ui.err = ""; render(); $("editGoal")?.focus(); });
     on("cancelEdit", () => { ui.editing = false; ui.err = ""; render(); });
     on("saveGoal", () => { const e = G.editGoal($("editGoal").value); ui.err = e || ""; if (!e) ui.editing = false; render(); });
-    on("newSeed", () => { ui.confirmReset = true; render(); });
-    on("cancelReset", () => { ui.confirmReset = false; render(); });
-    on("doReset", () => { log("나무를 정리하고 새 씨앗 준비"); S.tree = null; ui.confirmReset = false; render(); });
+    on("cancelAdd", () => { ui.adding = false; ui.err = ""; shownGrowth = null; render(); });
   }
 
   // 가짜 보상형 광고: 끝까지(3초) 봐야 보상. 토스 userEarnedReward와 같은 규칙.
@@ -889,19 +944,19 @@ details.fold > div { padding: 2px 0 14px; display: flex; flex-direction: column;
     const before = S.tree?.wilting; render();
     if (S.tree && S.tree.wilting !== before) toast(S.tree.wilting === 2 ? "나무가 많이 시들었어요…" : "잎이 시들기 시작했어요");
   };
-  $("dayAchieve").onclick = () => {
-    if (!S.tree) { toast("먼저 씨앗을 심어 주세요"); return; }
-    if (S.tree.harvested) { toast("수확을 끝냈어요. 새로 씨앗을 뿌려 주세요"); return; }
-    peek = null; peekWilt = 0; wiltShown = 0;
+  $("dayAchieve").onclick = () => { // 하루 넘기고 정원의 모든 습관을 달성 + 물 주기
+    if (!S.trees.some(t => !t.harvested)) { toast(S.trees.length ? "수확을 끝냈어요. 새로 씨앗을 뿌려 주세요" : "먼저 씨앗을 심어 주세요"); return; }
+    peek = null; peekWilt = 0; wiltShown = 0; ui.adding = false;
     S.dayOffset++; ui.taps = 0; log("하루가 지났어요");
-    const before = S.tree.stage;
-    G.achieve(); G.bonus(); render();
-    const t = S.tree;
-    toast(t.stage !== before ? `${STAGES[t.stage]} 단계가 됐어요! (${t.days}일 · ${t.xp} XP)` : `${t.days}일째 달성 · ${t.xp} XP`);
+    const keep = S.sel, cur = S.trees[keep], before = cur.stage;
+    S.trees.forEach((t, i) => { if (t.harvested) return; S.sel = i; G.achieve(); G.bonus(); });
+    S.sel = keep; render();
+    toast(cur.harvested ? `모든 습관 달성 (${S.trees.length}개)` : cur.stage !== before ? `${STAGES[cur.stage]} 단계가 됐어요! (${cur.days}일 · ${cur.xp} XP)` : `${cur.days}일째 달성 · ${cur.xp} XP${S.trees.length > 1 ? ` · 습관 ${S.trees.length}개 모두` : ""}`);
   };
   $("readyHarvest").onclick = () => {
     if (S.tree?.harvested) G.sowNew();
-    if (!S.tree) G.plant(ui.preset || PRESETS[0][0], ui.fruit);
+    if (!S.tree && !S.trees.length || ui.adding) { const e = G.plant(ui.preset || ui.custom || PRESETS[0][0], ui.fruit); if (e) { toast(e); return; } }
+    ui.adding = false;
     peek = null; peekWilt = 0; wiltShown = 0;
     const t = S.tree, d = MIN_DAYS[4];
     t.planted = keyOf(Date.now() + (S.dayOffset - d) * DAY);
@@ -911,7 +966,7 @@ details.fold > div { padding: 2px 0 14px; display: flex; flex-direction: column;
     toast(`${FRUITS[t.fruit ?? 0].n} 나무가 수확 가능 상태가 됐어요`);
     $("scene").scrollIntoView({ behavior: reduce ? "auto" : "smooth", block: "start" });
   };
-  $("resetAll").onclick = () => { S = fresh(); particles = []; ui = { fruit: 0, preset: PRESETS[0][0], custom: "", editing: false, confirmReset: false, taps: 0, err: "" }; render(); };
+  $("resetAll").onclick = () => { particles = []; ui = { fruit: 0, preset: PRESETS[0][0], custom: "", editing: false, adding: false, taps: 0, err: "" }; S = fresh(); render(); };
 
   window.__fh = { G, S: () => S, refresh, today, render };
   $("openFarm").onclick = () => openFarm();

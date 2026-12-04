@@ -31,7 +31,7 @@ namespace MiniGarden.FruitHabit.Logic
             switch (type)
             {
                 case RewardAdType.REWARD_NUTRIENT: return habit.CanUseNutrient();
-                case RewardAdType.REWARD_SUNLIGHT_BOOST: return habit.Data.currentTree != null;
+                case RewardAdType.REWARD_SUNLIGHT_BOOST: return habit.Current != null;
                 default: return true;
             }
         }

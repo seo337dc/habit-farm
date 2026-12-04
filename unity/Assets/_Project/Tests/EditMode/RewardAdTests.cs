@@ -24,7 +24,7 @@ namespace MiniGarden.Tests
         }
 
         void Days(int n) => clock.UtcNow = clock.UtcNow.AddDays(n);
-        TreeProgress Tree => habit.Data.currentTree;
+        TreeProgress Tree => habit.Current;
 
         RewardRequestResult Request(RewardAdType t)
         {

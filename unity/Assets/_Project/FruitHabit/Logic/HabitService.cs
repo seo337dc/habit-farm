@@ -4,7 +4,7 @@ using MiniGarden.FruitHabit.Domain;
 
 namespace MiniGarden.FruitHabit.Logic
 {
-    public enum ActionResult { Ok, NoTree, AlreadyDoneToday, NotAchievedToday, NotReady, InvalidGoal, NotWilting, InvalidFruit, Harvested }
+    public enum ActionResult { Ok, NoTree, AlreadyDoneToday, NotAchievedToday, NotReady, InvalidGoal, NotWilting, InvalidFruit, Harvested, NoSlot }
 
     /// 게임 규칙 전부. Unity 의존 없음 → EditMode 테스트로 검증.
     public sealed class HabitService
@@ -18,7 +18,21 @@ namespace MiniGarden.FruitHabit.Logic
             this.clock = clock;
         }
 
-        TreeProgress Tree => Data.currentTree;
+        /// 지금 고른 나무 (없으면 null). 달성·광고·수확은 모두 이 나무에 적용.
+        public TreeProgress Current => Data.growingTrees.Find(t => t.treeId == Data.selectedTreeId)
+                                       ?? (Data.growingTrees.Count > 0 ? Data.growingTrees[0] : null);
+        TreeProgress Tree => Current;
+
+        /// 정원에 둘 수 있는 나무 수 / 새 습관을 더 심을 수 있는지
+        public int HabitSlots => GrowthRules.HabitSlots(Data.gardenBook.Count);
+        public bool CanAddHabit => Data.growingTrees.Count < HabitSlots;
+
+        public bool Select(string treeId)
+        {
+            if (!Data.growingTrees.Exists(t => t.treeId == treeId)) return false;
+            Data.selectedTreeId = treeId;
+            return true;
+        }
         /// 수확을 끝낸 나무: 열매만 따고 정원에 서 있음. 성장·시듦 규칙은 더 적용 안 함.
         bool IsHarvested => Tree != null && Tree.harvestedDate != null;
         string Today => Kst.TodayKey(clock);
@@ -29,14 +43,16 @@ namespace MiniGarden.FruitHabit.Logic
         {
             if (!IsValidGoal(goalText)) return ActionResult.InvalidGoal;
             if (!FruitTypes.IsValid(fruitType)) return ActionResult.InvalidFruit;
-            if (IsHarvested) SowNewSeed();           // 수확한 나무는 잃지 않게 먼저 농장으로
-            Data.currentTree = new TreeProgress
+            if (!CanAddHabit) return ActionResult.NoSlot;   // 교체가 아니라 추가 (최대 HabitSlots)
+            var tree = new TreeProgress
             {
                 treeId = Guid.NewGuid().ToString("N"),
                 fruitType = fruitType,
                 goal = new GoalData { text = goalText.Trim(), presetId = presetId },
                 plantedDate = Today,
             };
+            Data.growingTrees.Add(tree);
+            Data.selectedTreeId = tree.treeId;
             return ActionResult.Ok;
         }
 
@@ -63,9 +79,14 @@ namespace MiniGarden.FruitHabit.Logic
         public void RefreshDailyState()
         {
             Data.lastOpenedDate = Today;
-            if (Tree == null || IsHarvested) return;
+            foreach (var t in Data.growingTrees) RefreshTree(t);
+        }
 
-            int missed = Kst.DaysBetween(StreakAnchor(), Today) - 1; // 어제까지 빠진 날 수
+        void RefreshTree(TreeProgress Tree)
+        {
+            if (Tree == null || Tree.harvestedDate != null) return;
+
+            int missed = Kst.DaysBetween(StreakAnchor(Tree), Today) - 1; // 어제까지 빠진 날 수
 
             if (missed <= 0) return;                 // 어제 또는 오늘 달성 → 변화 없음
             if (Tree.streak > 0) Tree.streakBeforeWilt = Tree.streak;
@@ -76,7 +97,8 @@ namespace MiniGarden.FruitHabit.Logic
         }
 
         /// 스트릭이 이어지는 기준일: 마지막 달성일과 영양제로 메운 날 중 늦은 날 (없으면 심은 날)
-        string StreakAnchor()
+        string StreakAnchor() => StreakAnchor(Tree);
+        static string StreakAnchor(TreeProgress Tree)
         {
             string a = Tree.lastAchievedDate ?? Tree.plantedDate;
             string r = Tree.rescuedUntilDate;
@@ -170,13 +192,15 @@ namespace MiniGarden.FruitHabit.Logic
             return ActionResult.Ok;
         }
 
-        /// "새로 씨앗 뿌리기": 수확한 나무를 농장으로 옮기고 정원을 비움 → PlantSeed 가능
+        /// "새로 씨앗 뿌리기": 수확한 나무를 농장으로 옮기고 그 자리를 비움 → PlantSeed 가능
         public ActionResult SowNewSeed()
         {
             if (Tree == null) return ActionResult.NoTree;
             if (!IsHarvested) return ActionResult.NotReady;
-            Data.farmTrees.Add(Tree);
-            Data.currentTree = null;
+            var moved = Tree;
+            Data.farmTrees.Add(moved);
+            Data.growingTrees.Remove(moved);
+            Data.selectedTreeId = Data.growingTrees.Count > 0 ? Data.growingTrees[0].treeId : null;
             return ActionResult.Ok;
         }
 

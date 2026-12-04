@@ -34,8 +34,9 @@ namespace MiniGarden.FruitHabit.Domain
     [Serializable]
     public class SaveData
     {
-        public int schemaVersion = 1;            // 구조 바뀔 때 마이그레이션용
-        public TreeProgress currentTree;         // null이면 씨앗 심기 전
+        public int schemaVersion = 2;            // 2: 여러 습관(growingTrees)으로 바뀜
+        public List<TreeProgress> growingTrees = new List<TreeProgress>(); // 정원에서 키우는 나무들 (수확 후 아직 안 옮긴 나무 포함)
+        public string selectedTreeId;            // 화면에서 고른 나무
         public List<TreeProgress> farmTrees = new List<TreeProgress>(); // 수확 후에도 농장에 남는 나무들
         public List<GardenBookEntry> gardenBook = new List<GardenBookEntry>();
         public int decorCurrency;                // 정원 꾸미기 재화
