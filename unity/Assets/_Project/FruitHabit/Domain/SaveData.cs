@@ -27,6 +27,7 @@ namespace MiniGarden.FruitHabit.Domain
         public WiltingState wilting;
         public string lastAchievedDate;          // 마지막 목표 달성일
         public string lastBonusDate;            // 미니 터치 보너스 받은 날 (하루 1회)
+        public string harvestedDate;             // 수확한 날 (농장에 남은 나무만, 키우는 중이면 null)
     }
 
     /// 저장소에 통째로 넣는 루트 객체
@@ -35,6 +36,7 @@ namespace MiniGarden.FruitHabit.Domain
     {
         public int schemaVersion = 1;            // 구조 바뀔 때 마이그레이션용
         public TreeProgress currentTree;         // null이면 씨앗 심기 전
+        public List<TreeProgress> farmTrees = new List<TreeProgress>(); // 수확 후에도 농장에 남는 나무들
         public List<GardenBookEntry> gardenBook = new List<GardenBookEntry>();
         public int decorCurrency;                // 정원 꾸미기 재화
         public string lastOpenedDate;            // 시듦 판정용 마지막 접속일

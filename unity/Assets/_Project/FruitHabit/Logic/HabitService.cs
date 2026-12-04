@@ -158,6 +158,8 @@ namespace MiniGarden.FruitHabit.Logic
             };
             Data.gardenBook.Add(entry);
             Data.decorCurrency += GrowthRules.HarvestDecorReward;
+            Tree.harvestedDate = Today;
+            Data.farmTrees.Add(Tree);                // 수확한 나무는 농장에 남음
             Data.currentTree = null;                 // 이제 새 씨앗 심기 가능
             return ActionResult.Ok;
         }

@@ -118,6 +118,11 @@ details.fold[open] > summary::after { content: "접기"; }
 details.fold > div { padding: 2px 0 14px; display: flex; flex-direction: column; gap: 10px; }
 .log { font-size: 12.5px; color: var(--muted); max-height: 150px; overflow-y: auto; margin: 0; padding: 0; list-style: none; font-variant-numeric: tabular-nums; }
 .log li { padding: 4px 0; border-bottom: 1px solid var(--line); }
+.farm { display: grid; grid-template-columns: repeat(auto-fill, minmax(96px, 1fr)); gap: 8px; }
+.farm .plot { background: var(--bg); border-radius: 14px; overflow: hidden; text-align: center; display: flex; flex-direction: column; gap: 2px; padding-bottom: 8px; min-width: 0; }
+.farm .plot canvas { width: 100%; aspect-ratio: 1; display: block; }
+.farm .plot b { font-size: 12px; overflow-wrap: anywhere; padding: 0 6px; }
+.farm .plot span { font-size: 11px; color: var(--muted); }
 .shelf { display: grid; grid-template-columns: repeat(auto-fill, minmax(92px, 1fr)); gap: 8px; }
 .jar { background: var(--bg); border-radius: 14px; padding: 10px 8px; text-align: center; display: flex; flex-direction: column; align-items: center; gap: 2px; min-width: 0; }
 .jar svg { width: 40px; height: 40px; }
@@ -177,6 +182,7 @@ details.fold > div { padding: 2px 0 14px; display: flex; flex-direction: column;
         <button class="btn-soft" id="nextDay">하루 넘기기<small>날짜를 하루 앞당겨요</small></button>
         <button class="btn-line" id="resetAll">처음부터 다시<small>모든 기록 지우기</small></button>
       </div>
+      <button class="btn-soft" id="dayAchieve" style="width:100%;margin-top:8px">하루 넘기고 목표 달성<small>다음 날로 넘어가 달성 +100, 물 주기 +20까지 해요</small></button>
       <button class="btn-soft" id="readyHarvest" style="width:100%;margin-top:8px">바로 수확 가능 상태로<small>12일 달성, 1260 XP로 맞춰요</small></button>
       <p class="note">목표를 안 하고 2번 넘기면 시듦 주의, 3번 이상이면 심각한 시듦이에요. 광고는 가짜이고 기록은 이 브라우저에만 남아요.</p>
       <ul class="log" id="log"></ul>
@@ -192,6 +198,11 @@ details.fold > div { padding: 2px 0 14px; display: flex; flex-direction: column;
       <button class="btn-line" data-wilt="2" aria-pressed="false">심각한 시듦</button>
     </div>
     <p class="note">단계를 누르면 위 정원에서 크게 볼 수 있어요. 내 나무는 그대로예요.</p>
+  </section>
+
+  <section class="sheet" aria-label="내 농장">
+    <div class="row-h"><h2>내 농장</h2><span class="pill" id="farmCount"></span></div>
+    <div class="farm" id="farm"></div>
   </section>
 
   <details class="fold" id="bookFold" open>
@@ -247,8 +258,9 @@ details.fold > div { padding: 2px 0 14px; display: flex; flex-direction: column;
   const fruitColor = (fr, k) => fr[k] || FRUIT_INK[k];
   const DAY = 86400000, KST = 9 * 3600000, TAPS_NEEDED = 5;
 
-  const fresh = () => ({ tree: null, book: [], decor: 0, dayOffset: 0, log: [] });
+  const fresh = () => ({ tree: null, farm: [], book: [], decor: 0, dayOffset: 0, log: [] });
   let S = load() || fresh();
+  S.farm = S.farm || [];
   let ui = { fruit: 0, preset: PRESETS[0][0], custom: "", editing: false, confirmReset: false, taps: 0, err: "" };
   function load() { try { const r = localStorage.getItem("fh-preview-2"); return r ? JSON.parse(r) : null; } catch { return null; } }
   function save() { try { localStorage.setItem("fh-preview-2", JSON.stringify(S)); } catch {} }
@@ -304,7 +316,8 @@ details.fold > div { padding: 2px 0 14px; display: flex; flex-direction: column;
       const t = S.tree; if (t.stage !== 4) return null;
       const f = FRUITS[t.fruit ?? 0];
       const e = { goal: t.goal, days: t.days, fruit: f.n, fi: t.fruit ?? 0, planted: t.planted, harvested: today() };
-      S.book.unshift(e); S.decor += HARVEST_DECOR; S.tree = null;
+      S.book.unshift(e); S.decor += HARVEST_DECOR;
+      S.farm.push({ ...t, harvested: today() }); S.tree = null; // 수확한 나무는 농장에 남고, 새 씨앗을 심을 수 있음
       log(`수확: ${f.n} (재화 +${HARVEST_DECOR})`); return e;
     },
   };
@@ -806,7 +819,7 @@ details.fold > div { padding: 2px 0 14px; display: flex; flex-direction: column;
     on("harvest", () => {
       const fr = FRUITS[S.tree.fruit ?? 0];
       burst(W / 2, 200, 44, ["#ffd23f", "#ffffff", fr.c]);
-      const e = G.harvest(); if (e) toast(`${e.fruit} 수확! 도감에 기록하고 재화 ${HARVEST_DECOR}을 받았어요.`);
+      const e = G.harvest(); if (e) toast(`${e.fruit} 수확! 나무는 농장에 남고 재화 ${HARVEST_DECOR}을 받았어요.`);
       ui.preset = PRESETS[0][0]; render();
     });
     on("edit", () => { ui.editing = true; ui.err = ""; render(); $("editGoal")?.focus(); });
@@ -843,6 +856,15 @@ details.fold > div { padding: 2px 0 14px; display: flex; flex-direction: column;
     const before = S.tree?.wilting; render();
     if (S.tree && S.tree.wilting !== before) toast(S.tree.wilting === 2 ? "나무가 많이 시들었어요…" : "잎이 시들기 시작했어요");
   };
+  $("dayAchieve").onclick = () => {
+    if (!S.tree) { toast("먼저 씨앗을 심어 주세요"); return; }
+    peek = null; peekWilt = 0; wiltShown = 0;
+    S.dayOffset++; ui.taps = 0; log("하루가 지났어요");
+    const before = S.tree.stage;
+    G.achieve(); G.bonus(); render();
+    const t = S.tree;
+    toast(t.stage !== before ? `${STAGES[t.stage]} 단계가 됐어요! (${t.days}일 · ${t.xp} XP)` : `${t.days}일째 달성 · ${t.xp} XP`);
+  };
   $("readyHarvest").onclick = () => {
     if (!S.tree) G.plant(ui.preset || PRESETS[0][0], ui.fruit);
     peek = null; peekWilt = 0; wiltShown = 0;
@@ -864,16 +886,24 @@ details.fold > div { padding: 2px 0 14px; display: flex; flex-direction: column;
   const peekTree = () => ({ seed: S.tree?.seed ?? 20261204, fruit: S.tree?.fruit ?? 0, stage: peek.stage, wilting: peekWilt,
     xp: MIN_XP[peek.stage] + (peek.stage < 4 ? Math.round((MIN_XP[peek.stage + 1] - MIN_XP[peek.stage]) * .6) : 0),
     days: MIN_DAYS[peek.stage] + (peek.stage < 4 ? Math.round((MIN_DAYS[peek.stage + 1] - MIN_DAYS[peek.stage]) * .6) : 0) });
-  function drawThumb(c, stage) {
+  function drawThumb(c, stage, tree) {
     const r = c.getBoundingClientRect(), dpr = Math.min(2, devicePixelRatio || 1);
     c.width = Math.max(1, Math.round(r.width * dpr)); c.height = Math.max(1, Math.round(r.height * dpr));
-    const keep = ctx, keepPeek = peek; ctx = c.getContext("2d"); peek = { stage };
+    const keep = ctx, keepPeek = peek, keepWilt = peekWilt; ctx = c.getContext("2d"); peek = { stage };
     const keepStyle = curStyle;
-    const t = peekTree(), g = growthOf(t); curStyle = styleOf(t);
+    if (tree) peekWilt = 0;
+    const t = tree || peekTree(), g = growthOf(t); curStyle = styleOf(t);
     const k = c.width / W; ctx.setTransform(k, 0, 0, k, 0, -60 * k); // 정원 아래쪽 정사각형만
     drawSky(peekWilt / 2); drawLand(peekWilt / 2);
     if (g < 1) drawSeed(g); else if (g < 2) drawSprout(g, peekWilt); else drawTree(t, g, peekWilt);
-    ctx = keep; peek = keepPeek; curStyle = keepStyle;
+    ctx = keep; peek = keepPeek; curStyle = keepStyle; peekWilt = keepWilt;
+  }
+  function renderFarm() {
+    const n = S.farm.length;
+    $("farmCount").textContent = `${n}그루`;
+    $("farm").innerHTML = n ? S.farm.map((t, i) => `<div class="plot"><canvas data-farm="${i}"></canvas><b>${esc(t.goal)}</b><span>${FRUITS[t.fruit ?? 0].n} · ${t.days}일</span></div>`).join("")
+      : `<p class="empty">수확한 나무는 여기 농장에 계속 남아요.</p>`;
+    document.querySelectorAll("[data-farm]").forEach(c => drawThumb(c, 4, S.farm[+c.dataset.farm]));
   }
   function renderStages() {
     const mine = S.tree ? S.tree.stage : -1;
@@ -888,7 +918,7 @@ details.fold > div { padding: 2px 0 14px; display: flex; flex-direction: column;
     });
   }
   const baseRender = render;
-  render = function () { baseRender(); renderStages(); };
+  render = function () { baseRender(); renderStages(); renderFarm(); };
 
   resize(); render(); requestAnimationFrame(frame);
   if (document.fonts) document.fonts.ready.then(resize);

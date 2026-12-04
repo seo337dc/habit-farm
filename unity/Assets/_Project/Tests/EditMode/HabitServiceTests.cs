@@ -127,6 +127,20 @@ namespace MiniGarden.Tests
             Assert.AreEqual(GrowthRules.HarvestDecorReward, svc.Data.decorCurrency);
         }
 
+        [Test] public void Harvest_KeepsTreeOnFarm_AndAllowsNewSeed()
+        {
+            var (svc, clock) = NewGame();
+            for (int d = 1; d <= 12; d++) { NextDay(clock); svc.AchieveToday(); svc.ClaimTouchBonus(); }
+            Assert.AreEqual(ActionResult.Ok, svc.Harvest(out _));
+            Assert.AreEqual(1, svc.Data.farmTrees.Count);
+            var kept = svc.Data.farmTrees[0];
+            Assert.AreEqual(GrowthStage.HarvestReady, kept.stage);
+            Assert.AreEqual(Kst.TodayKey(clock), kept.harvestedDate);
+            Assert.AreEqual(ActionResult.Ok, svc.PlantSeed("영단어 10개 외우기", FruitTypes.Grape));
+            Assert.AreEqual(1, svc.Data.farmTrees.Count);
+            Assert.AreEqual(GrowthStage.Seed, svc.Data.currentTree.stage);
+        }
+
         [Test] public void ChosenFruitIsKept_AndRecordedOnHarvest()
         {
             var clock = ClockAt(1);
