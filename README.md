@@ -6,6 +6,8 @@
 - `unity/` Unity 프로젝트 (코드는 `unity/Assets/_Project/`) (Core / FruitHabit / Bridge / Tests). 구조는 `docs/STRUCTURE.md`
 - `web-preview/index.html` 규칙 확인용 웹 미리보기 (Unity 빌드 아님)
 - `docs/HOW-TO-RUN.md` Unity에서 실행하는 방법
+- `docs/HANDOFF.md` 다른 PC에서 이어서 작업하는 방법 (Claude Code 에이전트 포함)
+- `tools/logic-tests` Unity 없이 로직 테스트: `dotnet test tools/logic-tests`
 
 ## 규칙 요약
 - 하루 목표 달성 +100 XP, 물 주기 보너스 +20 XP (하루 1회)

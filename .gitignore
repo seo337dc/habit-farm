@@ -17,3 +17,6 @@
 .vs/
 .idea/
 .DS_Store
+# .NET logic tests
+tools/logic-tests/bin/
+tools/logic-tests/obj/
