@@ -9,9 +9,9 @@ namespace MiniGarden.FruitHabit.Domain
         public const string Peach = "peach";     // 복숭아
         public const string Tangerine = "tangerine"; // 귤
         public const string Plum = "plum";       // 자두
-        public const string Lemon = "lemon";     // 레몬
+        public const string Grape = "grape";     // 포도
 
-        public static readonly string[] All = { Apple, Peach, Tangerine, Plum, Lemon };
+        public static readonly string[] All = { Apple, Peach, Tangerine, Plum, Grape };
 
         public static bool IsValid(string id) => Array.IndexOf(All, id) >= 0;
     }
