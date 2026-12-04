@@ -698,9 +698,10 @@ details.fold > div { padding: 2px 0 14px; display: flex; flex-direction: column;
       const pt = peekTree();
       const cond = peek.stage ? `XP ${MIN_XP[peek.stage]} 이상 + ${MIN_DAYS[peek.stage]}일 달성` : "씨앗을 심은 날";
       hud.innerHTML = `<div class="hud"><div class="sign"><small>${peek.stage + 1}단계 미리보기</small>${STAGES[peek.stage]}</div>${pt.wilting ? `<div class="streak"><b style="font-size:15px">${WILT[pt.wilting]}</b></div>` : ""}</div>
-        <div class="peek-bar"><button id="peekBack">내 나무로 돌아가기</button></div>
+        <div class="peek-bar"><button id="peekBack">내 나무로 돌아가기</button>${peek.stage === 4 ? `<button id="peekHarvest" style="margin-left:8px">이 상태로 수확해 보기</button>` : ""}</div>
         <div class="meter"><div class="row"><span class="stg">${STAGES[peek.stage]}</span><span class="xp">${cond}</span></div><div class="sub">${STAGE_DESC[peek.stage]}</div></div>`;
       on("peekBack", () => { peek = null; shownGrowth = null; render(); });
+      on("peekHarvest", () => $("readyHarvest").click());
       return;
     }
     const t = S.tree;
@@ -844,6 +845,7 @@ details.fold > div { padding: 2px 0 14px; display: flex; flex-direction: column;
   };
   $("readyHarvest").onclick = () => {
     if (!S.tree) G.plant(ui.preset || PRESETS[0][0], ui.fruit);
+    peek = null; peekWilt = 0; wiltShown = 0;
     const t = S.tree, d = MIN_DAYS[4];
     t.planted = keyOf(Date.now() + (S.dayOffset - d) * DAY);
     t.xp = Math.max(t.xp, MIN_XP[4]); t.days = Math.max(t.days, d); t.stage = stageFor(t.xp, t.days);
