@@ -839,8 +839,8 @@ details.fold > div { padding: 2px 0 14px; display: flex; flex-direction: column;
     renderHabits();
     $("log").innerHTML = S.log.map(l => `<li>${esc(l)}</li>`).join("") || `<li>아직 기록이 없어요.</li>`;
     $("decor").textContent = `꾸미기 재화 ${S.decor}`;
-    $("openFarm").innerHTML = `<svg viewBox="0 0 32 32" aria-hidden="true"><path d="M4 15 16 5l12 10v13H4z" fill="#d9603f"/><path d="M7 16h18v12H7z" fill="#fbf3e4"/><path d="M13 20h6v8h-6z" fill="#8a5a3a"/><path d="M2 16 16 4l14 12" fill="none" stroke="#b8492f" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/></svg>농장 가기<b>${S.farm.length}</b>`;
-    $("openFarm").setAttribute("aria-label", `농장으로 이동, 나무 ${S.farm.length}그루`);
+    $("openFarm").innerHTML = `<svg viewBox="0 0 32 32" aria-hidden="true"><path d="M4 15 16 5l12 10v13H4z" fill="#d9603f"/><path d="M7 16h18v12H7z" fill="#fbf3e4"/><path d="M13 20h6v8h-6z" fill="#8a5a3a"/><path d="M2 16 16 4l14 12" fill="none" stroke="#b8492f" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/></svg>농장 가기<b>${S.farm.length + S.trees.length}</b>`;
+    $("openFarm").setAttribute("aria-label", `농장으로 이동, 나무 ${S.farm.length + S.trees.length}그루`);
     $("book").innerHTML = S.book.length ? `<div class="shelf">${S.book.map(e => `<div class="jar">${fruitIcon(FRUITS[e.fi ?? 0])}<b>${esc(e.fruit)}</b><span>${esc(e.goal)}</span><span>${e.days}일 · ${e.harvested.slice(5).replace("-", ".")}</span></div>`).join("")}</div>`
       : `<p class="empty">나무를 끝까지 키워 열매를 수확하면 여기에 하나씩 모여요.</p>`;
     bind();
@@ -1021,13 +1021,16 @@ details.fold > div { padding: 2px 0 14px; display: flex; flex-direction: column;
   // 수확한 나무가 한 칸씩 늘어나고, 맨 끝에 다음 나무 자리(빈 밭) 1칸. 아무것도 없으면 빈 밭 1칸만.
   const FARM = { DX: 188, SX: -60, DY: 196, TREE_H: 128, TREE_W: 150, plots: [] };
   const spriteCache = {};
-  function treeSprite(t) {
-    const k = `${t.seed}-${t.fruit ?? 0}-${t.harvested ? 1 : 0}`;
+  // full: 다 자란 모습(크기 기준용). 아니면 지금 단계 모습 그대로 (씨앗·새싹·어린 나무…)
+  function treeSprite(t, full) {
+    const g = full || t.harvested ? 4.99 : growthOf(t), w = full || t.harvested ? 0 : (t.wilting || 0) / 2;
+    const k = `${t.seed}-${t.fruit ?? 0}-${t.harvested ? 1 : 0}-${full ? "F" : g.toFixed(2)}-${w}`;
     if (spriteCache[k]) return spriteCache[k];
     const c = document.createElement("canvas"); c.width = 720; c.height = 900;
     const keep = ctx, ks = curStyle, kc = treeCache; ctx = c.getContext("2d"); ctx.setTransform(2, 0, 0, 2, 0, 0);
     curStyle = styleOf(t); treeCache = { seed: null };
-    drawTree({ ...t, stage: 4 }, 4.99, 0);
+    const tt = full ? { ...t, stage: 4, harvested: true } : t;
+    if (g < 1) drawSeed(g); else if (g < 2) drawSprout(g, w); else drawTree(tt, g, w);
     ctx = keep; curStyle = ks; treeCache = kc;
     const d = c.getContext("2d").getImageData(0, 0, c.width, c.height).data;
     let top = c.height, l = c.width, r = 0;
@@ -1046,8 +1049,10 @@ details.fold > div { padding: 2px 0 14px; display: flex; flex-direction: column;
   function drawFarm() {
     const sc = $("farmScroll"), c = $("farmCanvas");
     const Hv = sc.clientHeight, Wv = sc.clientWidth;
-    const items = S.farm.map(t => ({ t }));
-    items.push({ empty: true });
+    // 농장 = 내 모든 나무: 수확해서 옮긴 나무 + 정원에서 키우는 나무(지금 단계 모습). 심은 날 순서로 자리 고정.
+    const items = [...S.farm.map(t => ({ t })), ...S.trees.map((t, i) => ({ t, growing: true, idx: i }))]
+      .sort((a, b) => (a.t.planted > b.t.planted) - (a.t.planted < b.t.planted));
+    if (canAddHabit() || !items.length) items.push({ empty: true });
     const cells = items.map((_, i) => farmCell(i));
     const cols = cells.map(c => c[0]), minC = Math.min(...cols), maxC = Math.max(...cols);
     const M = 150;
@@ -1157,14 +1162,14 @@ details.fold > div { padding: 2px 0 14px; display: flex; flex-direction: column;
           g.fillStyle = "#9b6a43"; g.beginPath(); g.roundRect(x - w / 2, y - 58, w, 26, 6); g.fill();
           g.fillStyle = "#fff6e6"; g.textAlign = "center"; g.textBaseline = "middle"; g.fillText("빈 밭", x, y - 45);
         } });
-        tags.push([x, y + 30, S.farm.length ? "다음 나무 자리" : "첫 나무 자리", S.tree ? (S.tree.harvested ? "새로 씨앗을 뿌리면 옮겨져요" : "지금 나무를 수확하면 옮겨져요") : "씨앗을 심으러 가요"]);
+        tags.push([x, y + 30, items.length > 1 ? "새 습관 자리" : "첫 나무 자리", "씨앗을 심으러 가요"]);
       } else {
-        const sp = treeSprite(it.t), s = Math.min(FARM.TREE_H / (sp.by - sp.top), FARM.TREE_W / (sp.r - sp.l));
+        const ref = treeSprite(it.t, true), sp = treeSprite(it.t), s = Math.min(FARM.TREE_H / (ref.by - ref.top), FARM.TREE_W / (ref.r - ref.l));
         draws.push({ y, f: () => {
           g.fillStyle = "rgba(40,60,20,.18)"; g.beginPath(); g.ellipse(x, y + 1, 40, 10, 0, 0, 7); g.fill();
           g.drawImage(sp.c, x - sp.bx * s, y - sp.by * s, 720 * s, 900 * s);
         } });
-        tags.push([x, y + 30, it.t.goal, `${FRUITS[it.t.fruit ?? 0].n} · ${it.t.days}일`]);
+        tags.push([x, y + 30, it.t.goal, it.growing && !it.t.harvested ? `${STAGES[it.t.stage]} · ${it.t.days}일째` : `${FRUITS[it.t.fruit ?? 0].n} · ${it.t.days}일${it.growing ? " · 수확 완료" : ""}`]);
       }
     });
     draws.sort((a, b) => a.y - b.y).forEach(d => d.f());
@@ -1181,10 +1186,11 @@ details.fold > div { padding: 2px 0 14px; display: flex; flex-direction: column;
   function openFarm() {
     peek = null;
     $("farmView").hidden = false; document.body.style.overflow = "hidden";
-    $("farmTitle").textContent = `내 농장 · ${S.farm.length}그루`; $("farmCoin").textContent = `재화 ${S.decor}`;
+    $("farmTitle").textContent = `내 농장 · ${S.farm.length + S.trees.length}그루`; $("farmCoin").textContent = `재화 ${S.decor}`;
     drawFarm(); const sc = $("farmScroll");
     sc.scrollLeft = Math.max(0, (sc.scrollWidth - sc.clientWidth) / 2); // 마당 가운데부터
-    $("farmScroll").setAttribute("aria-label", `내 농장: ${S.farm.length ? S.farm.map(t => `${t.goal}(${FRUITS[t.fruit ?? 0].n} ${t.days}일)`).join(", ") : "아직 나무가 없어요"}`);
+    const all = [...S.farm, ...S.trees];
+    $("farmScroll").setAttribute("aria-label", `내 농장: ${all.length ? all.map(t => `${t.goal}(${FRUITS[t.fruit ?? 0].n} ${t.days}일)`).join(", ") : "아직 나무가 없어요"}`);
   }
   function closeFarm() { $("farmView").hidden = true; document.body.style.overflow = ""; render(); }
   $("closeFarm").onclick = closeFarm;
@@ -1193,8 +1199,10 @@ details.fold > div { padding: 2px 0 14px; display: flex; flex-direction: column;
     const hit = FARM.plots.find(p => Math.abs(x - p.x) < 70 && y > p.y - FARM.TREE_H && y < p.y + 70);
     if (!hit) return;
     if (hit.it.empty) {
-      if (!S.tree) { closeFarm(); $("sheet").scrollIntoView({ behavior: reduce ? "auto" : "smooth" }); toast("씨앗을 심어 볼까요?"); }
-      else toast(S.tree.harvested ? "'새로 씨앗 뿌리기'를 누르면 지금 나무가 여기로 와요" : "지금 나무를 수확하면 이 자리로 옮겨져요");
+      ui.adding = S.trees.length > 0; ui.fruit = firstFreeFruit(); shownGrowth = null;
+      closeFarm(); $("sheet").scrollIntoView({ behavior: reduce ? "auto" : "smooth" }); toast("새 습관의 씨앗을 심어 볼까요?");
+    } else if (hit.it.growing) { // 키우는 나무를 누르면 정원에서 그 나무로
+      ui.adding = false; S.sel = hit.it.idx; ui.taps = 0; shownGrowth = null; closeFarm(); scrollTo({ top: 0, behavior: reduce ? "auto" : "smooth" });
     } else { const t = hit.it.t; toast(`${t.goal} · ${FRUITS[t.fruit ?? 0].n} · ${t.days}일 달성 (${t.planted.slice(5).replace("-", ".")} ~ ${t.harvested.slice(5).replace("-", ".")})`); }
   };
   addEventListener("resize", () => { if (!$("farmView").hidden) drawFarm(); });
