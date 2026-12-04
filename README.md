@@ -1,9 +1,9 @@
-# fruit habit (`mini-garden`)
+# habit farm (`mini-garden`)
 
-토스인앱(Apps in Toss) 미니앱. 목표를 매일 달성하면 나무가 자라 열매를 맺는 습관 게임. Unity 2D (WebGL) + 토스 공식 Unity SDK.
+토스인앱(Apps in Toss) 미니앱. 습관 농장: 목표를 매일 달성하면 나무가 자라 열매를 맺는 습관 게임. Unity 2D (WebGL) + 토스 공식 Unity SDK.
 
 ## 폴더
-- `Assets/_Project/` Unity 코드 (Core / FruitHabit / Bridge / Tests). 구조는 `docs/STRUCTURE.md`
+- `unity/` Unity 프로젝트 (코드는 `unity/Assets/_Project/`) (Core / FruitHabit / Bridge / Tests). 구조는 `docs/STRUCTURE.md`
 - `web-preview/index.html` 규칙 확인용 웹 미리보기 (Unity 빌드 아님)
 - `docs/HOW-TO-RUN.md` Unity에서 실행하는 방법
 
