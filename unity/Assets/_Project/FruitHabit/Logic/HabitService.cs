@@ -4,7 +4,7 @@ using MiniGarden.FruitHabit.Domain;
 
 namespace MiniGarden.FruitHabit.Logic
 {
-    public enum ActionResult { Ok, NoTree, AlreadyDoneToday, NotAchievedToday, NotReady, InvalidGoal, NotWilting, InvalidFruit }
+    public enum ActionResult { Ok, NoTree, AlreadyDoneToday, NotAchievedToday, NotReady, InvalidGoal, NotWilting, InvalidFruit, Harvested }
 
     /// 게임 규칙 전부. Unity 의존 없음 → EditMode 테스트로 검증.
     public sealed class HabitService
@@ -19,6 +19,8 @@ namespace MiniGarden.FruitHabit.Logic
         }
 
         TreeProgress Tree => Data.currentTree;
+        /// 수확을 끝낸 나무: 열매만 따고 정원에 서 있음. 성장·시듦 규칙은 더 적용 안 함.
+        bool IsHarvested => Tree != null && Tree.harvestedDate != null;
         string Today => Kst.TodayKey(clock);
 
         // ── 씨앗 / 목표 ──────────────────────────────
@@ -27,6 +29,7 @@ namespace MiniGarden.FruitHabit.Logic
         {
             if (!IsValidGoal(goalText)) return ActionResult.InvalidGoal;
             if (!FruitTypes.IsValid(fruitType)) return ActionResult.InvalidFruit;
+            if (IsHarvested) SowNewSeed();           // 수확한 나무는 잃지 않게 먼저 농장으로
             Data.currentTree = new TreeProgress
             {
                 treeId = Guid.NewGuid().ToString("N"),
@@ -60,7 +63,7 @@ namespace MiniGarden.FruitHabit.Logic
         public void RefreshDailyState()
         {
             Data.lastOpenedDate = Today;
-            if (Tree == null) return;
+            if (Tree == null || IsHarvested) return;
 
             int missed = Kst.DaysBetween(StreakAnchor(), Today) - 1; // 어제까지 빠진 날 수
 
@@ -85,6 +88,7 @@ namespace MiniGarden.FruitHabit.Logic
         public ActionResult AchieveToday()
         {
             if (Tree == null) return ActionResult.NoTree;
+            if (IsHarvested) return ActionResult.Harvested;
             RefreshDailyState();
             if (Tree.lastAchievedDate == Today) return ActionResult.AlreadyDoneToday;
 
@@ -102,6 +106,7 @@ namespace MiniGarden.FruitHabit.Logic
         public ActionResult ClaimTouchBonus()
         {
             if (Tree == null) return ActionResult.NoTree;
+            if (IsHarvested) return ActionResult.Harvested;
             if (Tree.lastAchievedDate != Today) return ActionResult.NotAchievedToday;
             if (Tree.lastBonusDate == Today) return ActionResult.AlreadyDoneToday;
             Tree.lastBonusDate = Today;
@@ -113,7 +118,7 @@ namespace MiniGarden.FruitHabit.Logic
 
         public bool CanUseNutrient()
         {
-            if (Tree == null) return false;
+            if (Tree == null || IsHarvested) return false;
             RefreshDailyState();
             return Tree.wilting != WiltingState.Healthy;
         }
@@ -134,6 +139,7 @@ namespace MiniGarden.FruitHabit.Logic
         public ActionResult ApplySunlightBoost(int amount)
         {
             if (Tree == null) return ActionResult.NoTree;
+            if (IsHarvested) return ActionResult.Harvested;
             AddXp(Math.Clamp(amount, GrowthRules.SunlightBoostMinXp, GrowthRules.SunlightBoostMaxXp));
             return ActionResult.Ok;
         }
@@ -146,6 +152,7 @@ namespace MiniGarden.FruitHabit.Logic
         {
             entry = null;
             if (Tree == null) return ActionResult.NoTree;
+            if (IsHarvested) return ActionResult.Harvested;
             if (Tree.stage != GrowthStage.HarvestReady) return ActionResult.NotReady;
 
             entry = new GardenBookEntry
@@ -158,9 +165,18 @@ namespace MiniGarden.FruitHabit.Logic
             };
             Data.gardenBook.Add(entry);
             Data.decorCurrency += GrowthRules.HarvestDecorReward;
-            Tree.harvestedDate = Today;
-            Data.farmTrees.Add(Tree);                // 수확한 나무는 농장에 남음
-            Data.currentTree = null;                 // 이제 새 씨앗 심기 가능
+            Tree.harvestedDate = Today;              // 열매만 따고 나무는 정원에 남음
+            Tree.wilting = WiltingState.Healthy;
+            return ActionResult.Ok;
+        }
+
+        /// "새로 씨앗 뿌리기": 수확한 나무를 농장으로 옮기고 정원을 비움 → PlantSeed 가능
+        public ActionResult SowNewSeed()
+        {
+            if (Tree == null) return ActionResult.NoTree;
+            if (!IsHarvested) return ActionResult.NotReady;
+            Data.farmTrees.Add(Tree);
+            Data.currentTree = null;
             return ActionResult.Ok;
         }
 

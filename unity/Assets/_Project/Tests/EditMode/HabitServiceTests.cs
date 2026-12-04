@@ -115,7 +115,7 @@ namespace MiniGarden.Tests
             Assert.AreEqual(GrowthStage.HarvestReady, svc.Data.currentTree.stage);
         }
 
-        [Test] public void Harvest_WritesBook_ClearsTree()
+        [Test] public void Harvest_WritesBook_KeepsTreeWithoutFruit()
         {
             var (svc, clock) = NewGame();
             Assert.AreEqual(ActionResult.NotReady, svc.Harvest(out _));
@@ -123,7 +123,9 @@ namespace MiniGarden.Tests
             Assert.AreEqual(ActionResult.Ok, svc.Harvest(out var e));
             Assert.AreEqual(13, e.achievedDays);
             Assert.AreEqual(1, svc.Data.gardenBook.Count);
-            Assert.IsNull(svc.Data.currentTree);
+            Assert.IsNotNull(svc.Data.currentTree);                 // 나무는 정원에 남음
+            Assert.IsNotNull(svc.Data.currentTree.harvestedDate);   // 열매만 딴 상태
+            Assert.AreEqual(ActionResult.Harvested, svc.Harvest(out _));
             Assert.AreEqual(GrowthRules.HarvestDecorReward, svc.Data.decorCurrency);
         }
 
@@ -132,10 +134,17 @@ namespace MiniGarden.Tests
             var (svc, clock) = NewGame();
             for (int d = 1; d <= 12; d++) { NextDay(clock); svc.AchieveToday(); svc.ClaimTouchBonus(); }
             Assert.AreEqual(ActionResult.Ok, svc.Harvest(out _));
+            Assert.AreEqual(0, svc.Data.farmTrees.Count);
+            NextDay(clock);
+            Assert.AreEqual(ActionResult.Harvested, svc.AchieveToday());           // 수확한 나무는 더 안 자람
+            svc.RefreshDailyState();
+            Assert.AreEqual(WiltingState.Healthy, svc.Data.currentTree.wilting);   // 시들지도 않음
+            Assert.AreEqual(ActionResult.Ok, svc.SowNewSeed());
+            Assert.IsNull(svc.Data.currentTree);
             Assert.AreEqual(1, svc.Data.farmTrees.Count);
             var kept = svc.Data.farmTrees[0];
             Assert.AreEqual(GrowthStage.HarvestReady, kept.stage);
-            Assert.AreEqual(Kst.TodayKey(clock), kept.harvestedDate);
+            Assert.IsNotNull(kept.harvestedDate);
             Assert.AreEqual(ActionResult.Ok, svc.PlantSeed("영단어 10개 외우기", FruitTypes.Grape));
             Assert.AreEqual(1, svc.Data.farmTrees.Count);
             Assert.AreEqual(GrowthStage.Seed, svc.Data.currentTree.stage);

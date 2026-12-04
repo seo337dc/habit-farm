@@ -84,8 +84,10 @@ namespace MiniGarden.FruitHabit.Presentation.DebugTools
                 if (Btn("햇살 광고 (+50~80 XP)"))
                     rewards.Request(RewardAdType.REWARD_SUNLIGHT_BOOST, r => Log($"햇살 → {r}"));
 
-                if (t.stage == GrowthStage.HarvestReady && Btn("수확하기"))
+                if (t.harvestedDate == null && t.stage == GrowthStage.HarvestReady && Btn("수확하기"))
                     Log($"수확 → {habit.Harvest(out _)}");
+                if (t.harvestedDate != null && Btn("새로 씨앗 뿌리기 (나무는 농장으로)"))
+                    Log($"새로 씨앗 뿌리기 → {habit.SowNewSeed()} · 농장 {habit.Data.farmTrees.Count}그루");
             }
 
             GUILayout.Space(8);

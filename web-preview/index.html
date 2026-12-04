@@ -82,6 +82,7 @@ body { background: var(--bg); color: var(--ink); font-family: var(--font-body); 
 .alert { border-radius: 16px; padding: 12px; display: flex; flex-direction: column; gap: 8px; }
 .alert.warn { background: var(--warn-soft); }
 .alert.danger { background: var(--danger-soft); }
+.alert.done { background: var(--leaf-soft); }
 .alert p { margin: 0; font-size: 13.5px; }
 .alert strong { font-family: var(--font-display); font-weight: 400; font-size: 17px; display: block; }
 button { font: inherit; border: 0; border-radius: 16px; padding: 12px 14px; cursor: pointer; font-weight: 700; display: inline-flex; align-items: center; justify-content: center; gap: 8px; transition: transform .08s; }
@@ -275,7 +276,7 @@ details.fold > div { padding: 2px 0 14px; display: flex; flex-direction: column;
   const anchor = t => { const a = t.lastAch || t.planted, r = t.rescuedUntil; return r && r > a ? r : a; };
 
   function refresh() {
-    const t = S.tree; if (!t) return;
+    const t = S.tree; if (!t || t.harvested) return;
     const missed = daysBetween(anchor(t), today()) - 1;
     if (missed <= 0) return;
     if (t.streak > 0) t.streakBefore = t.streak;
@@ -294,7 +295,7 @@ details.fold > div { padding: 2px 0 14px; display: flex; flex-direction: column;
     },
     editGoal(goal) { if (!validGoal(goal)) return "목표는 2~20자로 적어 주세요."; S.tree.goal = goal.trim(); log(`목표 문구 수정: ${goal.trim()}`); return null; },
     achieve() {
-      const t = S.tree; refresh();
+      const t = S.tree; if (!t || t.harvested) return false; refresh();
       if (t.lastAch === today()) return false;
       const continued = (t.lastAch || t.rescuedUntil) && daysBetween(anchor(t), today()) === 1;
       t.streak = continued ? t.streak + 1 : 1;
@@ -302,10 +303,10 @@ details.fold > div { padding: 2px 0 14px; display: flex; flex-direction: column;
       addXp(GOAL_XP); log(`목표 달성 +${GOAL_XP} XP`); return true;
     },
     bonus() {
-      const t = S.tree; if (t.lastAch !== today() || t.lastBonus === today()) return false;
+      const t = S.tree; if (!t || t.harvested || t.lastAch !== today() || t.lastBonus === today()) return false;
       t.lastBonus = today(); addXp(BONUS_XP); log(`물 주기 보너스 +${BONUS_XP} XP`); return true;
     },
-    canNutrient() { if (!S.tree) return false; refresh(); return S.tree.wilting !== 0; },
+    canNutrient() { if (!S.tree || S.tree.harvested) return false; refresh(); return S.tree.wilting !== 0; },
     nutrient() {
       const t = S.tree, r = t.streakBefore;
       t.wilting = 0; t.streak = r; t.streakBefore = 0; t.rescuedUntil = yesterday();
@@ -313,12 +314,16 @@ details.fold > div { padding: 2px 0 14px; display: flex; flex-direction: column;
     },
     sunlight() { const n = SUN_MIN + Math.floor(Math.random() * (SUN_MAX - SUN_MIN + 1)); addXp(n); log(`햇살 +${n} XP`); return n; },
     harvest() {
-      const t = S.tree; if (t.stage !== 4) return null;
+      const t = S.tree; if (!t || t.stage !== 4 || t.harvested) return null;
       const f = FRUITS[t.fruit ?? 0];
       const e = { goal: t.goal, days: t.days, fruit: f.n, fi: t.fruit ?? 0, planted: t.planted, harvested: today() };
       S.book.unshift(e); S.decor += HARVEST_DECOR;
-      S.farm.push({ ...t, harvested: today() }); S.tree = null; // 수확한 나무는 농장에 남고, 새 씨앗을 심을 수 있음
+      t.harvested = today(); t.wilting = 0; // 열매만 따고 나무는 정원에 남음
       log(`수확: ${f.n} (재화 +${HARVEST_DECOR})`); return e;
+    },
+    sowNew() { // 수확한 나무를 농장으로 옮기고 빈 자리에 새 씨앗을 뿌릴 준비
+      const t = S.tree; if (!t || !t.harvested) return false;
+      S.farm.push(t); S.tree = null; log("수확한 나무를 농장으로 옮겼어요"); return true;
     },
   };
 
@@ -551,7 +556,7 @@ details.fold > div { padding: 2px 0 14px; display: flex; flex-direction: column;
       pick.filter((_, i) => i % step === 0).forEach((p, i) => flower(p.x + (p.n.tip - .3) * R * .9, p.y + (p.n.ph - 3) * R * .1, 5.5 * open, i, st));
     }
     // 5) 열매 3개: 잎 아래쪽 가장자리에 꼭지로 매달리게
-    if (t.stage === 4) {
+    if (t.stage === 4 && !t.harvested) {
       const fr = FRUITS[t.fruit ?? 0];
       const r = Math.max(12, R * .58);
       if (!treeCache.fruitNodes) {
@@ -668,7 +673,7 @@ details.fold > div { padding: 2px 0 14px; display: flex; flex-direction: column;
   // 나무 탭 → 물 주기 보너스
   cv.addEventListener("click", () => {
     if (peek) return;
-    const t = S.tree; if (!t || t.lastAch !== today() || t.lastBonus === today()) return;
+    const t = S.tree; if (!t || t.harvested || t.lastAch !== today() || t.lastBonus === today()) return;
     ui.taps++; canTilt = 1.2;
     for (let i = 0; i < 6; i++) spawn("drop", W / 2 + 30 - Math.random() * 30, 120 + Math.random() * 20, { vx: -40 - Math.random() * 30, vy: 30 });
     if (ui.taps >= TAPS_NEEDED) {
@@ -719,8 +724,8 @@ details.fold > div { padding: 2px 0 14px; display: flex; flex-direction: column;
     }
     const t = S.tree;
     if (!t) { hud.innerHTML = `<div class="hud"><div class="sign"><small>빈 자리</small>목표를 정하고 씨앗을 심어요</div></div>`; return; }
-    const next = t.stage < 4 ? t.stage + 1 : null;
-    let pct = 100, sub = "열매가 다 익었어요! 수확해 보세요.";
+    const next = t.stage < 4 && !t.harvested ? t.stage + 1 : null;
+    let pct = 100, sub = t.harvested ? "열매를 모두 땄어요. 새로 씨앗을 뿌려 보세요." : "열매가 다 익었어요! 수확해 보세요.";
     if (next) {
       pct = Math.round(Math.min(1, t.xp / MIN_XP[next], t.days / MIN_DAYS[next]) * 100);
       sub = `다음 '${STAGES[next]}'까지 XP ${t.xp}/${MIN_XP[next]} · 달성 ${t.days}/${MIN_DAYS[next]}일`;
@@ -732,9 +737,9 @@ details.fold > div { padding: 2px 0 14px; display: flex; flex-direction: column;
         <div class="streak ${t.streak ? "" : "broken"}"><b>${t.streak}</b><span>일 연속</span></div>
       </div>
       ${t.wilting ? `<div class="mood ${t.wilting === 2 ? "danger" : "warn"}">${WILT[t.wilting]}</div>` : ""}
-      ${doneToday && !bonusDone ? `<div class="tap-hint">나무를 눌러 물 주기 · ${TAPS_NEEDED - ui.taps}번 남음</div>` : ""}
+      ${doneToday && !bonusDone && !t.harvested ? `<div class="tap-hint">나무를 눌러 물 주기 · ${TAPS_NEEDED - ui.taps}번 남음</div>` : ""}
       <div class="meter">
-        <div class="row"><span class="stg">${STAGES[t.stage]}</span><span class="xp">${t.xp} XP · ${t.days}일 달성</span></div>
+        <div class="row"><span class="stg">${t.harvested ? "수확 완료" : STAGES[t.stage]}</span><span class="xp">${t.xp} XP · ${t.days}일 달성</span></div>
         <div class="steps">${[1, 2, 3, 4].map(i => `<span class="${t.stage >= i ? "on" : ""}"></span>`).join("")}</div>
         <div class="track" role="progressbar" aria-label="다음 단계까지" aria-valuenow="${pct}" aria-valuemin="0" aria-valuemax="100"><i style="width:${pct}%"></i></div>
         <div class="sub">${sub}</div>
@@ -767,6 +772,9 @@ details.fold > div { padding: 2px 0 14px; display: flex; flex-direction: column;
   }
 
   function growSheet(t) {
+    if (t.harvested) return `<div class="alert done"><strong>${FRUITS[t.fruit ?? 0].n} 수확 완료!</strong>
+        <p>'${esc(t.goal)}'을 ${t.days}일 동안 지켜 낸 나무예요. 새로 씨앗을 뿌리면 이 나무는 내 농장으로 옮겨져 계속 남아요.</p></div>
+      <button class="btn-main" id="sowNew">새로 씨앗 뿌리기</button>`;
     const doneToday = t.lastAch === today(), bonusDone = t.lastBonus === today();
     const wilt = t.wilting ? `<div class="alert ${t.wilting === 2 ? "danger" : "warn"}">
         <strong>${t.wilting === 2 ? "나무가 많이 시들었어요" : "잎이 시들기 시작했어요"}</strong>
@@ -796,6 +804,7 @@ details.fold > div { padding: 2px 0 14px; display: flex; flex-direction: column;
     document.querySelectorAll("[data-preset]").forEach(b => b.onclick = () => { ui.preset = b.dataset.preset; ui.err = ""; render(); if (!ui.preset) $("customGoal")?.focus(); });
     document.querySelectorAll("[data-fruit]").forEach(b => b.onclick = () => { ui.fruit = +b.dataset.fruit; render(); });
     const ci = $("customGoal"); if (ci) ci.oninput = () => ui.custom = ci.value;
+    on("sowNew", () => { if (G.sowNew()) { ui.taps = 0; shownGrowth = null; toast("나무를 농장으로 옮겼어요. 새 씨앗을 골라 주세요!"); } render(); });
     on("plant", () => { const e = G.plant(ui.preset || ui.custom, ui.fruit); ui.err = e || ""; if (!e) { ui.taps = 0; burst(W / 2, GROUND - 20, 18, ["#ffe08a", "#ffffff"]); toast("씨앗을 심었어요. 오늘부터 하루 한 번!"); } render(); });
     on("achieve", () => {
       const lv = S.tree.stage;
@@ -819,7 +828,7 @@ details.fold > div { padding: 2px 0 14px; display: flex; flex-direction: column;
     on("harvest", () => {
       const fr = FRUITS[S.tree.fruit ?? 0];
       burst(W / 2, 200, 44, ["#ffd23f", "#ffffff", fr.c]);
-      const e = G.harvest(); if (e) toast(`${e.fruit} 수확! 나무는 농장에 남고 재화 ${HARVEST_DECOR}을 받았어요.`);
+      const e = G.harvest(); if (e) toast(`${e.fruit} 수확! 도감에 기록하고 재화 ${HARVEST_DECOR}을 받았어요.`);
       ui.preset = PRESETS[0][0]; render();
     });
     on("edit", () => { ui.editing = true; ui.err = ""; render(); $("editGoal")?.focus(); });
@@ -858,6 +867,7 @@ details.fold > div { padding: 2px 0 14px; display: flex; flex-direction: column;
   };
   $("dayAchieve").onclick = () => {
     if (!S.tree) { toast("먼저 씨앗을 심어 주세요"); return; }
+    if (S.tree.harvested) { toast("수확을 끝냈어요. 새로 씨앗을 뿌려 주세요"); return; }
     peek = null; peekWilt = 0; wiltShown = 0;
     S.dayOffset++; ui.taps = 0; log("하루가 지났어요");
     const before = S.tree.stage;
@@ -866,6 +876,7 @@ details.fold > div { padding: 2px 0 14px; display: flex; flex-direction: column;
     toast(t.stage !== before ? `${STAGES[t.stage]} 단계가 됐어요! (${t.days}일 · ${t.xp} XP)` : `${t.days}일째 달성 · ${t.xp} XP`);
   };
   $("readyHarvest").onclick = () => {
+    if (S.tree?.harvested) G.sowNew();
     if (!S.tree) G.plant(ui.preset || PRESETS[0][0], ui.fruit);
     peek = null; peekWilt = 0; wiltShown = 0;
     const t = S.tree, d = MIN_DAYS[4];
