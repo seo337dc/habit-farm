@@ -1079,7 +1079,9 @@ details.fold > div { padding: 2px 0 14px; display: flex; flex-direction: column;
     const ox = (Wd - (maxC - minC) * FARM.DX) / 2 - minC * FARM.DX + 28;
     const dpr = Math.min(2, devicePixelRatio || 1);
     c.style.width = Wd + "px"; c.style.height = Hv + "px"; c.width = Math.round(Wd * dpr); c.height = Math.round(Hv * dpr);
-    const g = c.getContext("2d"); g.setTransform(dpr, 0, 0, dpr, 0, 0);
+    // 움직이지 않는 바탕(하늘·마당·연못·꽃)은 한 번만 그려 두고, 매 프레임 동물과 함께 겹쳐 그림
+    const bgC = FARM.bg || (FARM.bg = document.createElement("canvas")); bgC.width = c.width; bgC.height = c.height;
+    let g = bgC.getContext("2d"); g.setTransform(dpr, 0, 0, dpr, 0, 0);
     const R = frng(7);
 
     // 하늘과 먼 언덕
@@ -1190,8 +1192,9 @@ details.fold > div { padding: 2px 0 14px; display: flex; flex-direction: column;
         tags.push([x, y + 30, it.t.goal, it.growing && !it.t.harvested ? `${STAGES[it.t.stage]} · ${it.t.days}일째` : `${FRUITS[it.t.fruit ?? 0].n} · ${it.t.days}일${it.growing ? " · 수확 완료" : ""}`]);
       }
     });
-    draws.sort((a, b) => a.y - b.y).forEach(d => d.f());
-    // 이름표
+    g = c.getContext("2d"); g.setTransform(dpr, 0, 0, dpr, 0, 0);
+    const scene = FARM.scene = { g, bgC, Wd, Hv, draws, tags, yard: { xL, xR, top, bot } };
+    scene.drawTags = () => {
     tags.forEach(([x, y, a, b]) => {
       g.font = "700 12.5px 'Noto Sans KR', sans-serif"; const w1 = g.measureText(a).width; g.font = "500 11px 'Noto Sans KR', sans-serif";
       const w = Math.max(w1, g.measureText(b).width) + 20;
@@ -1199,7 +1202,60 @@ details.fold > div { padding: 2px 0 14px; display: flex; flex-direction: column;
       g.textAlign = "center"; g.textBaseline = "top"; g.fillStyle = "#2b3a26"; g.font = "700 12.5px 'Noto Sans KR', sans-serif"; g.fillText(a, x, y + 5);
       g.fillStyle = "#6c7a66"; g.font = "500 11px 'Noto Sans KR', sans-serif"; g.fillText(b, x, y + 21);
     });
+    };
+    initAnimals(); farmFrame(performance.now());
     return {};
+  }
+  // ───────── 농장 동물 (테스트: 5마리를 모두 풀어 둠) ─────────
+  // 열매 하나에 짝꿍 동물 하나. 그림은 docs/references/animals/ 시안 2차와 같음 (200x200, 발끝 y≈184)
+  const A_EYE = (x, y) => `<circle cx="${x}" cy="${y}" r="6.2" fill="#2b2320"/><circle cx="${x + 2}" cy="${y - 2.2}" r="2.2" fill="#fff"/>`;
+  const A_BLUSH = (x, y) => `<ellipse cx="${x}" cy="${y}" rx="8" ry="5" fill="#ff8f9c" opacity=".55"/>`;
+  const A_SMILE = (x, y) => `<path d="M${x} ${y} q3.5 4 7 0 q3.5 4 7 0" fill="none" stroke="#5a3a30" stroke-width="2.2" stroke-linecap="round"/>`;
+  const ANIMALS = [
+    { n: "토끼", fi: 0, svg: `<g transform="rotate(-10 78 52)"><ellipse cx="78" cy="52" rx="14" ry="38" fill="#fffaf2"/><ellipse cx="78" cy="56" rx="7" ry="27" fill="#ffc6cc"/></g><g transform="rotate(10 122 52)"><ellipse cx="122" cy="52" rx="14" ry="38" fill="#fffaf2"/><ellipse cx="122" cy="56" rx="7" ry="27" fill="#ffc6cc"/></g><ellipse cx="100" cy="146" rx="48" ry="40" fill="#efe4d4"/><ellipse cx="100" cy="142" rx="44" ry="36" fill="#fffaf2"/><ellipse cx="74" cy="180" rx="17" ry="9" fill="#efe4d4"/><ellipse cx="126" cy="180" rx="17" ry="9" fill="#efe4d4"/><ellipse cx="100" cy="100" rx="46" ry="40" fill="#fffaf2"/>${A_EYE(83, 97)}${A_EYE(117, 97)}${A_BLUSH(70, 111)}${A_BLUSH(130, 111)}<path d="M96 106 h8 l-4 4.5 z" fill="#ff8fa0"/>${A_SMILE(93, 111)}` },
+    { n: "아기 돼지", fi: 1, svg: `<ellipse cx="100" cy="144" rx="52" ry="42" fill="#f4a3b1"/><ellipse cx="100" cy="140" rx="48" ry="38" fill="#f9bcc7"/><ellipse cx="72" cy="181" rx="15" ry="8" fill="#e88b9c"/><ellipse cx="128" cy="181" rx="15" ry="8" fill="#e88b9c"/><path d="M60 76 L54 42 Q70 46 88 62 Z" fill="#f08fa1"/><path d="M140 76 L146 42 Q130 46 112 62 Z" fill="#f08fa1"/><ellipse cx="100" cy="100" rx="50" ry="42" fill="#fbc6cf"/>${A_EYE(80, 93)}${A_EYE(120, 93)}${A_BLUSH(66, 110)}${A_BLUSH(134, 110)}<ellipse cx="100" cy="111" rx="17" ry="11.5" fill="#f28ea0"/><ellipse cx="94" cy="111" rx="2.6" ry="3.8" fill="#b65468"/><ellipse cx="106" cy="111" rx="2.6" ry="3.8" fill="#b65468"/>` },
+    { n: "병아리", fi: 2, svg: `<path d="M84 178 l-6 8 M84 178 l0 9 M84 178 l6 8 M116 178 l-6 8 M116 178 l0 9 M116 178 l6 8" stroke="#ff9a3c" stroke-width="3.2" stroke-linecap="round"/><path d="M97 74 C90 58 100 52 102 66 C107 54 117 60 106 76 Z" fill="#f5c21b"/><ellipse cx="100" cy="126" rx="56" ry="54" fill="#ffd84a"/><ellipse cx="100" cy="146" rx="36" ry="28" fill="#ffe88a"/><ellipse cx="48" cy="134" rx="11" ry="22" transform="rotate(25 48 134)" fill="#f5c21b"/><ellipse cx="152" cy="134" rx="11" ry="22" transform="rotate(-25 152 134)" fill="#f5c21b"/>${A_EYE(82, 110)}${A_EYE(118, 110)}${A_BLUSH(68, 126)}${A_BLUSH(132, 126)}<path d="M91 119 L109 119 L100 130 Z" fill="#ff9a3c"/>` },
+    { n: "다람쥐", fi: 3, svg: `<path d="M118 178 C178 176 190 112 170 78 C155 52 120 56 126 86 C142 86 152 102 147 124 C142 148 120 152 118 178 Z" fill="#c26f33"/><path d="M132 160 C165 150 172 112 160 88" fill="none" stroke="#e5a26a" stroke-width="7" stroke-linecap="round" opacity=".7"/><ellipse cx="95" cy="146" rx="40" ry="36" fill="#d98a4a"/><ellipse cx="95" cy="154" rx="25" ry="24" fill="#f8dfbd"/><ellipse cx="74" cy="181" rx="14" ry="8" fill="#c26f33"/><ellipse cx="116" cy="181" rx="14" ry="8" fill="#c26f33"/><path d="M63 82 L58 50 L86 70 Z" fill="#c26f33"/><path d="M127 82 L132 50 L104 70 Z" fill="#c26f33"/><path d="M66 76 L64 60 L79 70 Z" fill="#f5b3b3"/><path d="M124 76 L126 60 L111 70 Z" fill="#f5b3b3"/><ellipse cx="95" cy="102" rx="41" ry="37" fill="#d98a4a"/><ellipse cx="95" cy="115" rx="22" ry="14" fill="#f8dfbd"/>${A_EYE(79, 98)}${A_EYE(111, 98)}${A_BLUSH(64, 113)}${A_BLUSH(126, 113)}<ellipse cx="95" cy="108" rx="4.5" ry="3.2" fill="#5a3426"/>${A_SMILE(88, 112)}<ellipse cx="76" cy="158" rx="8" ry="6.5" fill="#d98a4a"/><ellipse cx="114" cy="158" rx="8" ry="6.5" fill="#d98a4a"/>` },
+    { n: "양", fi: 4, svg: `<rect x="78" y="160" width="10" height="24" rx="5" fill="#6b5249"/><rect x="112" y="160" width="10" height="24" rx="5" fill="#6b5249"/><g fill="#ebe4d8">${[[58, 140], [74, 166], [100, 172], [126, 166], [142, 140], [134, 116], [66, 116]].map(([x, y]) => `<circle cx="${x}" cy="${y}" r="22"/>`).join("")}</g><g fill="#fdfaf4">${[[60, 136], [76, 160], [100, 166], [124, 160], [140, 136], [132, 114], [68, 114], [100, 140], [100, 120]].map(([x, y]) => `<circle cx="${x}" cy="${y}" r="20"/>`).join("")}</g><ellipse cx="64" cy="96" rx="15" ry="7" transform="rotate(20 64 96)" fill="#e7c9ab"/><ellipse cx="136" cy="96" rx="15" ry="7" transform="rotate(-20 136 96)" fill="#e7c9ab"/><ellipse cx="100" cy="102" rx="31" ry="33" fill="#f7e5d1"/><g fill="#fdfaf4">${[[82, 74], [100, 68], [118, 74], [90, 62], [110, 62]].map(([x, y]) => `<circle cx="${x}" cy="${y}" r="12"/>`).join("")}</g>${A_EYE(88, 102)}${A_EYE(112, 102)}${A_BLUSH(80, 115)}${A_BLUSH(120, 115)}${A_SMILE(93, 113)}` },
+  ];
+  ANIMALS.forEach(a => { a.img = new Image(); a.img.src = "data:image/svg+xml;charset=utf-8," + encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 200 200" width="200" height="200">${a.svg}</svg>`); });
+  const ANIMAL_H = 58, ANIMAL_SPEED = 34; // 화면 크기(px), 걷는 속도(px/초)
+  let pets = null, farmRaf = 0, farmLast = 0;
+  // 마당 좌표 (u: 왼→오른 0~1, v: 뒤→앞 0~1) → 화면 좌표. 마당이 비스듬해서 앞쪽일수록 왼쪽으로 밀림
+  const yardXY = (u, v) => { const Y = FARM.scene.yard, y = Y.top + v * (Y.bot - Y.top); return [Y.xL + (y - Y.top) / FARM.DY * FARM.SX + u * (Y.xR - Y.xL), y]; };
+  const nearPlot = (x, y) => FARM.plots.some(p => Math.abs(x - p.x) < 62 && Math.abs(y - p.y) < 26);
+  function pickSpot() { for (let k = 0; k < 30; k++) { const u = .06 + Math.random() * .88, v = .14 + Math.random() * .78, [x, y] = yardXY(u, v); if (!nearPlot(x, y)) return [u, v]; } return [.5, .5]; }
+  function initAnimals() {
+    if (pets) return;
+    pets = ANIMALS.map((a, i) => { const [u, v] = pickSpot(); return { a, u, v, tu: u, tv: v, wait: .5 + i * .7, face: i % 2 ? -1 : 1, phase: Math.random() * 6 }; });
+  }
+  function stepAnimals(dt) {
+    const Y = FARM.scene.yard, W = Y.xR - Y.xL, H = Y.bot - Y.top;
+    pets.forEach(p => {
+      if (p.wait > 0) { p.wait -= dt; if (p.wait <= 0) [p.tu, p.tv] = pickSpot(); return; }
+      const dx = (p.tu - p.u) * W, dy = (p.tv - p.v) * H, d = Math.hypot(dx, dy), stepPx = ANIMAL_SPEED * dt;
+      if (d <= stepPx) { p.u = p.tu; p.v = p.tv; p.wait = 1.2 + Math.random() * 2.8; return; } // 도착하면 잠깐 쉬기
+      p.u += dx / d * stepPx / W; p.v += dy / d * stepPx / H; p.phase += dt * 11;
+      if (Math.abs(dx) > 2) p.face = dx > 0 ? 1 : -1;
+    });
+  }
+  function farmFrame(now) {
+    cancelAnimationFrame(farmRaf); const sc = FARM.scene; if (!sc) return;
+    const dt = Math.min(.05, (now - (farmLast || now)) / 1000); farmLast = now;
+    if (!reduce) stepAnimals(dt);
+    const g = sc.g; g.clearRect(0, 0, sc.Wd, sc.Hv); g.drawImage(sc.bgC, 0, 0, sc.Wd, sc.Hv);
+    const s = ANIMAL_H / 200;
+    FARM.pets = pets.map(p => { const [x, y] = yardXY(p.u, p.v); return { p, x, y }; });
+    const petDraws = FARM.pets.map(({ p, x, y }) => ({ y, f: () => {
+      const moving = p.wait <= 0, hop = moving ? Math.abs(Math.sin(p.phase)) * 5 : 0, squish = moving ? 1 - Math.abs(Math.sin(p.phase)) * .04 : 1 + Math.sin(now / 600 + p.phase) * .015;
+      g.fillStyle = "rgba(40,60,20,.2)"; g.beginPath(); g.ellipse(x, y, 17 - hop, 5, 0, 0, 7); g.fill();
+      g.save(); g.translate(x, y - hop); g.scale(p.face * (2 - squish), squish);
+      if (p.a.img.complete) g.drawImage(p.a.img, -100 * s, -184 * s, 200 * s, 200 * s);
+      g.restore();
+    } }));
+    [...sc.draws, ...petDraws].sort((a, b) => a.y - b.y).forEach(d => d.f());
+    sc.drawTags();
+    if (!$("farmView").hidden && !reduce) farmRaf = requestAnimationFrame(farmFrame);
   }
   function openFarm() {
     peek = null;
@@ -1211,7 +1267,7 @@ details.fold > div { padding: 2px 0 14px; display: flex; flex-direction: column;
     const all = [...S.farm, ...S.trees];
     $("farmScroll").setAttribute("aria-label", `내 농장: ${all.length ? all.map(t => `${t.goal}(${FRUITS[t.fruit ?? 0].n} ${t.days}일)`).join(", ") : "아직 나무가 없어요"}`);
   }
-  function closeFarm() { $("farmView").hidden = true; document.body.style.overflow = ""; render(); }
+  function closeFarm() { cancelAnimationFrame(farmRaf); farmLast = 0; $("farmView").hidden = true; document.body.style.overflow = ""; render(); }
   $("closeFarm").onclick = closeFarm;
   // 좌우 이동: 손가락(기본 스크롤) + 마우스 끌기 + 마우스 휠 + 화살표 버튼
   const fsc = $("farmScroll");
@@ -1227,6 +1283,8 @@ details.fold > div { padding: 2px 0 14px; display: flex; flex-direction: column;
   $("farmCanvas").onclick = e => {
     const r = $("farmCanvas").getBoundingClientRect(), x = e.clientX - r.left, y = e.clientY - r.top;
     if (dragged) { dragged = false; return; } // 끌어서 옮긴 거면 누른 걸로 안 봄
+    const pet = (FARM.pets || []).find(q => Math.abs(x - q.x) < 24 && y > q.y - ANIMAL_H && y < q.y + 6);
+    if (pet) { pet.p.wait = 1.5; toast(`${pet.p.a.n} · 좋아하는 열매: ${FRUITS[pet.p.a.fi].n}`); return; }
     const hit = FARM.plots.find(p => Math.abs(x - p.x) < 70 && y > p.y - FARM.TREE_H && y < p.y + 70);
     if (!hit) return;
     if (hit.it.empty) {
