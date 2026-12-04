@@ -233,7 +233,7 @@ details.fold > div { padding: 2px 0 14px; display: flex; flex-direction: column;
         <button class="btn-line" id="resetAll">처음부터 다시<small>모든 기록 지우기</small></button>
       </div>
       <button class="btn-soft" id="dayAchieve" style="width:100%;margin-top:8px">하루 넘기고 목표 달성<small>다음 날로 넘어가 달성 +100, 물 주기 +20까지 해요</small></button>
-      <button class="btn-soft" id="readyHarvest" style="width:100%;margin-top:8px">바로 수확 가능 상태로<small>12일 달성, 1260 XP로 맞춰요</small></button>
+      <button class="btn-soft" id="readyHarvest" style="width:100%;margin-top:8px">바로 수확 가능 상태로<small>7일 달성, 700 XP로 맞춰요</small></button>
       <p class="note">목표를 안 하고 2번 넘기면 시듦 주의, 3번 이상이면 심각한 시듦이에요. 광고는 가짜이고 기록은 이 브라우저에만 남아요.</p>
       <ul class="log" id="log"></ul>
     </div>
@@ -273,7 +273,7 @@ details.fold > div { padding: 2px 0 14px; display: flex; flex-direction: column;
 (() => {
   // ───────── 규칙 (Unity C# GrowthRules / HabitService와 동일) ─────────
   const GOAL_XP = 100, BONUS_XP = 20, SUN_MIN = 50, SUN_MAX = 80, HARVEST_DECOR = 100, DECOR_AD = 30;
-  const MIN_XP = [0, 100, 360, 810, 1260], MIN_DAYS = [0, 1, 4, 8, 12];
+  const MIN_XP = [0, 100, 300, 500, 700], MIN_DAYS = [0, 1, 3, 5, 7]; // 2026-12-04: 수확까지 7일(일주일)
   const STAGES = ["씨앗", "새싹", "어린 나무", "꽃봉오리", "수확 가능"];
   const WILT = ["건강해요", "시듦 주의", "심각한 시듦"];
   const PRESETS = [["물 1L 마시기", "water"], ["영단어 10개 외우기", "book"], ["30분 걷기/운동", "walk"], ["취침 전 독서 15분", "moon"]];
@@ -876,7 +876,7 @@ details.fold > div { padding: 2px 0 14px; display: flex; flex-direction: column;
         return `<button data-fruit="${i}" aria-pressed="${ui.fruit === i}" aria-label="${f.n}${used ? " (키우는 중)" : ""}" ${used ? "disabled" : ""}>${fruitIcon(f)}<span>${used ? "키우는 중" : f.n}</span></button>`; }).join("")}</div>
       <button class="btn-main" id="plant">${FRUITS[ui.fruit].n} 씨앗 심기</button>
       ${S.trees.length ? `<button class="btn-line" id="cancelAdd">취소</button>` : ""}
-      <p class="note">습관 하나에 나무 한 그루. 매일 달성하면 12일 뒤 열매를 맺고, 수확할 때마다 습관을 하나 더 키울 수 있어요 (최대 ${MAX_HABITS}개).</p>`;
+      <p class="note">습관 하나에 나무 한 그루. 매일 달성하면 일주일(7일) 뒤 열매를 맺어요. 습관은 최대 ${MAX_HABITS}개까지 키울 수 있어요.</p>`;
   }
 
   function addHabitBtn() {
@@ -1001,8 +1001,8 @@ details.fold > div { padding: 2px 0 14px; display: flex; flex-direction: column;
   window.__fh = { G, S: () => S, refresh, today, render };
   $("openFarm").onclick = () => openFarm();
   // ───────── 단계 미리보기 ─────────
-  const STAGE_DESC = ["흙 속에 씨앗을 심고 목표 팻말을 세워요.", "첫 달성 다음 날부터 새싹이 돋아요. (1~3일차)", "줄기가 굵어지고 잎이 무성해져요. (4~7일차)",
-    "꽃봉오리가 맺히고 꽃이 피어요. (8~11일차)", "열매가 익어 수확할 수 있어요. (12일차~)"];
+  const STAGE_DESC = ["흙 속에 씨앗을 심고 목표 팻말을 세워요.", "첫 달성 다음 날부터 새싹이 돋아요. (1~2일차)", "줄기가 굵어지고 잎이 무성해져요. (3~4일차)",
+    "꽃봉오리가 맺히고 꽃이 피어요. (5~6일차)", "열매가 익어 수확할 수 있어요. (7일차~)"];
   let peek = null, peekWilt = 0;
   const peekTree = () => ({ seed: S.tree?.seed ?? 20261204, fruit: S.tree?.fruit ?? 0, stage: peek.stage, wilting: peekWilt,
     xp: MIN_XP[peek.stage] + (peek.stage < 4 ? Math.round((MIN_XP[peek.stage + 1] - MIN_XP[peek.stage]) * .6) : 0),

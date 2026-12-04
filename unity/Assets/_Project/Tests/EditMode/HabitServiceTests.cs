@@ -95,21 +95,21 @@ namespace MiniGarden.Tests
             Assert.AreEqual(1, svc.Current.streak);
         }
 
-        [Test] public void MaxXpEveryDay_StillNeeds12DaysToHarvest()
+        [Test] public void MaxXpEveryDay_StillNeeds7DaysToHarvest()
         {
             var (svc, clock) = NewGame();
-            for (int d = 1; d <= 11; d++) { NextDay(clock); svc.AchieveToday(); svc.ClaimTouchBonus(); }
-            Assert.AreEqual(1320, svc.Current.totalXp);           // XP는 충분
+            for (int d = 1; d <= 6; d++) { NextDay(clock); svc.AchieveToday(); svc.ClaimTouchBonus(); }
+            Assert.AreEqual(720, svc.Current.totalXp);           // XP는 충분
             Assert.AreEqual(GrowthStage.Blossom, svc.Current.stage); // 일수가 부족
             NextDay(clock); svc.AchieveToday();
             Assert.AreEqual(GrowthStage.HarvestReady, svc.Current.stage);
         }
 
-        [Test] public void BaseXpOnly_HarvestOnDay13()
+        [Test] public void BaseXpOnly_HarvestOnDay7()
         {
-            // 100 XP/일이면 1,260 XP는 13일째. (일수 조건 12일보다 XP가 늦음)
+            // 물 주기 없이 100 XP/일만 받아도 7일째에 700 XP + 7일 → 수확 가능.
             var (svc, clock) = NewGame();
-            for (int d = 1; d <= 12; d++) { NextDay(clock); svc.AchieveToday(); }
+            for (int d = 1; d <= 6; d++) { NextDay(clock); svc.AchieveToday(); }
             Assert.AreEqual(GrowthStage.Blossom, svc.Current.stage);
             NextDay(clock); svc.AchieveToday();
             Assert.AreEqual(GrowthStage.HarvestReady, svc.Current.stage);
@@ -119,9 +119,9 @@ namespace MiniGarden.Tests
         {
             var (svc, clock) = NewGame();
             Assert.AreEqual(ActionResult.NotReady, svc.Harvest(out _));
-            for (int d = 1; d <= 13; d++) { NextDay(clock); svc.AchieveToday(); }
+            for (int d = 1; d <= 7; d++) { NextDay(clock); svc.AchieveToday(); }
             Assert.AreEqual(ActionResult.Ok, svc.Harvest(out var e));
-            Assert.AreEqual(13, e.achievedDays);
+            Assert.AreEqual(7, e.achievedDays);
             Assert.AreEqual(1, svc.Data.gardenBook.Count);
             Assert.IsNotNull(svc.Current);                 // 나무는 정원에 남음
             Assert.IsNotNull(svc.Current.harvestedDate);   // 열매만 딴 상태
@@ -132,7 +132,7 @@ namespace MiniGarden.Tests
         [Test] public void Harvest_KeepsTreeOnFarm_AndAllowsNewSeed()
         {
             var (svc, clock) = NewGame();
-            for (int d = 1; d <= 12; d++) { NextDay(clock); svc.AchieveToday(); svc.ClaimTouchBonus(); }
+            for (int d = 1; d <= 7; d++) { NextDay(clock); svc.AchieveToday(); svc.ClaimTouchBonus(); }
             Assert.AreEqual(ActionResult.Ok, svc.Harvest(out _));
             Assert.AreEqual(0, svc.Data.farmTrees.Count);
             NextDay(clock);
@@ -157,7 +157,7 @@ namespace MiniGarden.Tests
             Assert.AreEqual(ActionResult.InvalidFruit, svc.PlantSeed("독서 15분", "banana"));
             Assert.AreEqual(ActionResult.Ok, svc.PlantSeed("독서 15분", FruitTypes.Plum));
             Assert.AreEqual(FruitTypes.Plum, svc.Current.fruitType);
-            for (int d = 1; d <= 13; d++) { NextDay(clock); svc.AchieveToday(); }
+            for (int d = 1; d <= 7; d++) { NextDay(clock); svc.AchieveToday(); }
             svc.Harvest(out var e);
             Assert.AreEqual(FruitTypes.Plum, e.fruitType);
         }
@@ -185,7 +185,7 @@ namespace MiniGarden.Tests
             Assert.AreEqual(5, svc.Data.growingTrees.Count);
             Assert.AreEqual(ActionResult.NoSlot, svc.PlantSeed("일기 쓰기", FruitTypes.Apple)); // 최대 5개
             Assert.IsTrue(svc.Select(first));
-            for (int d = 1; d <= 12; d++) { NextDay(clock); svc.AchieveToday(); svc.ClaimTouchBonus(); }
+            for (int d = 1; d <= 7; d++) { NextDay(clock); svc.AchieveToday(); svc.ClaimTouchBonus(); }
             svc.Harvest(out _);
             Assert.AreEqual(ActionResult.NoSlot, svc.PlantSeed("일기 쓰기", FruitTypes.Apple)); // 수확한 나무도 칸 차지
             Assert.AreEqual(ActionResult.Ok, svc.SowNewSeed());                     // 농장으로 옮기면 칸이 빔

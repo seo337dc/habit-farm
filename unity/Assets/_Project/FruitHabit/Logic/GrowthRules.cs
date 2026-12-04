@@ -21,8 +21,9 @@ namespace MiniGarden.FruitHabit.Logic
             HabitSlotsGrowWithHarvest ? Math.Min(MaxHabits, 1 + harvestCount) : MaxHabits;
 
         // 단계별 하한선: XP와 달성 일수를 "둘 다" 넘어야 진입
-        static readonly int[] MinXp   = { 0, 100, 360, 810, 1260 };
-        static readonly int[] MinDays = { 0,   1,   4,   8,   12 };
+        // 2026-12-04 동찬 결정: 수확까지 12일 → 7일(일주일). 캐주얼 게임이라 첫 수확을 빨리 맛보게.
+        static readonly int[] MinXp   = { 0, 100, 300, 500, 700 };
+        static readonly int[] MinDays = { 0,   1,   3,   5,   7 };
 
         public static GrowthStage StageFor(int totalXp, int achievedDays)
         {
