@@ -1,0 +1,82 @@
+<!doctype html><meta charset="utf-8">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Jua&family=Noto+Sans+KR:wght@400;700&display=swap">
+<style>
+body{margin:0;background:#f4f1e8;font-family:"Noto Sans KR",sans-serif;color:#2b3a26}
+.wrap{width:1080px;padding:36px 40px 44px}
+h1{font-family:Jua;font-weight:400;font-size:34px;margin:0 0 4px;color:#2a7438}
+p.sub{margin:0 0 26px;color:#6a7564;font-size:16px}
+.grid{display:grid;grid-template-columns:repeat(3,1fr);gap:22px}
+.card{background:#fff;border-radius:26px;padding:18px 18px 20px;box-shadow:0 6px 18px rgb(30 60 30/.1);text-align:center}
+.art{border-radius:20px;height:230px;display:flex;align-items:center;justify-content:center}
+.art svg{width:220px;height:220px}
+.card h2{font-family:Jua;font-weight:400;font-size:26px;margin:14px 0 6px}
+.fav{display:inline-flex;align-items:center;gap:6px;background:#f4f1e8;border-radius:999px;padding:3px 12px 3px 6px;font-weight:700;font-size:14px}
+.fav svg{width:26px;height:26px}
+.card p{margin:10px 0 0;font-size:14.5px;color:#55604f;line-height:1.5}
+.next{display:flex;flex-direction:column;justify-content:center;text-align:left;background:#fbfaf5;border:2px dashed #d8d3c4;box-shadow:none}
+.next h2{font-size:22px}
+.next li{font-size:14.5px;color:#55604f;margin:4px 0}
+</style>
+<div class="wrap">
+<h1>농장 동물 시안 · 2차</h1>
+<p class="sub">동물들은 농장을 돌아다니며 지내요. 열매 하나에 짝꿍 동물 하나, 좋아하는 열매를 주면 호감도가 더 많이 올라요.</p>
+<div class="grid" id="grid"></div>
+</div>
+<script src="fruits.js"></script>
+<script>
+const FRUIT_INK={g:"#4caf50",b:"#6e4528"};const col=(f,k)=>f[k]||FRUIT_INK[k];
+const fruitSvg=(f,x,y,s)=>`<svg x="${x}" y="${y}" width="${s}" height="${s}" viewBox="0 0 40 40">${f.parts.map(p=>p.fill?`<path d="${p.d}" fill="${col(f,p.fill)}" opacity="${p.a??1}"/>`:`<path d="${p.d}" fill="none" stroke="${col(f,p.stroke)}" stroke-width="${p.w||1.5}" stroke-linecap="round" opacity="${p.a??1}"/>`).join("")}</svg>`;
+const eye=(x,y)=>`<circle cx="${x}" cy="${y}" r="6.2" fill="#2b2320"/><circle cx="${x+2}" cy="${y-2.2}" r="2.2" fill="#fff"/>`;
+const blush=(x,y)=>`<ellipse cx="${x}" cy="${y}" rx="8" ry="5" fill="#ff8f9c" opacity=".55"/>`;
+const shadow=`<ellipse cx="100" cy="186" rx="58" ry="8" fill="#000" opacity=".08"/>`;
+const smile=(y)=>`<path d="M93 ${y} q3.5 4 7 0 q3.5 4 7 0" fill="none" stroke="#5a3a30" stroke-width="2.2" stroke-linecap="round"/>`;
+const A=[
+ {n:"토끼",fi:0,bg:"#fde8e4",t:"깡총깡총 나무 주위를 뛰어다녀요. 친해지면 나무 옆에 앉아 낮잠을 자요.",svg:f=>`${shadow}
+  <g transform="rotate(-10 78 52)"><ellipse cx="78" cy="52" rx="14" ry="38" fill="#fffaf2"/><ellipse cx="78" cy="56" rx="7" ry="27" fill="#ffc6cc"/></g>
+  <g transform="rotate(10 122 52)"><ellipse cx="122" cy="52" rx="14" ry="38" fill="#fffaf2"/><ellipse cx="122" cy="56" rx="7" ry="27" fill="#ffc6cc"/></g>
+  <ellipse cx="100" cy="146" rx="48" ry="40" fill="#f3ebde"/><ellipse cx="100" cy="142" rx="44" ry="36" fill="#fffaf2"/>
+  <ellipse cx="74" cy="180" rx="17" ry="9" fill="#f3ebde"/><ellipse cx="126" cy="180" rx="17" ry="9" fill="#f3ebde"/>
+  <ellipse cx="100" cy="100" rx="46" ry="40" fill="#fffaf2"/>
+  ${eye(83,97)}${eye(117,97)}${blush(70,111)}${blush(130,111)}
+  <path d="M96 106 h8 l-4 4.5 z" fill="#ff8fa0"/>${smile(111)}
+  <ellipse cx="80" cy="152" rx="9" ry="7" fill="#fffaf2"/><ellipse cx="120" cy="152" rx="9" ry="7" fill="#fffaf2"/>`},
+ {n:"아기 돼지",fi:1,bg:"#fff0e8",t:"복숭아 냄새를 맡으면 꼬리를 흔들어요. 친해지면 진흙 웅덩이에서 같이 뒹굴어요.",svg:f=>`${shadow}
+  <ellipse cx="100" cy="144" rx="52" ry="42" fill="#f4a3b1"/><ellipse cx="100" cy="140" rx="48" ry="38" fill="#f9bcc7"/>
+  <ellipse cx="72" cy="181" rx="15" ry="8" fill="#e88b9c"/><ellipse cx="128" cy="181" rx="15" ry="8" fill="#e88b9c"/>
+  <path d="M60 76 L54 42 Q70 46 88 62 Z" fill="#f08fa1"/><path d="M140 76 L146 42 Q130 46 112 62 Z" fill="#f08fa1"/>
+  <ellipse cx="100" cy="100" rx="50" ry="42" fill="#fbc6cf"/>
+  ${eye(80,93)}${eye(120,93)}${blush(66,110)}${blush(134,110)}
+  <ellipse cx="100" cy="111" rx="17" ry="11.5" fill="#f28ea0"/><ellipse cx="94" cy="111" rx="2.6" ry="3.8" fill="#b65468"/><ellipse cx="106" cy="111" rx="2.6" ry="3.8" fill="#b65468"/>
+  <ellipse cx="80" cy="154" rx="9" ry="7" fill="#f9bcc7"/><ellipse cx="120" cy="154" rx="9" ry="7" fill="#f9bcc7"/>`},
+ {n:"병아리",fi:2,bg:"#fff3dc",t:"삐약삐약 열매 가게 앞을 지켜요. 친해지면 줄줄이 따라다녀요.",svg:f=>`${shadow}
+  <path d="M84 178 l-6 8 M84 178 l0 9 M84 178 l6 8 M116 178 l-6 8 M116 178 l0 9 M116 178 l6 8" stroke="#ff9a3c" stroke-width="3.2" stroke-linecap="round"/>
+  <path d="M97 74 C90 58 100 52 102 66 C107 54 117 60 106 76 Z" fill="#f5c21b"/>
+  <ellipse cx="100" cy="126" rx="56" ry="54" fill="#ffd84a"/><ellipse cx="100" cy="146" rx="36" ry="28" fill="#ffe88a"/>
+  <ellipse cx="48" cy="134" rx="11" ry="22" transform="rotate(25 48 134)" fill="#f5c21b"/><ellipse cx="152" cy="134" rx="11" ry="22" transform="rotate(-25 152 134)" fill="#f5c21b"/>
+  ${eye(82,110)}${eye(118,110)}${blush(68,126)}${blush(132,126)}
+  <path d="M91 119 L109 119 L100 130 Z" fill="#ff9a3c"/>
+  `},
+ {n:"다람쥐",fi:3,bg:"#f3e6f3",t:"자두를 볼에 가득 넣고 다녀요. 친해지면 나무 위에서 손을 흔들어요.",svg:f=>`${shadow}
+  <path d="M118 178 C178 176 190 112 170 78 C155 52 120 56 126 86 C142 86 152 102 147 124 C142 148 120 152 118 178 Z" fill="#c26f33"/>
+  <path d="M132 160 C165 150 172 112 160 88" fill="none" stroke="#e5a26a" stroke-width="7" stroke-linecap="round" opacity=".7"/>
+  <ellipse cx="95" cy="146" rx="40" ry="36" fill="#d98a4a"/><ellipse cx="95" cy="154" rx="25" ry="24" fill="#f8dfbd"/>
+  <ellipse cx="74" cy="181" rx="14" ry="8" fill="#c26f33"/><ellipse cx="116" cy="181" rx="14" ry="8" fill="#c26f33"/>
+  <path d="M63 82 L58 50 L86 70 Z" fill="#c26f33"/><path d="M127 82 L132 50 L104 70 Z" fill="#c26f33"/>
+  <path d="M66 76 L64 60 L79 70 Z" fill="#f5b3b3"/><path d="M124 76 L126 60 L111 70 Z" fill="#f5b3b3"/>
+  <ellipse cx="95" cy="102" rx="41" ry="37" fill="#d98a4a"/><ellipse cx="95" cy="115" rx="22" ry="14" fill="#f8dfbd"/>
+  ${eye(79,98)}${eye(111,98)}${blush(64,113)}${blush(126,113)}
+  <ellipse cx="95" cy="108" rx="4.5" ry="3.2" fill="#5a3426"/>${smile(112).replace(/M93/,"M88")}
+  <ellipse cx="76" cy="158" rx="8" ry="6.5" fill="#d98a4a"/><ellipse cx="114" cy="158" rx="8" ry="6.5" fill="#d98a4a"/>`},
+ {n:"양",fi:4,bg:"#ece6f6",t:"포도 시렁 아래 그늘을 좋아해요. 친해지면 폭신한 털에 기대 쉴 수 있어요.",svg:f=>`${shadow}
+  <rect x="78" y="160" width="10" height="24" rx="5" fill="#6b5249"/><rect x="112" y="160" width="10" height="24" rx="5" fill="#6b5249"/>
+  <g fill="#ebe4d8">${[[58,140],[74,166],[100,172],[126,166],[142,140],[134,116],[66,116]].map(([x,y])=>`<circle cx="${x}" cy="${y}" r="22"/>`).join("")}</g>
+  <g fill="#fdfaf4">${[[60,136],[76,160],[100,166],[124,160],[140,136],[132,114],[68,114],[100,140]].map(([x,y])=>`<circle cx="${x}" cy="${y}" r="20"/>`).join("")}</g>
+  <ellipse cx="64" cy="96" rx="15" ry="7" transform="rotate(20 64 96)" fill="#e7c9ab"/><ellipse cx="136" cy="96" rx="15" ry="7" transform="rotate(-20 136 96)" fill="#e7c9ab"/>
+  <ellipse cx="100" cy="102" rx="31" ry="33" fill="#f7e5d1"/>
+  <g fill="#fdfaf4">${[[82,74],[100,68],[118,74],[90,62],[110,62]].map(([x,y])=>`<circle cx="${x}" cy="${y}" r="12"/>`).join("")}</g>
+  ${eye(88,102)}${eye(112,102)}${blush(80,115)}${blush(120,115)}${smile(113)}
+  `},
+];
+document.getElementById("grid").innerHTML=A.map(a=>{const f=FRUITS[a.fi];return `<div class="card"><div class="art" style="background:${a.bg}"><svg viewBox="0 0 200 200">${a.svg(f)}</svg></div><h2>${a.n}</h2><span class="fav">${fruitSvg(f,0,0,26).replace('x="0" y="0" ','')}좋아하는 열매 · ${f.n}</span><p>${a.t}</p></div>`}).join("")+
+`<div class="card next"><h2>다음 후보 (열매가 늘어나면)</h2><ul><li>고슴도치 · 오리 · 강아지</li><li>아기 곰 · 너구리 · 고양이</li></ul><p>호감도 단계 예시: 처음 만남 → 농장을 돌아다님 → 나무 옆에 앉음 → 함께 산책</p></div>`;
+</script>
