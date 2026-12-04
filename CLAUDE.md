@@ -19,7 +19,7 @@
 unity/Assets/_Project/
   Core/Time/           IClock, Kst(+9 고정, WebGL에 시간대 데이터가 없을 수 있어서), OffsetClock
   FruitHabit/Domain/   SaveData, TreeProgress, GrowthStage, WiltingState, GardenBookEntry, FruitTypes
-  FruitHabit/Logic/    GrowthRules(밸런스 수치), HabitService(모든 규칙), RewardAdController
+  FruitHabit/Logic/    GrowthRules(밸런스 수치), HabitService(모든 규칙), RewardAdController, FarmLayout(농장 칸 배치)
   FruitHabit/Presentation/Debug/  OnGUI 테스트 패널(아무 씬에서 Play 시 자동 생성, 임시)
   Bridge/Ads/          RewardAdType, IRewardAdService, MockRewardAdService
   Bridge/Toss/         TossRewardAdService (#if APPS_IN_TOSS_SDK, SDK 설치 전이라 미검증)
@@ -49,10 +49,10 @@ Domain/Logic은 UnityEngine을 쓰지 않음 → Unity 없이 테스트 가능�
 - 나무는 화면(팻말·연속 기록 칸 아래, 좌우 여백) 안에 자동 축소.
 - 수확 열매 3개: 바람 없는 기본 모양에서 한 번만 가지를 골라 고정(흔들려도 다른 가지로 안 옮겨 감), 열매끼리 겹치지 않게 최소 간격.
 - 과일 모양은 40x40 SVG path 하나로 아이콘(SVG)과 나무 위 열매(canvas Path2D)에 같이 씀.
-- 농장 화면(`drawFarm`): Gemini 쿼터뷰 시안(docs 없음, 프로젝트 파일 farm-mockups/gemini-quarterview.jpg) 느낌. 울타리 마당을 비스듬히 본 모습, 뒤/앞 두 줄 밭 칸이 첫 칸 주위로 좌우로 늘어남(`farmCell`), 좌우 스크롤. 잠금 칸 없음, 맨 끝에 빈 밭 1칸(아무것도 없으면 빈 밭 1칸만). 그리는 순서는 y가 작은 것부터(뒤→앞).
+- 농장 화면(`drawFarm`, C# `FarmLayout`와 같은 배치): Gemini 쿼터뷰 시안(docs 없음, 프로젝트 파일 farm-mockups/gemini-quarterview.jpg) 느낌. 울타리 마당을 비스듬히 본 모습, 뒤/앞 두 줄 밭 칸이 첫 칸 주위로 좌우로 늘어남(`farmCell`), 좌우 스크롤. 잠금 칸 없음, 맨 끝에 빈 밭 1칸(아무것도 없으면 빈 밭 1칸만). 그리는 순서는 y가 작은 것부터(뒤→앞).
 
 ## 테스트
-- Unity 없이: `dotnet test tools/logic-tests` (.NET 8 SDK 필요). 현재 23개 통과.
+- Unity 없이: `dotnet test tools/logic-tests` (.NET 8 SDK 필요). 현재 25개 통과.
 - Unity: Window → General → Test Runner → EditMode → Run All.
 - 미리보기: `web-preview/index.html`을 브라우저로 열기. 정원 아래 "농장으로 이동" 버튼 → 농장 화면(좌우 스크롤). 아래 "테스트 도구": "하루 넘기기"(날짜만), "하루 넘기고 목표 달성"(달성+물 주기, 12번 누르면 수확), "바로 수확 가능 상태로".
 
@@ -60,6 +60,8 @@ Domain/Logic은 UnityEngine을 쓰지 않음 → Unity 없이 테스트 가능�
 - 결정(2026-12-04): 구조를 바꾸지 않고 **확장**. A(농장 땅·꾸미기·동물) B(습관 늘리기) C(도감 보상·황금 열매·계절) D(함께하기) 모두 넣기.
   - 수확할 때마다 나무(습관) 1그루 추가, 동시에 키우는 습관은 **최대 5개**.
   - 메인 화면에 "농장으로 이동" 버튼 → 농장 화면. 수확한 열매로 동물과 함께 활동.
+  - 농장 맵 방향 확정(2026-12-04): Gemini 쿼터뷰 울타리 마당. 잠금 없음, 빈 밭 1칸부터 주위로 늘어남, 좌우 스크롤. 미리보기 구현 완료.
+  - 열린 질문: 농장 나무에 열매가 다시 열리게 할지 (지금은 수확 후 열매 없음).
   - 제안 순서: 저장 → 농장 화면+이동 버튼 → 여러 습관(최대 5) → 동물 → 꾸미기 상점 → C → D(토스 친구/공유·서버 확인 필요).
 - 다음 추천 순서: 1) 저장 기능(토스 저장소 + Mock, 사용자 확인 후 진행) 2) Unity 실제 게임 화면(미리보기 디자인 기준) 3) 토스 SDK 설치, WebGL 빌드, 토스 앱 샌드박스 테스트, 콘솔 등록·광고 그룹 ID 발급.
 - 사용자 회사 PC에서는 Unity Hub가 실행되지 않았음 → 확인은 주로 웹 미리보기로 함.
