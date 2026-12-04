@@ -326,7 +326,7 @@ details.fold > div { padding: 2px 0 14px; display: flex; flex-direction: column;
   const MAX_HABITS = FRUITS.length;
   const fruitInUse = f => S.trees.some(t => (t.fruit ?? 0) === f && !t.harvested);
   const firstFreeFruit = () => { const i = FRUITS.findIndex((_, f) => !fruitInUse(f)); return i < 0 ? 0 : i; };
-  const habitSlots = () => Math.min(MAX_HABITS, 1 + S.book.length); // 처음 1칸, 수확할 때마다 1칸 (최대 5)
+  const habitSlots = () => MAX_HABITS; // 처음부터 최대(열매 수)까지 자유롭게 추가 (2026-12-04 동찬 결정)
   const canAddHabit = () => S.trees.length < habitSlots();
   let ui = { fruit: 0, preset: PRESETS[0][0], custom: "", editing: false, adding: false, taps: 0, err: "" };
   let S = attach(load() || fresh());
@@ -863,7 +863,7 @@ details.fold > div { padding: 2px 0 14px; display: flex; flex-direction: column;
 
   function addHabitBtn() {
     const can = canAddHabit(), full = S.trees.length >= MAX_HABITS;
-    return `<button class="btn-new" id="addHabit" aria-disabled="${!can}">${can ? `<span class="new">NEW</span>` : ""}습관 추가<small>${can ? `${S.trees.length}/${habitSlots()}칸 사용 중` : full ? `최대 ${MAX_HABITS}개` : "수확하면 1칸 열려요"}</small></button>`;
+    return `<button class="btn-new" id="addHabit" aria-disabled="${!can}">${can ? `<span class="new">NEW</span>` : ""}습관 추가<small>${can ? `${S.trees.length}/${habitSlots()}칸 사용 중` : full ? `최대 ${MAX_HABITS}개` : ""}</small></button>`;
   }
 
   function growSheet(t) {

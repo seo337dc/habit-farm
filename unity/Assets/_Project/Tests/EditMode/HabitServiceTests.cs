@@ -171,24 +171,25 @@ namespace MiniGarden.Tests
             Assert.AreEqual("영단어 10개", svc.Current.goal.text);
         }
 
-        [Test] public void NewHabit_IsAdded_NotReplaced_AndSlotsGrowWithHarvest()
+        [Test] public void NewHabit_IsAdded_NotReplaced_UpTo5()
         {
-            var (svc, clock) = NewGame();
+            var (svc, clock) = NewGame();                                          // 사과
             var first = svc.Current.treeId;
-            Assert.AreEqual(1, svc.HabitSlots);
-            Assert.AreEqual(ActionResult.NoSlot, svc.PlantSeed("영단어 10개")); // 처음엔 1칸
-            Assert.AreEqual(1, svc.Data.growingTrees.Count);
+            Assert.AreEqual(GrowthRules.MaxHabits, svc.HabitSlots);                // 처음부터 5칸
+            Assert.AreEqual(ActionResult.Ok, svc.PlantSeed("영단어 10개", FruitTypes.Grape));
+            Assert.AreEqual(2, svc.Data.growingTrees.Count);                       // 교체가 아니라 추가
+            Assert.AreEqual("영단어 10개", svc.Current.goal.text);                   // 새 나무가 선택됨
+            svc.PlantSeed("30분 걷기", FruitTypes.Plum);
+            svc.PlantSeed("독서 15분", FruitTypes.Peach);
+            svc.PlantSeed("스트레칭", FruitTypes.Tangerine);
+            Assert.AreEqual(5, svc.Data.growingTrees.Count);
+            Assert.AreEqual(ActionResult.NoSlot, svc.PlantSeed("일기 쓰기", FruitTypes.Apple)); // 최대 5개
+            Assert.IsTrue(svc.Select(first));
             for (int d = 1; d <= 12; d++) { NextDay(clock); svc.AchieveToday(); svc.ClaimTouchBonus(); }
             svc.Harvest(out _);
-            Assert.AreEqual(2, svc.HabitSlots);                                   // 수확하면 1칸 더
-            Assert.AreEqual(ActionResult.Ok, svc.PlantSeed("영단어 10개", FruitTypes.Grape));
-            Assert.AreEqual(2, svc.Data.growingTrees.Count);                     // 수확한 나무도 아직 정원에 있음
-            Assert.AreEqual("영단어 10개", svc.Current.goal.text);                 // 새 나무가 선택됨
-            Assert.IsTrue(svc.Select(first));
-            Assert.AreEqual(ActionResult.Ok, svc.SowNewSeed());                   // 수확한 나무 → 농장
-            Assert.AreEqual(1, svc.Data.growingTrees.Count);
-            Assert.AreEqual(ActionResult.Ok, svc.PlantSeed("30분 걷기", FruitTypes.Plum));
-            Assert.AreEqual(2, svc.Data.growingTrees.Count);
+            Assert.AreEqual(ActionResult.NoSlot, svc.PlantSeed("일기 쓰기", FruitTypes.Apple)); // 수확한 나무도 칸 차지
+            Assert.AreEqual(ActionResult.Ok, svc.SowNewSeed());                     // 농장으로 옮기면 칸이 빔
+            Assert.AreEqual(ActionResult.Ok, svc.PlantSeed("일기 쓰기", FruitTypes.Apple));
         }
 
         [Test] public void OneHabitPerFruit()
@@ -201,10 +202,9 @@ namespace MiniGarden.Tests
             Assert.AreEqual(GrowthRules.MaxHabits, FruitTypes.All.Length);
         }
 
-        [Test] public void HabitSlots_CapAt5()
+        [Test] public void HabitSlots_Always5_FromStart()
         {
-            Assert.AreEqual(1, GrowthRules.HabitSlots(0));
-            Assert.AreEqual(5, GrowthRules.HabitSlots(4));
+            Assert.AreEqual(5, GrowthRules.HabitSlots(0));
             Assert.AreEqual(5, GrowthRules.HabitSlots(30));
         }
 
