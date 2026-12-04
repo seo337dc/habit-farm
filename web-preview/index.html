@@ -177,6 +177,7 @@ details.fold > div { padding: 2px 0 14px; display: flex; flex-direction: column;
         <button class="btn-soft" id="nextDay">하루 넘기기<small>날짜를 하루 앞당겨요</small></button>
         <button class="btn-line" id="resetAll">처음부터 다시<small>모든 기록 지우기</small></button>
       </div>
+      <button class="btn-soft" id="readyHarvest" style="width:100%;margin-top:8px">바로 수확 가능 상태로<small>12일 달성, 1260 XP로 맞춰요</small></button>
       <p class="note">목표를 안 하고 2번 넘기면 시듦 주의, 3번 이상이면 심각한 시듦이에요. 광고는 가짜이고 기록은 이 브라우저에만 남아요.</p>
       <ul class="log" id="log"></ul>
     </div>
@@ -840,6 +841,16 @@ details.fold > div { padding: 2px 0 14px; display: flex; flex-direction: column;
     S.dayOffset++; ui.taps = 0; log("하루가 지났어요");
     const before = S.tree?.wilting; render();
     if (S.tree && S.tree.wilting !== before) toast(S.tree.wilting === 2 ? "나무가 많이 시들었어요…" : "잎이 시들기 시작했어요");
+  };
+  $("readyHarvest").onclick = () => {
+    if (!S.tree) G.plant(ui.preset || PRESETS[0][0], ui.fruit);
+    const t = S.tree, d = MIN_DAYS[4];
+    t.planted = keyOf(Date.now() + (S.dayOffset - d) * DAY);
+    t.xp = Math.max(t.xp, MIN_XP[4]); t.days = Math.max(t.days, d); t.stage = stageFor(t.xp, t.days);
+    t.streak = Math.max(t.streak, d); t.lastAch = today(); t.wilting = 0; t.streakBefore = 0;
+    log("테스트: 수확 가능 상태로 맞춤"); shownGrowth = null; render();
+    toast(`${FRUITS[t.fruit ?? 0].n} 나무가 수확 가능 상태가 됐어요`);
+    $("scene").scrollIntoView({ behavior: reduce ? "auto" : "smooth", block: "start" });
   };
   $("resetAll").onclick = () => { S = fresh(); particles = []; ui = { fruit: 0, preset: PRESETS[0][0], custom: "", editing: false, confirmReset: false, taps: 0, err: "" }; render(); };
 
