@@ -191,6 +191,16 @@ namespace MiniGarden.Tests
             Assert.AreEqual(2, svc.Data.growingTrees.Count);
         }
 
+        [Test] public void OneHabitPerFruit()
+        {
+            var data = new SaveData { gardenBook = { new GardenBookEntry(), new GardenBookEntry() } }; // 3칸
+            var svc = new HabitService(data, ClockAt(1));
+            Assert.AreEqual(ActionResult.Ok, svc.PlantSeed("물 1L 마시기", FruitTypes.Apple));
+            Assert.AreEqual(ActionResult.FruitInUse, svc.PlantSeed("영단어 10개", FruitTypes.Apple));
+            Assert.AreEqual(ActionResult.Ok, svc.PlantSeed("영단어 10개", FruitTypes.Grape));
+            Assert.AreEqual(GrowthRules.MaxHabits, FruitTypes.All.Length);
+        }
+
         [Test] public void HabitSlots_CapAt5()
         {
             Assert.AreEqual(1, GrowthRules.HabitSlots(0));
@@ -204,7 +214,7 @@ namespace MiniGarden.Tests
             var clock = ClockAt(1);
             var svc = new HabitService(data, clock);
             svc.PlantSeed("물 1L 마시기"); var a = svc.Current.treeId;
-            svc.PlantSeed("영단어 10개"); var b = svc.Current.treeId;
+            svc.PlantSeed("영단어 10개", FruitTypes.Peach); var b = svc.Current.treeId;
             NextDay(clock); svc.Select(a); svc.AchieveToday();   // a만 달성
             NextDay(clock); NextDay(clock); svc.RefreshDailyState();
             svc.Select(a); Assert.AreEqual(WiltingState.WiltingWarning, svc.Current.wilting); Assert.AreEqual(100, svc.Current.totalXp);

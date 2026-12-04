@@ -4,7 +4,7 @@ using MiniGarden.FruitHabit.Domain;
 
 namespace MiniGarden.FruitHabit.Logic
 {
-    public enum ActionResult { Ok, NoTree, AlreadyDoneToday, NotAchievedToday, NotReady, InvalidGoal, NotWilting, InvalidFruit, Harvested, NoSlot }
+    public enum ActionResult { Ok, NoTree, AlreadyDoneToday, NotAchievedToday, NotReady, InvalidGoal, NotWilting, InvalidFruit, Harvested, NoSlot, FruitInUse }
 
     /// 게임 규칙 전부. Unity 의존 없음 → EditMode 테스트로 검증.
     public sealed class HabitService
@@ -27,6 +27,10 @@ namespace MiniGarden.FruitHabit.Logic
         public int HabitSlots => GrowthRules.HabitSlots(Data.gardenBook.Count);
         public bool CanAddHabit => Data.growingTrees.Count < HabitSlots;
 
+        /// 지금 키우는 중인 열매인지 (수확을 끝낸 나무는 제외 → 같은 열매로 새 습관 가능)
+        public bool IsFruitInUse(string fruitType) =>
+            Data.growingTrees.Exists(t => t.fruitType == fruitType && t.harvestedDate == null);
+
         public bool Select(string treeId)
         {
             if (!Data.growingTrees.Exists(t => t.treeId == treeId)) return false;
@@ -44,6 +48,7 @@ namespace MiniGarden.FruitHabit.Logic
             if (!IsValidGoal(goalText)) return ActionResult.InvalidGoal;
             if (!FruitTypes.IsValid(fruitType)) return ActionResult.InvalidFruit;
             if (!CanAddHabit) return ActionResult.NoSlot;   // 교체가 아니라 추가 (최대 HabitSlots)
+            if (IsFruitInUse(fruitType)) return ActionResult.FruitInUse; // 열매 하나 = 습관 하나
             var tree = new TreeProgress
             {
                 treeId = Guid.NewGuid().ToString("N"),

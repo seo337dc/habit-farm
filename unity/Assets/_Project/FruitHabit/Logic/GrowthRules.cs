@@ -12,9 +12,10 @@ namespace MiniGarden.FruitHabit.Logic
         public const int SunlightBoostMaxXp = 80;
         public const int HarvestDecorReward = 100;   // TODO 기획 확정 필요
 
-        // 여러 습관: 동시에 정원에 둘 수 있는 나무 최대 5그루.
-        // true면 처음 1칸, 수확할 때마다 1칸씩 늘어남 (2026-12-04 결정, 동찬 확인 대기)
-        public const int MaxHabits = 5;
+        // 여러 습관: 열매 하나 = 습관 하나 (2026-12-04 동찬 결정). 같은 열매로 두 습관을 동시에 못 키움.
+        // 최대 습관 수 = 열매 종류 수 → 나중에 열매를 추가하면 습관도 같이 늘어남.
+        // true면 처음 1칸, 수확할 때마다 1칸씩 늘어남 (동찬 확인 대기)
+        public static int MaxHabits => FruitHabit.Domain.FruitTypes.All.Length;
         public const bool HabitSlotsGrowWithHarvest = true;
         public static int HabitSlots(int harvestCount) =>
             HabitSlotsGrowWithHarvest ? Math.Min(MaxHabits, 1 + harvestCount) : MaxHabits;
