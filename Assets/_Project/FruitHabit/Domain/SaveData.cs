@@ -1,0 +1,42 @@
+using System;
+using System.Collections.Generic;
+
+namespace MiniGarden.FruitHabit.Domain
+{
+    [Serializable]
+    public class GoalData
+    {
+        public string text;          // 2~20자
+        public string presetId;      // 프리셋이면 ID, 직접 입력이면 null
+    }
+
+    /// 지금 키우는 나무 1그루. '새 씨앗 심기' = 이 객체를 새로 만드는 것.
+    [Serializable]
+    public class TreeProgress
+    {
+        public string treeId;
+        public string fruitType;                 // 심을 때 고른 열매 (FruitTypes.All 중 하나)
+        public GoalData goal = new GoalData();   // 문구 수정은 goal.text만 바꿈 (진행도 유지)
+        public string plantedDate;               // KST "yyyy-MM-dd"
+        public int totalXp;
+        public GrowthStage stage;
+        public int achievedDays;                 // 누적 달성 일수
+        public int streak;                       // 연속 달성
+        public int streakBeforeWilt;             // 시듦으로 끊기기 직전 스트릭 (영양제 광고로 복구)
+        public string rescuedUntilDate;          // 영양제로 메운 마지막 날 (이 날까지는 누락으로 안 봄)
+        public WiltingState wilting;
+        public string lastAchievedDate;          // 마지막 목표 달성일
+        public string lastBonusDate;            // 미니 터치 보너스 받은 날 (하루 1회)
+    }
+
+    /// 저장소에 통째로 넣는 루트 객체
+    [Serializable]
+    public class SaveData
+    {
+        public int schemaVersion = 1;            // 구조 바뀔 때 마이그레이션용
+        public TreeProgress currentTree;         // null이면 씨앗 심기 전
+        public List<GardenBookEntry> gardenBook = new List<GardenBookEntry>();
+        public int decorCurrency;                // 정원 꾸미기 재화
+        public string lastOpenedDate;            // 시듦 판정용 마지막 접속일
+    }
+}

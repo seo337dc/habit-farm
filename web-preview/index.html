@@ -1,0 +1,797 @@
+<title>fruit habit 미리보기</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Jua&family=Noto+Sans+KR:wght@400;500;700;900&display=swap">
+<style>
+/* Layout: a phone game screen. Living garden scene on top (canvas, HUD floating over it), action sheet below, test tools and garden book folded under it. */
+:root {
+  --bg: #f3f6ee;
+  --sheet: #ffffff;
+  --ink: #1d2a1f;
+  --muted: #687868;
+  --line: #e2e9dc;
+  --leaf: #3d9a4c;
+  --leaf-deep: #2a7438;
+  --leaf-soft: #e3f2df;
+  --wood: #9b6a43;
+  --wood-deep: #6e4528;
+  --sun: #ffc23d;
+  --sun-ink: #4a3300;
+  --fruit: #e2483d;
+  --warn: #b8780a;
+  --warn-soft: #fff1cf;
+  --danger: #b6402c;
+  --danger-soft: #fde3dd;
+  --glass: rgb(255 255 255 / .82);
+  --font-display: "Jua", "Noto Sans KR", system-ui, sans-serif;
+  --font-body: "Noto Sans KR", system-ui, -apple-system, sans-serif;
+}
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) {
+  --bg: #10160f; --sheet: #1a2219; --ink: #eaf2e6; --muted: #9fb19c; --line: #2b372a;
+  --leaf: #63c46f; --leaf-deep: #8fdc98; --leaf-soft: #213322; --wood: #b88457; --wood-deep: #8a5a35;
+  --sun: #ffc94f; --sun-ink: #3b2800; --fruit: #f0655a; --warn: #f0b443; --warn-soft: #3a2f17;
+  --danger: #f28772; --danger-soft: #3e231d; --glass: rgb(20 28 20 / .78); color-scheme: dark; } }
+:root[data-theme="dark"] {
+  --bg: #10160f; --sheet: #1a2219; --ink: #eaf2e6; --muted: #9fb19c; --line: #2b372a;
+  --leaf: #63c46f; --leaf-deep: #8fdc98; --leaf-soft: #213322; --wood: #b88457; --wood-deep: #8a5a35;
+  --sun: #ffc94f; --sun-ink: #3b2800; --fruit: #f0655a; --warn: #f0b443; --warn-soft: #3a2f17;
+  --danger: #f28772; --danger-soft: #3e231d; --glass: rgb(20 28 20 / .78); color-scheme: dark; }
+
+* { box-sizing: border-box; }
+body { background: var(--bg); color: var(--ink); font-family: var(--font-body); font-size: 15px; line-height: 1.5;
+  padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px)); padding-block: 12px 40px; }
+.app { max-width: 430px; margin: 0 auto; display: flex; flex-direction: column; gap: 12px; }
+.top { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+.brand { font-family: var(--font-display); font-size: 24px; color: var(--leaf); line-height: 1; }
+.pill { font-size: 12px; font-weight: 700; padding: 5px 10px; border-radius: 999px; background: var(--sheet); color: var(--muted); border: 1px solid var(--line); white-space: nowrap; font-variant-numeric: tabular-nums; }
+.pill.preview { background: var(--warn-soft); color: var(--warn); border-color: transparent; }
+
+.stage { position: relative; border-radius: 26px; overflow: hidden; box-shadow: 0 10px 30px rgb(30 60 30 / .14); background: #bfe3f2; isolation: isolate; }
+.stage canvas { display: block; width: 100%; aspect-ratio: 4 / 5; max-height: 58vh; touch-action: manipulation; cursor: pointer; }
+.hud { position: absolute; inset: 12px 12px auto 12px; display: flex; justify-content: space-between; align-items: flex-start; gap: 8px; pointer-events: none; }
+.sign { background: linear-gradient(var(--wood), var(--wood-deep)); color: #fff8ec; font-family: var(--font-display); font-size: 16px; padding: 7px 12px 6px;
+  border-radius: 10px; box-shadow: inset 0 -3px 0 rgb(0 0 0 / .18), 0 3px 8px rgb(0 0 0 / .15); max-width: 62%; overflow-wrap: anywhere; line-height: 1.25; }
+.sign small { display: block; font-family: var(--font-body); font-size: 10.5px; opacity: .8; letter-spacing: .04em; }
+.streak { background: var(--glass); backdrop-filter: blur(6px); border-radius: 14px; padding: 6px 10px; text-align: center; min-width: 64px; }
+.streak b { display: block; font-family: var(--font-display); font-size: 22px; line-height: 1.05; color: var(--ink); font-variant-numeric: tabular-nums; font-weight: 400; }
+.streak span { font-size: 10.5px; color: var(--muted); font-weight: 700; }
+.streak.broken b { color: var(--muted); }
+.meter { background: var(--sheet); padding: 10px 14px 12px; display: flex; flex-direction: column; gap: 6px; pointer-events: none; }
+.meter .row { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; }
+.meter .stg { font-family: var(--font-display); font-size: 19px; color: var(--ink); }
+.meter .xp { font-size: 12.5px; color: var(--muted); font-weight: 700; font-variant-numeric: tabular-nums; }
+.track { height: 10px; border-radius: 99px; background: rgb(0 0 0 / .08); overflow: hidden; }
+.track i { display: block; height: 100%; border-radius: 99px; background: linear-gradient(90deg, #7fd36b, #3d9a4c); transition: width .6s cubic-bezier(.2,.8,.2,1); }
+.steps { display: flex; gap: 4px; }
+.steps span { flex: 1; height: 4px; border-radius: 9px; background: rgb(0 0 0 / .1); }
+.steps span.on { background: var(--leaf); }
+.meter .sub { font-size: 11.5px; color: var(--muted); }
+.mood { position: absolute; top: 70px; left: 50%; transform: translateX(-50%); font-size: 12.5px; font-weight: 700; padding: 5px 12px; border-radius: 999px; white-space: nowrap; pointer-events: none; }
+.mood.warn { background: var(--warn-soft); color: var(--warn); }
+.mood.danger { background: var(--danger-soft); color: var(--danger); }
+.tap-hint { position: absolute; left: 50%; top: 68%; transform: translate(-50%, -50%); background: #ffffff; color: #1d2a1f; font-weight: 700; font-size: 13.5px;
+  padding: 8px 14px; border-radius: 999px; box-shadow: 0 6px 16px rgb(0 0 0 / .18); pointer-events: none; white-space: nowrap; animation: bob 1.6s ease-in-out infinite; }
+@keyframes bob { 50% { transform: translate(-50%, calc(-50% - 6px)); } }
+.celebrate { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; pointer-events: none; }
+.celebrate div { font-family: var(--font-display); font-size: 28px; color: #fff; text-shadow: 0 3px 0 rgb(0 0 0 / .18), 0 0 24px rgb(255 200 60 / .8);
+  background: rgb(40 90 40 / .4); padding: 10px 22px; border-radius: 20px; animation: pop 2.2s ease forwards; text-align: center; line-height: 1.25; }
+.celebrate small { display: block; font-size: 15px; }
+@keyframes pop { 0% { transform: scale(.4); opacity: 0; } 12% { transform: scale(1.08); opacity: 1; } 20% { transform: scale(1); } 80% { opacity: 1; } 100% { opacity: 0; transform: translateY(-20px); } }
+
+.sheet { background: var(--sheet); border-radius: 22px; padding: 14px; display: flex; flex-direction: column; gap: 10px; }
+.alert { border-radius: 16px; padding: 12px; display: flex; flex-direction: column; gap: 8px; }
+.alert.warn { background: var(--warn-soft); }
+.alert.danger { background: var(--danger-soft); }
+.alert p { margin: 0; font-size: 13.5px; }
+.alert strong { font-family: var(--font-display); font-weight: 400; font-size: 17px; display: block; }
+button { font: inherit; border: 0; border-radius: 16px; padding: 12px 14px; cursor: pointer; font-weight: 700; display: inline-flex; align-items: center; justify-content: center; gap: 8px; transition: transform .08s; }
+button:active:not(:disabled) { transform: translateY(2px); }
+button:focus-visible { outline: 3px solid var(--leaf); outline-offset: 2px; }
+button:disabled { cursor: default; }
+button svg { width: 20px; height: 20px; flex: none; }
+.btn-main { background: var(--leaf); color: #fff; font-family: var(--font-display); font-weight: 400; font-size: 20px; padding: 16px; box-shadow: inset 0 -4px 0 rgb(0 0 0 / .18); }
+.btn-main:disabled { background: var(--leaf-soft); color: var(--leaf); box-shadow: none; }
+.btn-sun { background: var(--sun); color: var(--sun-ink); box-shadow: inset 0 -3px 0 rgb(0 0 0 / .14); }
+.btn-soft { background: var(--leaf-soft); color: var(--leaf-deep); }
+.btn-line { background: transparent; color: var(--muted); border: 1px solid var(--line); font-weight: 500; font-size: 14px; }
+.btn-fruit { background: var(--fruit); color: #fff; font-family: var(--font-display); font-weight: 400; font-size: 20px; padding: 16px; box-shadow: inset 0 -4px 0 rgb(0 0 0 / .18); }
+.grid2 { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+.grid2 button { font-size: 14px; padding: 11px 8px; flex-direction: column; gap: 2px; line-height: 1.25; min-width: 0; }
+.grid2 button small { font-weight: 500; font-size: 11.5px; opacity: .8; }
+.note { font-size: 12.5px; color: var(--muted); margin: 0; text-align: center; }
+.err { color: var(--danger); font-size: 12.5px; margin: 0; }
+h2 { font-family: var(--font-display); font-weight: 400; font-size: 20px; margin: 0; }
+.presets { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+.presets button { background: var(--bg); color: var(--ink); font-weight: 500; font-size: 14px; padding: 12px 8px; border: 2px solid transparent; flex-direction: column; gap: 4px; min-width: 0; }
+.presets button svg { width: 26px; height: 26px; }
+[aria-pressed="true"] { border-color: var(--leaf) !important; background: var(--leaf-soft) !important; color: var(--leaf-deep) !important; font-weight: 700 !important; }
+input[type="text"] { font: inherit; width: 100%; padding: 13px 14px; border-radius: 14px; border: 2px solid var(--line); background: var(--bg); color: var(--ink); }
+input[type="text"]:focus { outline: none; border-color: var(--leaf); }
+.confirm { background: var(--danger-soft); border-radius: 14px; padding: 12px; display: flex; flex-direction: column; gap: 8px; }
+.confirm p { margin: 0; font-size: 13.5px; }
+
+details.fold { background: var(--sheet); border-radius: 18px; padding: 4px 14px; }
+details.fold > summary { list-style: none; cursor: pointer; padding: 10px 0; display: flex; gap: 8px; align-items: center; font-weight: 700; }
+details.fold > summary::-webkit-details-marker { display: none; }
+details.fold > summary::after { content: "펼치기"; margin-left: auto; font-size: 12px; color: var(--muted); font-weight: 500; }
+details.fold[open] > summary::after { content: "접기"; }
+details.fold > div { padding: 2px 0 14px; display: flex; flex-direction: column; gap: 10px; }
+.log { font-size: 12.5px; color: var(--muted); max-height: 150px; overflow-y: auto; margin: 0; padding: 0; list-style: none; font-variant-numeric: tabular-nums; }
+.log li { padding: 4px 0; border-bottom: 1px solid var(--line); }
+.shelf { display: grid; grid-template-columns: repeat(auto-fill, minmax(92px, 1fr)); gap: 8px; }
+.jar { background: var(--bg); border-radius: 14px; padding: 10px 8px; text-align: center; display: flex; flex-direction: column; align-items: center; gap: 2px; min-width: 0; }
+.jar svg { width: 40px; height: 40px; }
+.jar b { font-size: 13px; }
+.jar span { font-size: 11px; color: var(--muted); overflow-wrap: anywhere; }
+.empty { color: var(--muted); font-size: 13px; margin: 0; }
+.row-h { display: flex; justify-content: space-between; align-items: center; gap: 8px; }
+.stages { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 6px; }
+.stages button { background: var(--bg); color: var(--ink); padding: 0 0 6px; flex-direction: column; gap: 4px; border: 2px solid transparent; border-radius: 14px; overflow: hidden; font-weight: 500; min-width: 0; }
+.stages button canvas { width: 100%; aspect-ratio: 1; display: block; }
+.stages button b { font-size: 12px; line-height: 1.2; white-space: nowrap; }
+.stages button span { font-size: 10px; color: var(--muted); line-height: 1.25; }
+.stages button.mine::before { content: "내 나무"; position: absolute; margin-top: 4px; font-size: 9.5px; font-weight: 700; background: var(--leaf); color: #fff; padding: 1px 6px; border-radius: 99px; }
+.fruits { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 6px; }
+.fruits button { background: var(--bg); color: var(--ink); padding: 8px 2px 6px; flex-direction: column; gap: 2px; border: 2px solid transparent; font-weight: 500; font-size: 12.5px; min-width: 0; }
+.fruits button svg { width: 34px; height: 34px; }
+.wilt-toggle { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; }
+.wilt-toggle button { padding: 8px 4px; font-size: 13px; }
+.peek-bar { position: absolute; left: 12px; right: 12px; top: 72px; display: flex; justify-content: center; pointer-events: none; }
+.peek-bar button { pointer-events: auto; background: var(--ink); color: var(--bg); font-size: 13px; padding: 7px 14px; border-radius: 999px; }
+
+.overlay { position: fixed; inset: 0; background: rgb(8 12 8 / .78); display: flex; align-items: center; justify-content: center; z-index: 20;
+  padding: calc(16px + env(safe-area-inset-top, 0px)) max(16px, env(safe-area-inset-right, 0px)) calc(16px + env(safe-area-inset-bottom, 0px)) max(16px, env(safe-area-inset-left, 0px)); }
+.ad { background: var(--sheet); border-radius: 24px; padding: 22px; width: 100%; max-width: 330px; display: flex; flex-direction: column; gap: 14px; align-items: center; text-align: center; }
+.ad .tag { font-size: 11px; letter-spacing: .1em; color: var(--muted); font-weight: 700; }
+.ring { width: 96px; height: 96px; }
+.ring circle { fill: none; stroke-width: 8; }
+.ring .bgc { stroke: var(--line); }
+.ring .fg { stroke: var(--sun); stroke-linecap: round; transform: rotate(-90deg); transform-origin: 50% 50%; }
+.ring text { font-family: var(--font-display); font-size: 30px; fill: var(--ink); }
+.ad p { margin: 0; font-size: 13.5px; color: var(--muted); }
+.ad button { width: 100%; }
+.toast { position: fixed; left: 50%; bottom: calc(20px + env(safe-area-inset-bottom, 0px)); transform: translateX(-50%); background: var(--ink); color: var(--bg);
+  padding: 11px 16px; border-radius: 14px; font-size: 14px; z-index: 30; max-width: calc(100% - 32px); text-align: center; font-weight: 500; animation: rise .25s ease; }
+@keyframes rise { from { transform: translate(-50%, 10px); opacity: 0; } }
+@media (prefers-reduced-motion: reduce) { .tap-hint, .celebrate div, .toast { animation: none; } .track i { transition: none; } }
+</style>
+
+<div class="app">
+  <div class="top">
+    <span class="brand">fruit habit</span>
+    <span class="pill" id="today"></span>
+    <span class="pill preview" title="Unity 빌드가 아니라 같은 규칙을 웹으로 옮긴 확인용 화면이에요.">미리보기</span>
+  </div>
+
+  <div class="stage" id="stage">
+    <canvas id="scene" aria-label="정원"></canvas>
+    <div id="hud"></div>
+  </div>
+
+  <section class="sheet" id="sheet"></section>
+
+  <details class="fold" id="toolsFold" open>
+    <summary>테스트 도구</summary>
+    <div>
+      <div class="grid2">
+        <button class="btn-soft" id="nextDay">하루 넘기기<small>날짜를 하루 앞당겨요</small></button>
+        <button class="btn-line" id="resetAll">처음부터 다시<small>모든 기록 지우기</small></button>
+      </div>
+      <p class="note">목표를 안 하고 2번 넘기면 시듦 주의, 3번 이상이면 심각한 시듦이에요. 광고는 가짜이고 기록은 이 브라우저에만 남아요.</p>
+      <ul class="log" id="log"></ul>
+    </div>
+  </details>
+
+  <section class="sheet" aria-label="성장 단계">
+    <div class="row-h"><h2>성장 단계 한눈에 보기</h2><span class="pill">총 5단계</span></div>
+    <div class="stages" id="stageList"></div>
+    <div class="wilt-toggle" role="group" aria-label="나무 상태">
+      <button class="btn-line" data-wilt="0" aria-pressed="true">건강</button>
+      <button class="btn-line" data-wilt="1" aria-pressed="false">시듦 주의</button>
+      <button class="btn-line" data-wilt="2" aria-pressed="false">심각한 시듦</button>
+    </div>
+    <p class="note">단계를 누르면 위 정원에서 크게 볼 수 있어요. 내 나무는 그대로예요.</p>
+  </section>
+
+  <details class="fold" id="bookFold" open>
+    <summary>정원 도감 <span class="pill" id="decor"></span></summary>
+    <div><div id="book"></div></div>
+  </details>
+</div>
+<div id="overlayRoot"></div>
+<div id="toastRoot"></div>
+
+<script>
+(() => {
+  // ───────── 규칙 (Unity C# GrowthRules / HabitService와 동일) ─────────
+  const GOAL_XP = 100, BONUS_XP = 20, SUN_MIN = 50, SUN_MAX = 80, HARVEST_DECOR = 100, DECOR_AD = 30;
+  const MIN_XP = [0, 100, 360, 810, 1260], MIN_DAYS = [0, 1, 4, 8, 12];
+  const STAGES = ["씨앗", "새싹", "어린 나무", "꽃봉오리", "수확 가능"];
+  const WILT = ["건강해요", "시듦 주의", "심각한 시듦"];
+  const PRESETS = [["물 1L 마시기", "water"], ["영단어 10개 외우기", "book"], ["30분 걷기/운동", "walk"], ["취침 전 독서 15분", "moon"]];
+  // 과일 모양: 40x40 좌표의 SVG path. 도감 아이콘(SVG)과 나무 위 열매(canvas Path2D)가 같은 모양을 씀.
+  // fill/stroke 값 c=본색 h=밝은색 d=어두운색 g=잎 b=꼭지
+  const STEM = { d: "M20 12 C20 9 21 6.5 22.5 4.5", stroke: "b", w: 2.4 };
+  const FRUITS = [
+    { n: "사과", c: "#e2483d", h: "#ff9a8a", d: "#b02a22", parts: [
+      { d: "M20 13 C14 8.5 5.5 11.5 5.5 21 C5.5 30 11.5 36.5 16.5 36.5 C18.3 36.5 19 35.4 20 35.4 C21 35.4 21.7 36.5 23.5 36.5 C28.5 36.5 34.5 30 34.5 21 C34.5 11.5 26 8.5 20 13 Z", fill: "c" },
+      { d: "M29 15 C33 18 33 26 30 31 C32 25 32 19 29 15 Z", fill: "d", a: .5 },
+      { d: "M10 17 C11 14.5 13.5 13.5 15.5 14 C13.5 15.5 12 17.5 11.5 20 C10.5 19.5 10 18.5 10 17 Z", fill: "h" },
+      STEM, { d: "M22 8.5 C24.5 4 30 3.5 32 5.5 C30 9 25.5 10 22 8.5 Z", fill: "g" } ] },
+    { n: "복숭아", c: "#f7a58c", h: "#ffe0cf", d: "#e8606a", parts: [
+      { d: "M20 10 C11 8.5 5.5 16 6 24 C6.5 31.5 12.5 36.5 20 36.5 C27.5 36.5 33.5 31.5 34 24 C34.5 16 29 8.5 20 10 Z", fill: "c" },
+      { d: "M22 14 C30 13 34 20 33 26 C32 31.5 28 35 22.5 36 C27 31 28.5 22 22 14 Z", fill: "d", a: .55 },
+      { d: "M20.5 10.5 C16 16.5 16 28.5 20 36", stroke: "d", w: 1.4, a: .7 },
+      { d: "M10 19 C11 16 13 14.5 15 14.5 C13.5 16.5 12.5 18.5 12 21 Z", fill: "h" },
+      { d: "M20 10.5 C17 6 12 5.5 10.5 7.5 C12.5 10.5 17 11.5 20 10.5 Z", fill: "g" },
+      { d: "M20.5 10.5 C23 5.5 28 4.5 30 6.5 C28.5 10 24 11.5 20.5 10.5 Z", fill: "g" } ] },
+    { n: "귤", c: "#f7932a", h: "#ffc98a", d: "#d36d10", parts: [
+      { d: "M20 12 C29.5 12 35.5 17 35.5 23.5 C35.5 30.5 29 35.5 20 35.5 C11 35.5 4.5 30.5 4.5 23.5 C4.5 17 10.5 12 20 12 Z", fill: "c" },
+      { d: "M9 20.5 a.9 .9 0 1 0 .1 0 M14 27 a.9 .9 0 1 0 .1 0 M24 29.5 a.9 .9 0 1 0 .1 0 M29.5 21 a.9 .9 0 1 0 .1 0 M19.5 19 a.9 .9 0 1 0 .1 0 M30 28 a.9 .9 0 1 0 .1 0 M10.5 29 a.9 .9 0 1 0 .1 0", stroke: "d", w: 1.2, a: .6 },
+      { d: "M9.5 18 C11 15.5 14 14 17 14 C14.5 15.5 12.5 17 11.5 19.5 Z", fill: "h" },
+      { d: "M20 9.5 L21.6 12.4 L24.8 12.6 L22.3 14.5 L23 17.5 L20 15.8 L17 17.5 L17.7 14.5 L15.2 12.6 L18.4 12.4 Z", fill: "g" } ] },
+    { n: "자두", c: "#7d2f7e", h: "#c38ad0", d: "#4f1650", parts: [
+      { d: "M20 8.5 C27.5 8.5 32 15 32 23 C32 31 27 36.5 20 36.5 C13 36.5 8 31 8 23 C8 15 12.5 8.5 20 8.5 Z", fill: "c" },
+      { d: "M23.5 9.5 C28.5 16 28.5 28 23.5 35.5", stroke: "d", w: 1.6, a: .8 },
+      { d: "M11 26 C10 20 12.5 14 16 12 C14 16.5 13.5 21.5 14.5 27 C13.5 27.5 12 27.5 11 26 Z", fill: "h", a: .55 },
+      { d: "M20 9 C20 6.5 20.5 4.8 21.5 3.5", stroke: "b", w: 2 } ] },
+    { n: "레몬", c: "#f4d12e", h: "#fff3a6", d: "#d1a90f", parts: [
+      { d: "M3.5 23 C3.5 21 5.5 19.8 7.5 19.2 C11 12.5 29 12.5 32.5 19.2 C34.5 19.8 36.5 21 36.5 23 C36.5 25 34.5 26.2 32.5 26.8 C29 33.5 11 33.5 7.5 26.8 C5.5 26.2 3.5 25 3.5 23 Z", fill: "c" },
+      { d: "M14 30.5 C22 32 29 30 31.5 25.5 C29.5 28.5 23 30.5 14 30.5 Z", fill: "d", a: .5 },
+      { d: "M11 18.5 C14 15.5 20 14.5 24 15.5 C19 16 14.5 17.5 12 20 Z", fill: "h" },
+      { d: "M22 15 C23 10.5 27.5 8.5 30.5 9.5 C29 13 25.5 15 22 15 Z", fill: "g" } ] },
+  ];
+  const FRUIT_INK = { g: "#4caf50", b: "#6e4528" };
+  const fruitColor = (fr, k) => fr[k] || FRUIT_INK[k];
+  const DAY = 86400000, KST = 9 * 3600000, TAPS_NEEDED = 5;
+
+  const fresh = () => ({ tree: null, book: [], decor: 0, dayOffset: 0, log: [] });
+  let S = load() || fresh();
+  let ui = { fruit: 0, preset: PRESETS[0][0], custom: "", editing: false, confirmReset: false, taps: 0, err: "" };
+  function load() { try { const r = localStorage.getItem("fh-preview-2"); return r ? JSON.parse(r) : null; } catch { return null; } }
+  function save() { try { localStorage.setItem("fh-preview-2", JSON.stringify(S)); } catch {} }
+
+  const keyOf = ms => new Date(ms + KST).toISOString().slice(0, 10);
+  const today = () => keyOf(Date.now() + S.dayOffset * DAY);
+  const yesterday = () => keyOf(Date.now() + (S.dayOffset - 1) * DAY);
+  const daysBetween = (a, b) => Math.round((Date.parse(b) - Date.parse(a)) / DAY);
+  const stageFor = (xp, days) => { let s = 0; for (let i = 1; i < 5; i++) if (xp >= MIN_XP[i] && days >= MIN_DAYS[i]) s = i; return s; };
+  const validGoal = s => { const t = (s || "").trim(); return t.length >= 2 && t.length <= 20; };
+  const log = m => { S.log.unshift(`${today().slice(5)}  ${m}`); S.log = S.log.slice(0, 50); };
+  const anchor = t => { const a = t.lastAch || t.planted, r = t.rescuedUntil; return r && r > a ? r : a; };
+
+  function refresh() {
+    const t = S.tree; if (!t) return;
+    const missed = daysBetween(anchor(t), today()) - 1;
+    if (missed <= 0) return;
+    if (t.streak > 0) t.streakBefore = t.streak;
+    t.streak = 0;
+    const next = missed === 1 ? 1 : 2;
+    if (next > t.wilting) t.wilting = next;
+  }
+  function addXp(n) { const t = S.tree; t.xp += n; t.stage = stageFor(t.xp, t.days); }
+
+  const G = {
+    plant(goal, fruit) {
+      if (!validGoal(goal)) return "목표는 2~20자로 적어 주세요.";
+      S.tree = { goal: goal.trim(), planted: today(), xp: 0, stage: 0, days: 0, streak: 0, streakBefore: 0, wilting: 0,
+        lastAch: null, rescuedUntil: null, lastBonus: null, seed: Math.floor(Math.random() * 1e9), fruit: fruit ?? 0 };
+      log(`${FRUITS[fruit ?? 0].n} 씨앗 심기: ${goal.trim()}`); return null;
+    },
+    editGoal(goal) { if (!validGoal(goal)) return "목표는 2~20자로 적어 주세요."; S.tree.goal = goal.trim(); log(`목표 문구 수정: ${goal.trim()}`); return null; },
+    achieve() {
+      const t = S.tree; refresh();
+      if (t.lastAch === today()) return false;
+      const continued = (t.lastAch || t.rescuedUntil) && daysBetween(anchor(t), today()) === 1;
+      t.streak = continued ? t.streak + 1 : 1;
+      t.lastAch = today(); t.days++; t.wilting = 0;
+      addXp(GOAL_XP); log(`목표 달성 +${GOAL_XP} XP`); return true;
+    },
+    bonus() {
+      const t = S.tree; if (t.lastAch !== today() || t.lastBonus === today()) return false;
+      t.lastBonus = today(); addXp(BONUS_XP); log(`물 주기 보너스 +${BONUS_XP} XP`); return true;
+    },
+    canNutrient() { if (!S.tree) return false; refresh(); return S.tree.wilting !== 0; },
+    nutrient() {
+      const t = S.tree, r = t.streakBefore;
+      t.wilting = 0; t.streak = r; t.streakBefore = 0; t.rescuedUntil = yesterday();
+      log(`영양제: 시듦 해제, 스트릭 ${r}일 복구`); return r;
+    },
+    sunlight() { const n = SUN_MIN + Math.floor(Math.random() * (SUN_MAX - SUN_MIN + 1)); addXp(n); log(`햇살 +${n} XP`); return n; },
+    harvest() {
+      const t = S.tree; if (t.stage !== 4) return null;
+      const f = FRUITS[t.fruit ?? 0];
+      const e = { goal: t.goal, days: t.days, fruit: f.n, fi: t.fruit ?? 0, planted: t.planted, harvested: today() };
+      S.book.unshift(e); S.decor += HARVEST_DECOR; S.tree = null;
+      log(`수확: ${f.n} (재화 +${HARVEST_DECOR})`); return e;
+    },
+  };
+
+  // ───────── 정원 장면 (canvas) ─────────
+  const cv = document.getElementById("scene"); let ctx = cv.getContext("2d");
+  const W = 360, H = 450, GROUND = 352;
+  const reduce = matchMedia("(prefers-reduced-motion: reduce)").matches;
+  const isDark = () => { const a = document.documentElement.dataset.theme; return a ? a === "dark" : matchMedia("(prefers-color-scheme: dark)").matches; };
+  let scale = 1, time = 0, particles = [], shownGrowth = null, wiltShown = 0, canTilt = 0;
+
+  function resize() {
+    const r = cv.getBoundingClientRect(), dpr = Math.min(2.5, devicePixelRatio || 1);
+    cv.width = Math.max(1, Math.round(r.width * dpr)); cv.height = Math.max(1, Math.round(r.height * dpr));
+    scale = cv.width / W;
+  }
+  addEventListener("resize", resize);
+
+  function rng(seed) { let s = (seed >>> 0) || 1; return () => (s = (s * 1664525 + 1013904223) >>> 0) / 4294967296; }
+  const lerp = (a, b, t) => a + (b - a) * t;
+  function mix(c1, c2, t) {
+    const p = c => [1, 3, 5].map(i => parseInt(c.slice(i, i + 2), 16));
+    const a = p(c1), b = p(c2); return `rgb(${a.map((v, i) => Math.round(lerp(v, b[i], t))).join(",")})`;
+  }
+
+  // 나무 구조: 나무마다(seed) 모양이 조금씩 다름
+  let treeCache = { seed: null, node: null };
+  function buildTree(seed) {
+    const r = rng(seed);
+    const make = depth => {
+      const n = { len: depth === 0 ? 1 : lerp(.68, .82, r()), ang: depth === 0 ? (r() - .5) * .08 : 0, kids: [], ph: r() * 6.28, tip: r() };
+      if (depth < 6) {
+        const k = depth === 0 ? 3 : (r() < .3 ? 3 : 2);
+        for (let i = 0; i < k; i++) {
+          const c = make(depth + 1);
+          const spread = depth === 0 ? .62 : .5;
+          c.ang = k === 2 ? (i ? 1 : -1) * lerp(spread * .7, spread * 1.15, r()) : (i - 1) * spread * lerp(.9, 1.1, r());
+          n.kids.push(c);
+        }
+      }
+      return n;
+    };
+    return make(0);
+  }
+
+  // 0~5 연속값: 단계 + 다음 단계까지 진행률 → 나무가 매일 조금씩 자라 보임
+  function growthOf(t) {
+    if (!t) return -1;
+    if (t.stage >= 4) return 4.99;
+    const n = t.stage + 1, pXp = (t.xp - MIN_XP[t.stage]) / (MIN_XP[n] - MIN_XP[t.stage]);
+    const pD = (t.days - MIN_DAYS[t.stage]) / Math.max(1, MIN_DAYS[n] - MIN_DAYS[t.stage]);
+    return t.stage + Math.max(0, Math.min(.95, Math.min(pXp, pD)));
+  }
+
+  function drawSky(w) {
+    const dark = isDark();
+    const top = dark ? mix("#1c2a4a", "#2a2b33", w * .6) : mix("#7cc4ec", "#a9b4b8", w * .55);
+    const bot = dark ? mix("#d98a6a", "#5f5a58", w * .6) : mix("#e6f5ff", "#d9dcd6", w * .55);
+    const g = ctx.createLinearGradient(0, 0, 0, GROUND); g.addColorStop(0, top); g.addColorStop(1, bot);
+    ctx.fillStyle = g; ctx.fillRect(0, 0, W, H);
+    const sx = 292, sy = 92;
+    const glow = ctx.createRadialGradient(sx, sy, 6, sx, sy, 90);
+    glow.addColorStop(0, dark ? "rgba(255,230,180,.45)" : `rgba(255,214,90,${.55 - w * .4})`); glow.addColorStop(1, "rgba(255,214,90,0)");
+    ctx.fillStyle = glow; ctx.fillRect(0, 0, W, H);
+    ctx.fillStyle = dark ? "#fff1d0" : mix("#ffd23f", "#e8e2c8", w * .7);
+    ctx.beginPath(); ctx.arc(sx, sy, dark ? 18 : 24, 0, 7); ctx.fill();
+    if (dark) { const r = rng(7); ctx.fillStyle = "rgba(255,255,255,.8)"; for (let i = 0; i < 26; i++) { const x = r() * W, y = r() * 170; ctx.globalAlpha = .3 + .5 * Math.abs(Math.sin(time * .8 + i)); ctx.fillRect(x, y, 1.6, 1.6); } ctx.globalAlpha = 1; }
+    const n = 3 + Math.round(w * 2);
+    for (let i = 0; i < n; i++) {
+      const x = ((i * 137 + time * (6 + i * 2)) % (W + 160)) - 80, y = 40 + i * 31;
+      const c = dark ? `rgba(200,190,215,${.16 + w * .15})` : w ? mix("#ffffff", "#9aa1a6", w * .45) : "rgba(255,255,255,.88)";
+      cloud(x, y, 0.8 + (i % 3) * .25, c);
+    }
+  }
+  function cloud(x, y, s, c) {
+    ctx.fillStyle = c; ctx.beginPath();
+    [[0, 0, 18], [20, -8, 22], [42, 0, 17], [22, 6, 18]].forEach(([dx, dy, r]) => { ctx.moveTo(x + dx * s + r * s, y + dy * s); ctx.arc(x + dx * s, y + dy * s, r * s, 0, 7); });
+    ctx.fill();
+  }
+
+  const grass = (() => { const r = rng(42), a = []; for (let i = 0; i < 90; i++) a.push({ x: r() * W, h: 6 + r() * 12, p: r() * 6.28, y: r() }); return a; })();
+  const flowers = (() => { const r = rng(9), a = []; for (let i = 0; i < 9; i++) a.push({ x: 20 + r() * (W - 40), y: GROUND + 18 + r() * 60, c: ["#ffffff", "#ffd4e5", "#fff2a8", "#cfe3ff"][i % 4] }); return a; })();
+
+  function drawLand(w) {
+    const dark = isDark();
+    ctx.fillStyle = dark ? "#2c3d33" : mix("#a8d79a", "#b9bfa5", w * .6);
+    ctx.beginPath(); ctx.moveTo(0, GROUND - 40);
+    for (let x = 0; x <= W; x += 10) ctx.lineTo(x, GROUND - 46 + Math.sin(x / 50) * 12 + Math.sin(x / 23) * 4);
+    ctx.lineTo(W, H); ctx.lineTo(0, H); ctx.fill();
+    ctx.fillStyle = dark ? "#304a35" : mix("#86c873", "#a7ad8a", w * .6);
+    ctx.beginPath(); ctx.moveTo(0, GROUND - 14);
+    for (let x = 0; x <= W; x += 10) ctx.lineTo(x, GROUND - 18 + Math.sin(x / 70 + 2) * 10);
+    ctx.lineTo(W, H); ctx.lineTo(0, H); ctx.fill();
+    const g = ctx.createLinearGradient(0, GROUND, 0, H);
+    g.addColorStop(0, dark ? "#3b6b3e" : mix("#69b85a", "#9c9e6b", w * .6)); g.addColorStop(1, dark ? "#24432a" : mix("#4f9a45", "#7d7f55", w * .6));
+    ctx.fillStyle = g; ctx.beginPath(); ctx.moveTo(0, GROUND);
+    ctx.quadraticCurveTo(W / 2, GROUND - 16, W, GROUND); ctx.lineTo(W, H); ctx.lineTo(0, H); ctx.fill();
+    ctx.fillStyle = dark ? "#5a3d27" : "#8a5a3b";
+    ctx.beginPath(); ctx.ellipse(W / 2, GROUND - 2, 58, 13, 0, 0, 7); ctx.fill();
+    ctx.fillStyle = dark ? "#6f4c31" : "#a26d47";
+    ctx.beginPath(); ctx.ellipse(W / 2, GROUND - 5, 50, 8, 0, 0, 7); ctx.fill();
+    if (w < .5) flowers.forEach(f => { ctx.fillStyle = f.c; for (let k = 0; k < 5; k++) { const a = k * 1.256; ctx.beginPath(); ctx.arc(f.x + Math.cos(a) * 3, f.y + Math.sin(a) * 3, 2.4, 0, 7); ctx.fill(); } ctx.fillStyle = "#ffc23d"; ctx.beginPath(); ctx.arc(f.x, f.y, 1.8, 0, 7); ctx.fill(); });
+    ctx.strokeStyle = dark ? "rgba(130,200,120,.5)" : mix("#3f8f3a", "#7f7f4a", w * .6); ctx.lineWidth = 1.6; ctx.lineCap = "round";
+    grass.forEach(b => {
+      const y = GROUND + 6 + b.y * 80, sw = reduce ? 0 : Math.sin(time * 1.6 + b.p + b.x / 40) * 3;
+      if (Math.abs(b.x - W / 2) < 60 && y < GROUND + 14) return;
+      ctx.beginPath(); ctx.moveTo(b.x, y); ctx.quadraticCurveTo(b.x + sw * .4, y - b.h * .6, b.x + sw, y - b.h * (1 - w * .3)); ctx.stroke();
+    });
+  }
+
+  function leafColors(w) {
+    const k = w === 0 ? 0 : w === 1 ? .55 : .85;
+    return {
+      base: mix("#3fa34d", w === 2 ? "#a4893f" : "#9aab45", k),
+      dark: mix("#2a7a38", w === 2 ? "#7a6330" : "#748535", k),
+      hi: mix("#7fd36b", w === 2 ? "#c9ad5a" : "#c3cf6a", k),
+    };
+  }
+
+  function star(x, y, r) { ctx.beginPath(); for (let i = 0; i < 8; i++) { const rr = i % 2 ? r * .35 : r, a = i * Math.PI / 4; ctx.lineTo(x + Math.cos(a) * rr, y + Math.sin(a) * rr); } ctx.fill(); }
+
+  function drawSeed(g) {
+    const cx = W / 2, cy = GROUND - 9;
+    ctx.fillStyle = "#6b4227"; ctx.beginPath(); ctx.ellipse(cx, cy, 11, 7.5, -.3, 0, 7); ctx.fill();
+    ctx.fillStyle = "#8c5a36"; ctx.beginPath(); ctx.ellipse(cx - 3, cy - 2, 5, 3, -.3, 0, 7); ctx.fill();
+    if (g > .3) { ctx.strokeStyle = "#7fd36b"; ctx.lineWidth = 3; ctx.lineCap = "round"; ctx.beginPath(); ctx.moveTo(cx + 2, cy - 5); ctx.quadraticCurveTo(cx + 4, cy - 10 - g * 6, cx + 1, cy - 13 - g * 8); ctx.stroke(); }
+    const a = .5 + .5 * Math.sin(time * 3);
+    ctx.fillStyle = `rgba(255,240,170,${a})`; star(cx + 18, cy - 22, 4); star(cx - 20, cy - 14, 3);
+  }
+
+  function drawSprout(g, w) {
+    const f = g - 1, cx = W / 2, base = GROUND - 6, h = 36 + f * 56, sway = reduce ? 0 : Math.sin(time * 1.4) * 4;
+    const droop = w * 10, lc = leafColors(w);
+    const tipX = cx + sway + droop * .3, tipY = base - h + droop * 1.2;
+    ctx.strokeStyle = mix("#5aa64a", "#9a8a4a", w * .4); ctx.lineWidth = 5; ctx.lineCap = "round";
+    ctx.beginPath(); ctx.moveTo(cx, base); ctx.quadraticCurveTo(cx - 4, base - h * .5, tipX, tipY); ctx.stroke();
+    const leaf = (x, y, ang, len, col, hi) => {
+      ctx.save(); ctx.translate(x, y); ctx.rotate(ang);
+      ctx.fillStyle = col; ctx.beginPath(); ctx.moveTo(0, 0); ctx.bezierCurveTo(len * .3, -len * .45, len * .85, -len * .35, len, 0); ctx.bezierCurveTo(len * .8, len * .3, len * .3, len * .25, 0, 0); ctx.fill();
+      ctx.strokeStyle = hi; ctx.lineWidth = 1.2; ctx.beginPath(); ctx.moveTo(2, 0); ctx.lineTo(len * .85, -1); ctx.stroke();
+      ctx.restore();
+    };
+    const L = 22 + f * 14;
+    leaf(tipX, tipY + 2, Math.PI + .35 - droop * .05 + sway * .02, L, lc.base, lc.hi);
+    leaf(tipX, tipY + 2, -.35 + droop * .05 + sway * .02, L, lc.base, lc.hi);
+    if (f > .45) leaf(tipX - 1, tipY - 1, -Math.PI / 2 - .15 + sway * .03, 14 + f * 8, lc.hi, lc.base);
+  }
+
+  function drawTree(t, g, w) {
+    if (treeCache.seed !== t.seed) treeCache = { seed: t.seed, node: buildTree(t.seed) };
+    const f = Math.max(0, g - 2);
+    const depthMax = 3.2 + f * .75;
+    const trunk = 46 + f * 11, thick = 7 + f * 3;
+    const lc = leafColors(w), tips = [], droop = w * .05;
+    const branch = (n, x, y, ang, len, depth, width) => {
+      const vis = Math.min(1, depthMax - depth);
+      if (vis <= 0) return;
+      const sway = reduce ? 0 : Math.sin(time * 1.3 + n.ph) * .025 * depth;
+      const a = ang + sway + (depth ? droop * depth * Math.sign(Math.sin(ang)) : 0);
+      const L = len * vis, x2 = x + Math.sin(a) * L, y2 = y - Math.cos(a) * L;
+      ctx.strokeStyle = depth < 2 ? "#7a4d2f" : "#8c5a37"; ctx.lineWidth = Math.max(1.2, width); ctx.lineCap = "round";
+      ctx.beginPath(); ctx.moveTo(x, y); ctx.lineTo(x2, y2); ctx.stroke();
+      if (depthMax - (depth + 1) <= 0 || !n.kids.length) { tips.push({ x: x2, y: y2, d: depth, n }); return; }
+      if (depth >= 2) tips.push({ x: x2, y: y2, d: depth, n, inner: true });
+      n.kids.forEach(c => branch(c, x2, y2, a + c.ang, len * c.len, depth + 1, width * .68));
+    };
+    branch(treeCache.node, W / 2, GROUND - 6, treeCache.node.ang, trunk, 0, thick);
+    const R = 15 + f * 3.6;
+    const blobs = tips.filter(p => p.d >= 1);
+    blobs.forEach(p => { ctx.fillStyle = lc.dark; ctx.beginPath(); ctx.arc(p.x + 2, p.y + 5, R * (p.inner ? 1.1 : 1), 0, 7); ctx.fill(); });
+    blobs.forEach(p => { ctx.fillStyle = lc.base; ctx.beginPath(); ctx.arc(p.x, p.y, R * (p.inner ? 1 : .92), 0, 7); ctx.fill(); });
+    blobs.forEach(p => { if (p.inner) return; ctx.fillStyle = lc.hi; ctx.beginPath(); ctx.arc(p.x - R * .3, p.y - R * .35, R * .42, 0, 7); ctx.fill(); });
+    const outer = blobs.filter(p => !p.inner);
+    if (t.stage === 3 && w === 0) {
+      const open = Math.max(.2, Math.min(1, (g - 3) * 1.6 + .25));
+      outer.filter(p => p.n.tip < .55).filter((_, i, a) => i % Math.ceil(a.length / 16) === 0).forEach((p, i) => { flower(p.x + (p.n.tip - .3) * R, p.y - R * .2, 5.5 * open, i); });
+    }
+    if (t.stage === 4) {
+      const fr = FRUITS[t.fruit ?? 0];
+      outer.filter(p => p.n.tip < .6).filter((_, i, a) => i % Math.ceil(a.length / 13) === 0).forEach(p => { fruit(p.x + (p.n.tip - .3) * R * 1.3, p.y + R * .45, 8 + f * 1.2, fr, w); });
+    }
+    return blobs;
+  }
+  function flower(x, y, r, i) {
+    ctx.fillStyle = i % 3 ? "#ffc6da" : "#ffffff";
+    for (let k = 0; k < 5; k++) { const a = k * 1.2566 + i; ctx.beginPath(); ctx.arc(x + Math.cos(a) * r, y + Math.sin(a) * r, r * .75, 0, 7); ctx.fill(); }
+    ctx.fillStyle = "#ffc23d"; ctx.beginPath(); ctx.arc(x, y, r * .55, 0, 7); ctx.fill();
+  }
+  const pathCache = new Map();
+  const P2 = d => { if (!pathCache.has(d)) pathCache.set(d, new Path2D(d)); return pathCache.get(d); };
+  function fruit(x, y, r, fr, w) {
+    const k = r / 14;                       // 아이콘 몸통 반지름 ≈ 14
+    ctx.save(); ctx.translate(x - 20 * k, y - 22 * k); ctx.scale(k, k);
+    fr.parts.forEach(pt => {
+      ctx.globalAlpha = pt.a ?? 1;
+      let col = fruitColor(fr, pt.fill || pt.stroke);
+      if (w && (pt.fill === "c" || pt.fill === "h")) col = mix(col, "#8a7a55", .35);
+      if (pt.fill) { ctx.fillStyle = col; ctx.fill(P2(pt.d)); }
+      else { ctx.strokeStyle = col; ctx.lineWidth = pt.w || 1.5; ctx.lineCap = "round"; ctx.stroke(P2(pt.d)); }
+    });
+    ctx.restore(); ctx.globalAlpha = 1;
+  }
+
+  function drawCan() {
+    if (canTilt <= 0) return;
+    const x = W / 2 + 64, y = 118, a = -.55 * Math.min(1, canTilt * 2);
+    ctx.save(); ctx.translate(x, y); ctx.rotate(a); ctx.globalAlpha = Math.min(1, canTilt * 3);
+    ctx.fillStyle = "#5aa9e6"; ctx.beginPath(); ctx.roundRect ? ctx.roundRect(-18, -14, 36, 28, 6) : ctx.rect(-18, -14, 36, 28); ctx.fill();
+    ctx.strokeStyle = "#3f86c0"; ctx.lineWidth = 5; ctx.lineCap = "round"; ctx.beginPath(); ctx.moveTo(-18, -6); ctx.lineTo(-40, -18); ctx.stroke();
+    ctx.lineWidth = 3.5; ctx.beginPath(); ctx.arc(6, -14, 11, Math.PI, 0); ctx.stroke();
+    ctx.restore(); ctx.globalAlpha = 1;
+  }
+
+  function spawn(kind, x, y, extra = {}) { if (particles.length < 260) particles.push({ kind, x, y, vx: 0, vy: 0, life: 1, ...extra }); }
+  function burst(x, y, n, colors) { if (reduce) return; for (let i = 0; i < n; i++) { const a = Math.random() * 6.28, s = 60 + Math.random() * 120; spawn("spark", x, y, { vx: Math.cos(a) * s, vy: Math.sin(a) * s - 40, c: colors[i % colors.length], r: 2 + Math.random() * 3 }); } }
+  function floatText(text, x, y, c = "#ffffff") { spawn("text", x, y, { vy: -38, text, c }); }
+
+  function stepParticles(dt, blobs, w) {
+    if (!reduce && w && blobs && blobs.length && Math.random() < dt * (w === 2 ? 2.2 : 1)) {
+      const b = blobs[Math.floor(Math.random() * blobs.length)];
+      spawn("leaf", b.x, b.y, { vx: 0, vy: 18, rot: Math.random() * 6, c: leafColors(w).base });
+    }
+    particles.forEach(p => {
+      p.x += p.vx * dt; p.y += p.vy * dt;
+      if (p.kind === "spark") { p.vy += 160 * dt; p.life -= dt * 1.1; }
+      if (p.kind === "text") p.life -= dt * .6;
+      if (p.kind === "drop") { p.vy += 380 * dt; if (p.y > GROUND - 8) { p.life = 0; for (let i = 0; i < 3; i++) spawn("spark", p.x, GROUND - 8, { vx: (Math.random() - .5) * 60, vy: -40 - Math.random() * 40, c: "#9fd3ff", r: 1.6 }); } }
+      if (p.kind === "leaf") { p.vx = Math.sin(time * 2 + p.rot) * 16; p.rot += dt * 2; if (p.y > GROUND + 4) p.life -= dt * 1.2; }
+    });
+    particles = particles.filter(p => p.life > 0 && p.y < H + 20);
+  }
+  function drawParticles() {
+    particles.forEach(p => {
+      ctx.globalAlpha = Math.max(0, Math.min(1, p.life));
+      if (p.kind === "spark") { ctx.fillStyle = p.c; star(p.x, p.y, p.r * 1.6); }
+      if (p.kind === "drop") { ctx.fillStyle = "#5aa9e6"; ctx.beginPath(); ctx.ellipse(p.x, p.y, 3, 5, 0, 0, 7); ctx.fill(); }
+      if (p.kind === "leaf") { ctx.save(); ctx.translate(p.x, p.y); ctx.rotate(p.rot); ctx.fillStyle = p.c; ctx.beginPath(); ctx.ellipse(0, 0, 6, 3, 0, 0, 7); ctx.fill(); ctx.restore(); }
+      if (p.kind === "text") { ctx.font = "24px Jua, sans-serif"; ctx.textAlign = "center"; ctx.lineWidth = 5; ctx.strokeStyle = "rgba(30,60,30,.55)"; ctx.strokeText(p.text, p.x, p.y); ctx.fillStyle = p.c; ctx.fillText(p.text, p.x, p.y); }
+    });
+    ctx.globalAlpha = 1;
+  }
+
+  let last = performance.now();
+  function frame(now) {
+    const dt = Math.min(.05, (now - last) / 1000); last = now; time += dt;
+    const t = peek ? peekTree() : S.tree, target = growthOf(t);
+    if (shownGrowth === null || !t || target < shownGrowth - 1) shownGrowth = target;
+    shownGrowth = reduce ? target : lerp(shownGrowth, target, Math.min(1, dt * 2.2));
+    if (Math.abs(target - shownGrowth) < .01) shownGrowth = target;
+    const w = t ? t.wilting : 0;
+    wiltShown = lerp(wiltShown, w, Math.min(1, dt * 2));
+    canTilt = Math.max(0, canTilt - dt * .9);
+    ctx.setTransform(scale, 0, 0, cv.height / H, 0, 0);
+    drawSky(wiltShown / 2);
+    drawLand(wiltShown / 2);
+    let blobs = null;
+    if (t) { const g = shownGrowth; if (g < 1) drawSeed(g); else if (g < 2) drawSprout(g, w); else blobs = drawTree(t, g, w); }
+    drawCan();
+    stepParticles(dt, blobs, w);
+    drawParticles();
+    requestAnimationFrame(frame);
+  }
+
+  // 나무 탭 → 물 주기 보너스
+  cv.addEventListener("click", () => {
+    if (peek) return;
+    const t = S.tree; if (!t || t.lastAch !== today() || t.lastBonus === today()) return;
+    ui.taps++; canTilt = 1.2;
+    for (let i = 0; i < 6; i++) spawn("drop", W / 2 + 30 - Math.random() * 30, 120 + Math.random() * 20, { vx: -40 - Math.random() * 30, vy: 30 });
+    if (ui.taps >= TAPS_NEEDED) {
+      const lv = t.stage; G.bonus(); ui.taps = 0;
+      floatText(`+${BONUS_XP} XP`, W / 2, 200, "#bfe6ff");
+      if (t.stage > lv) celebrate(t.stage);
+      render();
+    } else renderHud();
+  });
+
+  function celebrate(stage) {
+    burst(W / 2, 200, 40, ["#ffd23f", "#ffffff", "#ffb3c8", "#9be58a"]);
+    const el = document.createElement("div"); el.className = "celebrate";
+    const msg = ["", "새싹이 돋았어요!", "어린 나무가 됐어요!", "꽃봉오리가 맺혔어요!", "열매가 익었어요!"][stage];
+    el.innerHTML = `<div>${msg}<small>${stage === 4 ? "이제 수확할 수 있어요" : "내일도 잘 키워 봐요"}</small></div>`;
+    document.getElementById("stage").appendChild(el); setTimeout(() => el.remove(), 2300);
+  }
+
+  // ───────── 화면 (HTML) ─────────
+  const $ = id => document.getElementById(id);
+  const esc = s => String(s).replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c]);
+  const ICON = {
+    water: `<svg viewBox="0 0 24 24"><path d="M12 3c3 4.2 5.5 7.4 5.5 10.6A5.5 5.5 0 0 1 6.5 13.6C6.5 10.4 9 7.2 12 3z" fill="#5aa9e6"/><path d="M9.5 14a2.6 2.6 0 0 0 2.4 2.6" stroke="#fff" stroke-width="1.6" fill="none" stroke-linecap="round"/></svg>`,
+    book: `<svg viewBox="0 0 24 24"><path d="M4 5.5C6.5 4.5 9.5 4.6 12 6v13c-2.5-1.4-5.5-1.5-8-.5z" fill="#7b6cf0"/><path d="M20 5.5c-2.5-1-5.5-.9-8 .5v13c2.5-1.4 5.5-1.5 8-.5z" fill="#a59bf7"/></svg>`,
+    walk: `<svg viewBox="0 0 24 24"><circle cx="13" cy="4.5" r="2.2" fill="#f08a4b"/><path d="M12 8l-3 5 3 2-1 6M12 8l3 4 3 1M12 8l-1 5" stroke="#f08a4b" stroke-width="2.2" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg>`,
+    moon: `<svg viewBox="0 0 24 24"><path d="M15.5 3.5A8.5 8.5 0 1 0 20.5 15 7 7 0 0 1 15.5 3.5z" fill="#f2b632"/></svg>`,
+    pen: `<svg viewBox="0 0 24 24"><path d="M4 20l1-4L16 5l3 3L8 19z" fill="#3d9a4c"/></svg>`,
+    sun: `<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="5" fill="currentColor"/><g stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M12 2v2.5M12 19.5V22M2 12h2.5M19.5 12H22M4.9 4.9l1.8 1.8M17.3 17.3l1.8 1.8M4.9 19.1l1.8-1.8M17.3 6.7l1.8-1.8"/></g></svg>`,
+    bottle: `<svg viewBox="0 0 24 24"><rect x="9" y="2.5" width="6" height="3" rx="1" fill="currentColor"/><path d="M8 7h8l1 3v9a2.5 2.5 0 0 1-2.5 2.5h-5A2.5 2.5 0 0 1 7 19v-9z" fill="currentColor"/><path d="M10 14h4M12 12v4" stroke="#fff" stroke-width="1.8" stroke-linecap="round"/></svg>`,
+    coin: `<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.5" fill="currentColor"/><path d="M12 7.5c2 2.6 3 3.8 3 5.2a3 3 0 0 1-6 0c0-1.4 1-2.6 3-5.2z" fill="#fff" opacity=".9"/></svg>`,
+    check: `<svg viewBox="0 0 24 24"><path d="M5 12.5l4.5 4.5L19 7.5" stroke="currentColor" stroke-width="3" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg>`,
+  };
+  const fruitIcon = fr => `<svg viewBox="0 0 40 40" aria-hidden="true">${fr.parts.map(pt => pt.fill
+    ? `<path d="${pt.d}" fill="${fruitColor(fr, pt.fill)}" opacity="${pt.a ?? 1}"/>`
+    : `<path d="${pt.d}" fill="none" stroke="${fruitColor(fr, pt.stroke)}" stroke-width="${pt.w || 1.5}" stroke-linecap="round" opacity="${pt.a ?? 1}"/>`).join("")}</svg>`;
+
+  function renderHud() {
+    const hud = $("hud");
+    if (peek) {
+      const pt = peekTree();
+      const cond = peek.stage ? `XP ${MIN_XP[peek.stage]} 이상 + ${MIN_DAYS[peek.stage]}일 달성` : "씨앗을 심은 날";
+      hud.innerHTML = `<div class="hud"><div class="sign"><small>${peek.stage + 1}단계 미리보기</small>${STAGES[peek.stage]}</div>${pt.wilting ? `<div class="streak"><b style="font-size:15px">${WILT[pt.wilting]}</b></div>` : ""}</div>
+        <div class="peek-bar"><button id="peekBack">내 나무로 돌아가기</button></div>
+        <div class="meter"><div class="row"><span class="stg">${STAGES[peek.stage]}</span><span class="xp">${cond}</span></div><div class="sub">${STAGE_DESC[peek.stage]}</div></div>`;
+      on("peekBack", () => { peek = null; shownGrowth = null; render(); });
+      return;
+    }
+    const t = S.tree;
+    if (!t) { hud.innerHTML = `<div class="hud"><div class="sign"><small>빈 자리</small>목표를 정하고 씨앗을 심어요</div></div>`; return; }
+    const next = t.stage < 4 ? t.stage + 1 : null;
+    let pct = 100, sub = "열매가 다 익었어요! 수확해 보세요.";
+    if (next) {
+      pct = Math.round(Math.min(1, t.xp / MIN_XP[next], t.days / MIN_DAYS[next]) * 100);
+      sub = `다음 '${STAGES[next]}'까지 XP ${t.xp}/${MIN_XP[next]} · 달성 ${t.days}/${MIN_DAYS[next]}일`;
+    }
+    const doneToday = t.lastAch === today(), bonusDone = t.lastBonus === today();
+    hud.innerHTML = `
+      <div class="hud">
+        <div class="sign"><small>나의 목표 · ${FRUITS[t.fruit ?? 0].n} 나무</small>${esc(t.goal)}</div>
+        <div class="streak ${t.streak ? "" : "broken"}"><b>${t.streak}</b><span>일 연속</span></div>
+      </div>
+      ${t.wilting ? `<div class="mood ${t.wilting === 2 ? "danger" : "warn"}">${WILT[t.wilting]}</div>` : ""}
+      ${doneToday && !bonusDone ? `<div class="tap-hint">나무를 눌러 물 주기 · ${TAPS_NEEDED - ui.taps}번 남음</div>` : ""}
+      <div class="meter">
+        <div class="row"><span class="stg">${STAGES[t.stage]}</span><span class="xp">${t.xp} XP · ${t.days}일 달성</span></div>
+        <div class="steps">${[1, 2, 3, 4].map(i => `<span class="${t.stage >= i ? "on" : ""}"></span>`).join("")}</div>
+        <div class="track" role="progressbar" aria-label="다음 단계까지" aria-valuenow="${pct}" aria-valuemin="0" aria-valuemax="100"><i style="width:${pct}%"></i></div>
+        <div class="sub">${sub}</div>
+      </div>`;
+  }
+
+  function render() {
+    refresh(); save();
+    $("today").textContent = `${today().slice(5).replace("-", ".")} KST${S.dayOffset ? ` · +${S.dayOffset}일` : ""}`;
+    renderHud();
+    $("sheet").innerHTML = S.tree ? growSheet(S.tree) : plantSheet();
+    $("log").innerHTML = S.log.map(l => `<li>${esc(l)}</li>`).join("") || `<li>아직 기록이 없어요.</li>`;
+    $("decor").textContent = `꾸미기 재화 ${S.decor}`;
+    $("book").innerHTML = S.book.length ? `<div class="shelf">${S.book.map(e => `<div class="jar">${fruitIcon(FRUITS[e.fi ?? 0])}<b>${esc(e.fruit)}</b><span>${esc(e.goal)}</span><span>${e.days}일 · ${e.harvested.slice(5).replace("-", ".")}</span></div>`).join("")}</div>`
+      : `<p class="empty">나무를 끝까지 키워 열매를 수확하면 여기에 하나씩 모여요.</p>`;
+    bind();
+  }
+
+  function plantSheet() {
+    const custom = !PRESETS.some(p => p[0] === ui.preset);
+    return `<h2>어떤 습관을 키워 볼까요?</h2>
+      <div class="presets">${PRESETS.map(([p, ic]) => `<button data-preset="${esc(p)}" aria-pressed="${ui.preset === p}">${ICON[ic]}${esc(p)}</button>`).join("")}</div>
+      <button class="btn-line" data-preset="" aria-pressed="${custom}">${ICON.pen} 직접 입력하기</button>
+      ${custom ? `<input id="customGoal" type="text" maxlength="20" value="${esc(ui.custom)}" placeholder="예: 스트레칭 10분 (2~20자)" aria-label="목표 직접 입력">` : ""}
+      ${ui.err ? `<p class="err">${esc(ui.err)}</p>` : ""}
+      <h2 style="margin-top:6px">어떤 열매를 키울까요?</h2>
+      <div class="fruits">${FRUITS.map((f, i) => `<button data-fruit="${i}" aria-pressed="${ui.fruit === i}" aria-label="${f.n}">${fruitIcon(f)}<span>${f.n}</span></button>`).join("")}</div>
+      <button class="btn-main" id="plant">${FRUITS[ui.fruit].n} 씨앗 심기</button>
+      <p class="note">한 번에 목표 하나, 나무 한 그루. 매일 달성하면 12일 뒤 열매를 맺어요.</p>`;
+  }
+
+  function growSheet(t) {
+    const doneToday = t.lastAch === today(), bonusDone = t.lastBonus === today();
+    const wilt = t.wilting ? `<div class="alert ${t.wilting === 2 ? "danger" : "warn"}">
+        <strong>${t.wilting === 2 ? "나무가 많이 시들었어요" : "잎이 시들기 시작했어요"}</strong>
+        <p>${t.wilting === 2 ? "이틀 넘게 목표를 놓쳤어요." : "어제 목표를 놓쳤어요."} 연속 기록은 끊겼지만 XP와 단계는 그대로예요.</p>
+        <button class="btn-sun" id="adNutrient">${ICON.bottle} 광고 보고 영양제 주기${t.streakBefore ? ` · ${t.streakBefore}일 연속 되살리기` : ""}</button>
+        <p class="note">오늘 목표를 달성해도 시듦은 풀려요. 대신 연속 기록은 1일부터예요.</p></div>` : "";
+    return `${wilt}
+      ${t.stage === 4 ? `<button class="btn-fruit" id="harvest">${FRUITS[t.fruit ?? 0].n} 수확하기</button>` : ""}
+      <button class="btn-main" id="achieve" ${doneToday ? "disabled" : ""}>${doneToday ? `${ICON.check} 오늘 목표 달성 완료` : `오늘 목표 달성! +${GOAL_XP} XP`}</button>
+      ${doneToday ? `<p class="note">${bonusDone ? "물 주기까지 끝! 내일 또 만나요." : `나무를 ${TAPS_NEEDED}번 톡톡 눌러 물을 주면 +${BONUS_XP} XP`}</p>` : ""}
+      <div class="grid2">
+        <button class="btn-sun" id="adSun">${ICON.sun} 햇살 받기<small>광고 · +${SUN_MIN}~${SUN_MAX} XP</small></button>
+        <button class="btn-soft" id="adDecor">${ICON.coin} 꾸미기 재화<small>광고 · +${DECOR_AD}</small></button>
+      </div>
+      ${ui.editing ? `<input id="editGoal" type="text" maxlength="20" value="${esc(t.goal)}" aria-label="목표 문구 수정">
+        ${ui.err ? `<p class="err">${esc(ui.err)}</p>` : ""}
+        <div class="grid2"><button class="btn-soft" id="saveGoal">문구만 바꾸기</button><button class="btn-line" id="cancelEdit">취소</button></div>
+        <p class="note">문구만 바뀌고 나무는 그대로 자라요.</p>` : ""}
+      ${ui.confirmReset ? `<div class="confirm"><p>지금 나무(XP ${t.xp}, ${t.days}일 달성)를 정리하고 새 씨앗부터 시작해요. 되돌릴 수 없어요.</p>
+        <div class="grid2"><button class="btn-line" id="cancelReset">취소</button><button class="btn-fruit" id="doReset" style="font-size:16px;padding:12px">새로 심기</button></div></div>` : ""}
+      ${!ui.editing && !ui.confirmReset ? `<div class="grid2"><button class="btn-line" id="edit">목표 문구 수정</button><button class="btn-line" id="newSeed">새 씨앗 심기</button></div>` : ""}`;
+  }
+
+  function on(id, fn) { const el = $(id); if (el) el.onclick = fn; }
+  const noReward = what => { log(`${what} 광고: 끝까지 안 봐서 보상 없음`); toast("광고를 끝까지 봐야 보상을 받을 수 있어요."); };
+  function bind() {
+    document.querySelectorAll("[data-preset]").forEach(b => b.onclick = () => { ui.preset = b.dataset.preset; ui.err = ""; render(); if (!ui.preset) $("customGoal")?.focus(); });
+    document.querySelectorAll("[data-fruit]").forEach(b => b.onclick = () => { ui.fruit = +b.dataset.fruit; render(); });
+    const ci = $("customGoal"); if (ci) ci.oninput = () => ui.custom = ci.value;
+    on("plant", () => { const e = G.plant(ui.preset || ui.custom, ui.fruit); ui.err = e || ""; if (!e) { ui.taps = 0; burst(W / 2, GROUND - 20, 18, ["#ffe08a", "#ffffff"]); toast("씨앗을 심었어요. 오늘부터 하루 한 번!"); } render(); });
+    on("achieve", () => {
+      const lv = S.tree.stage;
+      if (G.achieve()) { ui.taps = 0; floatText(`+${GOAL_XP} XP`, W / 2, 190, "#fff6b0"); burst(W / 2, 220, 14, ["#ffe08a", "#9be58a"]); if (S.tree.stage > lv) celebrate(S.tree.stage); }
+      render();
+    });
+    on("adNutrient", () => showAd("영양제", ok => {
+      if (ok && G.canNutrient()) { const r = G.nutrient(); burst(W / 2, 220, 30, ["#9be58a", "#ffffff", "#ffe08a"]); toast(r ? `다시 싱싱해졌어요! ${r}일 연속 기록이 돌아왔어요.` : "다시 싱싱해졌어요!"); }
+      else if (!ok) noReward("영양제");
+      render();
+    }));
+    on("adSun", () => showAd("햇살", ok => {
+      if (ok) { const lv = S.tree.stage, n = G.sunlight(); floatText(`+${n} XP`, W / 2, 190, "#ffe08a"); burst(292, 92, 20, ["#ffd23f", "#fff3b0"]); if (S.tree.stage > lv) celebrate(S.tree.stage); }
+      else noReward("햇살");
+      render();
+    }));
+    on("adDecor", () => showAd("꾸미기 재화", ok => {
+      if (ok) { S.decor += DECOR_AD; log(`꾸미기 재화 +${DECOR_AD}`); toast(`꾸미기 재화 +${DECOR_AD}`); } else noReward("재화");
+      render();
+    }));
+    on("harvest", () => {
+      const fr = FRUITS[S.tree.fruit ?? 0];
+      burst(W / 2, 200, 44, ["#ffd23f", "#ffffff", fr.c]);
+      const e = G.harvest(); if (e) toast(`${e.fruit} 수확! 도감에 기록하고 재화 ${HARVEST_DECOR}을 받았어요.`);
+      ui.preset = PRESETS[0][0]; render();
+    });
+    on("edit", () => { ui.editing = true; ui.err = ""; render(); $("editGoal")?.focus(); });
+    on("cancelEdit", () => { ui.editing = false; ui.err = ""; render(); });
+    on("saveGoal", () => { const e = G.editGoal($("editGoal").value); ui.err = e || ""; if (!e) ui.editing = false; render(); });
+    on("newSeed", () => { ui.confirmReset = true; render(); });
+    on("cancelReset", () => { ui.confirmReset = false; render(); });
+    on("doReset", () => { log("나무를 정리하고 새 씨앗 준비"); S.tree = null; ui.confirmReset = false; render(); });
+  }
+
+  // 가짜 보상형 광고: 끝까지(3초) 봐야 보상. 토스 userEarnedReward와 같은 규칙.
+  function showAd(name, done) {
+    const root = $("overlayRoot"), total = 3; let left = total, timer;
+    const C = 2 * Math.PI * 40;
+    const draw = () => {
+      root.innerHTML = `<div class="overlay" role="dialog" aria-modal="true" aria-label="광고"><div class="ad">
+        <div class="tag">가짜 광고 · 미리보기</div>
+        <svg class="ring" viewBox="0 0 96 96"><circle class="bgc" cx="48" cy="48" r="40"/><circle class="fg" cx="48" cy="48" r="40" stroke-dasharray="${C}" stroke-dashoffset="${C * left / total}"/>
+          <text x="48" y="58" text-anchor="middle">${left > 0 ? left : "OK"}</text></svg>
+        <p>${left > 0 ? `끝까지 보면 ${esc(name)} 보상을 받아요. 지금 닫으면 보상이 없어요.` : `${esc(name)} 보상을 받을 수 있어요!`}</p>
+        ${left > 0 ? `<button class="btn-line" id="adClose">닫기</button>` : `<button class="btn-main" id="adClaim">보상 받기</button>`}</div></div>`;
+      on("adClose", () => finish(false)); on("adClaim", () => finish(true)); ($("adClaim") || $("adClose"))?.focus();
+    };
+    const finish = ok => { clearInterval(timer); root.innerHTML = ""; done(ok); };
+    draw();
+    timer = setInterval(() => { left--; draw(); if (left <= 0) clearInterval(timer); }, 1000);
+  }
+
+  let toastT;
+  function toast(msg) { const r = $("toastRoot"); r.innerHTML = `<div class="toast" role="status">${esc(msg)}</div>`; clearTimeout(toastT); toastT = setTimeout(() => r.innerHTML = "", 2800); }
+
+  $("nextDay").onclick = () => {
+    S.dayOffset++; ui.taps = 0; log("하루가 지났어요");
+    const before = S.tree?.wilting; render();
+    if (S.tree && S.tree.wilting !== before) toast(S.tree.wilting === 2 ? "나무가 많이 시들었어요…" : "잎이 시들기 시작했어요");
+  };
+  $("resetAll").onclick = () => { S = fresh(); particles = []; ui = { fruit: 0, preset: PRESETS[0][0], custom: "", editing: false, confirmReset: false, taps: 0, err: "" }; render(); };
+
+  window.__fh = { G, S: () => S, refresh, today, render };
+  // ───────── 단계 미리보기 ─────────
+  const STAGE_DESC = ["흙 속에 씨앗을 심고 목표 팻말을 세워요.", "첫 달성 다음 날부터 새싹이 돋아요. (1~3일차)", "줄기가 굵어지고 잎이 무성해져요. (4~7일차)",
+    "꽃봉오리가 맺히고 꽃이 피어요. (8~11일차)", "열매가 익어 수확할 수 있어요. (12일차~)"];
+  let peek = null, peekWilt = 0;
+  const peekTree = () => ({ seed: S.tree?.seed ?? 20261204, fruit: S.tree?.fruit ?? 0, stage: peek.stage, wilting: peekWilt,
+    xp: MIN_XP[peek.stage] + (peek.stage < 4 ? Math.round((MIN_XP[peek.stage + 1] - MIN_XP[peek.stage]) * .6) : 0),
+    days: MIN_DAYS[peek.stage] + (peek.stage < 4 ? Math.round((MIN_DAYS[peek.stage + 1] - MIN_DAYS[peek.stage]) * .6) : 0) });
+  function drawThumb(c, stage) {
+    const r = c.getBoundingClientRect(), dpr = Math.min(2, devicePixelRatio || 1);
+    c.width = Math.max(1, Math.round(r.width * dpr)); c.height = Math.max(1, Math.round(r.height * dpr));
+    const keep = ctx, keepPeek = peek; ctx = c.getContext("2d"); peek = { stage };
+    const t = peekTree(), g = growthOf(t);
+    const k = c.width / W; ctx.setTransform(k, 0, 0, k, 0, -60 * k); // 정원 아래쪽 정사각형만
+    drawSky(peekWilt / 2); drawLand(peekWilt / 2);
+    if (g < 1) drawSeed(g); else if (g < 2) drawSprout(g, peekWilt); else drawTree(t, g, peekWilt);
+    ctx = keep; peek = keepPeek;
+  }
+  function renderStages() {
+    const mine = S.tree ? S.tree.stage : -1;
+    $("stageList").innerHTML = STAGES.map((n, i) => `<button data-stage="${i}" class="${i === mine ? "mine" : ""}" aria-pressed="${peek?.stage === i}"><canvas></canvas><b>${n}</b><span>${i ? MIN_DAYS[i] + "일+" : "시작"}</span></button>`).join("");
+    document.querySelectorAll("[data-stage]").forEach(b => {
+      drawThumb(b.querySelector("canvas"), +b.dataset.stage);
+      b.onclick = () => { peek = { stage: +b.dataset.stage }; shownGrowth = null; renderHud(); renderStages(); $("stage").scrollIntoView({ behavior: reduce ? "auto" : "smooth", block: "start" }); };
+    });
+    document.querySelectorAll("[data-wilt]").forEach(b => {
+      b.setAttribute("aria-pressed", String(+b.dataset.wilt === peekWilt));
+      b.onclick = () => { peekWilt = +b.dataset.wilt; if (!peek) peek = { stage: Math.max(2, mine) }; wiltShown = peekWilt; renderHud(); renderStages(); };
+    });
+  }
+  const baseRender = render;
+  render = function () { baseRender(); renderStages(); };
+
+  resize(); render(); requestAnimationFrame(frame);
+  if (document.fonts) document.fonts.ready.then(resize);
+})();
+</script>

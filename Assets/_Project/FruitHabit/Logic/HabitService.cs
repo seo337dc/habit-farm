@@ -1,0 +1,171 @@
+using System;
+using MiniGarden.Core.Time;
+using MiniGarden.FruitHabit.Domain;
+
+namespace MiniGarden.FruitHabit.Logic
+{
+    public enum ActionResult { Ok, NoTree, AlreadyDoneToday, NotAchievedToday, NotReady, InvalidGoal, NotWilting, InvalidFruit }
+
+    /// 게임 규칙 전부. Unity 의존 없음 → EditMode 테스트로 검증.
+    public sealed class HabitService
+    {
+        readonly IClock clock;
+        public SaveData Data { get; }
+
+        public HabitService(SaveData data, IClock clock)
+        {
+            Data = data ?? new SaveData();
+            this.clock = clock;
+        }
+
+        TreeProgress Tree => Data.currentTree;
+        string Today => Kst.TodayKey(clock);
+
+        // ── 씨앗 / 목표 ──────────────────────────────
+
+        public ActionResult PlantSeed(string goalText, string fruitType = FruitTypes.Apple, string presetId = null)
+        {
+            if (!IsValidGoal(goalText)) return ActionResult.InvalidGoal;
+            if (!FruitTypes.IsValid(fruitType)) return ActionResult.InvalidFruit;
+            Data.currentTree = new TreeProgress
+            {
+                treeId = Guid.NewGuid().ToString("N"),
+                fruitType = fruitType,
+                goal = new GoalData { text = goalText.Trim(), presetId = presetId },
+                plantedDate = Today,
+            };
+            return ActionResult.Ok;
+        }
+
+        /// 문구만 바꿈. 진행도 유지.
+        public ActionResult EditGoalText(string goalText)
+        {
+            if (Tree == null) return ActionResult.NoTree;
+            if (!IsValidGoal(goalText)) return ActionResult.InvalidGoal;
+            Tree.goal.text = goalText.Trim();
+            Tree.goal.presetId = null;
+            return ActionResult.Ok;
+        }
+
+        public static bool IsValidGoal(string s)
+        {
+            if (string.IsNullOrWhiteSpace(s)) return false;
+            int len = s.Trim().Length;
+            return len >= 2 && len <= 20;
+        }
+
+        // ── 앱 열 때 / 날짜 바뀔 때 호출 ─────────────
+
+        /// 마지막 달성일(없으면 심은 날) 기준으로 시듦 판정.
+        public void RefreshDailyState()
+        {
+            Data.lastOpenedDate = Today;
+            if (Tree == null) return;
+
+            int missed = Kst.DaysBetween(StreakAnchor(), Today) - 1; // 어제까지 빠진 날 수
+
+            if (missed <= 0) return;                 // 어제 또는 오늘 달성 → 변화 없음
+            if (Tree.streak > 0) Tree.streakBeforeWilt = Tree.streak;
+            Tree.streak = 0;                          // 하루라도 빠지면 스트릭 초기화
+            var next = missed == 1 ? WiltingState.WiltingWarning : WiltingState.SevereWilting;
+            if (next > Tree.wilting) Tree.wilting = next; // 더 나빠지기만 함
+            // XP·단계는 깎지 않음 (2026-12-03 결정)
+        }
+
+        /// 스트릭이 이어지는 기준일: 마지막 달성일과 영양제로 메운 날 중 늦은 날 (없으면 심은 날)
+        string StreakAnchor()
+        {
+            string a = Tree.lastAchievedDate ?? Tree.plantedDate;
+            string r = Tree.rescuedUntilDate;
+            return r != null && string.CompareOrdinal(r, a) > 0 ? r : a;
+        }
+
+        // ── 목표 달성 / 보너스 ───────────────────────
+
+        public ActionResult AchieveToday()
+        {
+            if (Tree == null) return ActionResult.NoTree;
+            RefreshDailyState();
+            if (Tree.lastAchievedDate == Today) return ActionResult.AlreadyDoneToday;
+
+            bool continued = (Tree.lastAchievedDate != null || Tree.rescuedUntilDate != null) &&
+                             Kst.DaysBetween(StreakAnchor(), Today) == 1;
+            Tree.streak = continued ? Tree.streak + 1 : 1;
+            Tree.lastAchievedDate = Today;
+            Tree.achievedDays++;
+            Tree.wilting = WiltingState.Healthy;      // 달성하면 시듦 해제
+            AddXp(GrowthRules.GoalXp);
+            return ActionResult.Ok;
+        }
+
+        /// 미니 터치 액션 보너스: 오늘 목표 달성 후 하루 1회
+        public ActionResult ClaimTouchBonus()
+        {
+            if (Tree == null) return ActionResult.NoTree;
+            if (Tree.lastAchievedDate != Today) return ActionResult.NotAchievedToday;
+            if (Tree.lastBonusDate == Today) return ActionResult.AlreadyDoneToday;
+            Tree.lastBonusDate = Today;
+            AddXp(GrowthRules.BonusXp);
+            return ActionResult.Ok;
+        }
+
+        // ── 보상형 광고 결과 적용 (광고 호출 자체는 4단계 Bridge) ──
+
+        public bool CanUseNutrient()
+        {
+            if (Tree == null) return false;
+            RefreshDailyState();
+            return Tree.wilting != WiltingState.Healthy;
+        }
+
+        /// 영양제: 시듦 해제 + 끊긴 스트릭 복구. 어제까지 빠진 날을 "메운 날"로 처리해서
+        /// 오늘 달성하면 스트릭이 이어짐. (오늘 달성 횟수·XP·달성 일수는 그대로)
+        public ActionResult ApplyNutrient()
+        {
+            if (!CanUseNutrient()) return Tree == null ? ActionResult.NoTree : ActionResult.NotWilting;
+            Tree.wilting = WiltingState.Healthy;
+            Tree.streak = Tree.streakBeforeWilt;
+            Tree.streakBeforeWilt = 0;
+            Tree.rescuedUntilDate = Kst.ToKey(Kst.Today(clock).AddDays(-1));
+            return ActionResult.Ok;
+        }
+
+        /// amount는 50~80 범위로 잘림. (랜덤은 호출 쪽에서 → 테스트 쉬움)
+        public ActionResult ApplySunlightBoost(int amount)
+        {
+            if (Tree == null) return ActionResult.NoTree;
+            AddXp(Math.Clamp(amount, GrowthRules.SunlightBoostMinXp, GrowthRules.SunlightBoostMaxXp));
+            return ActionResult.Ok;
+        }
+
+        public void ApplyDecorBonus(int amount) => Data.decorCurrency += Math.Max(0, amount);
+
+        // ── 수확 ─────────────────────────────────────
+
+        public ActionResult Harvest(out GardenBookEntry entry)
+        {
+            entry = null;
+            if (Tree == null) return ActionResult.NoTree;
+            if (Tree.stage != GrowthStage.HarvestReady) return ActionResult.NotReady;
+
+            entry = new GardenBookEntry
+            {
+                goalText = Tree.goal.text,
+                achievedDays = Tree.achievedDays,
+                fruitType = Tree.fruitType,
+                plantedDate = Tree.plantedDate,
+                harvestDate = Today,
+            };
+            Data.gardenBook.Add(entry);
+            Data.decorCurrency += GrowthRules.HarvestDecorReward;
+            Data.currentTree = null;                 // 이제 새 씨앗 심기 가능
+            return ActionResult.Ok;
+        }
+
+        void AddXp(int xp)
+        {
+            Tree.totalXp += xp;
+            Tree.stage = GrowthRules.StageFor(Tree.totalXp, Tree.achievedDays);
+        }
+    }
+}
