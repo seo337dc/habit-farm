@@ -1099,7 +1099,7 @@ details.fold > div { padding: 2px 0 14px; display: flex; flex-direction: column;
 
   // ───────── 농장 화면 (비스듬히 내려다본 울타리 마당, 좌우 스크롤) ─────────
   // 수확한 나무가 한 칸씩 늘어나고, 맨 끝에 다음 나무 자리(빈 밭) 1칸. 아무것도 없으면 빈 밭 1칸만.
-  const FARM = { DX: 188, SX: -60, DY: 196, TREE_H: 128, TREE_W: 150, plots: [] };
+  const FARM = { DX: 188, SX: 0, DY: 196, TREE_H: 128, TREE_W: 150, plots: [] };
   const spriteCache = {};
   // full: 다 자란 모습(크기 기준용). 아니면 지금 단계 모습 그대로 (씨앗·새싹·어린 나무…)
   function treeSprite(t, full) {
@@ -1175,68 +1175,21 @@ details.fold > div { padding: 2px 0 14px; display: flex; flex-direction: column;
 
     // 뒤에 그릴 것들 (y 순서로 정렬)
     const draws = [];
-    // 울타리: 크림색 뾰족 말뚝(피켓) 울타리 + 둥근 머리 기둥 + 가로대, 아래에 풀·꽃. 앞쪽 문은 아치 문
-    const FN = { wood: "#fff6e6", side: "#ead9bf", line: "#b8946c", rail: "#f3e4cb", railSh: "#d8c09e" };
-    const picket = (x, y, h, w) => { // 뾰족 말뚝 하나 (x,y = 밑 가운데)
-      g.fillStyle = FN.wood; g.strokeStyle = FN.line; g.lineWidth = 1.1;
-      g.beginPath(); g.moveTo(x - w / 2, y); g.lineTo(x - w / 2, y - h + w * .55); g.lineTo(x, y - h); g.lineTo(x + w / 2, y - h + w * .55); g.lineTo(x + w / 2, y); g.closePath(); g.fill(); g.stroke();
-      g.fillStyle = FN.side; g.fillRect(x + w / 2 - 2, y - h + w * .6, 1.6, h - w * .6 - .5);
-    };
-    const post = (x, y) => { // 굵은 기둥 + 둥근 머리
-      g.fillStyle = FN.wood; g.strokeStyle = FN.line; g.lineWidth = 1.2;
-      g.beginPath(); g.roundRect(x - 4.5, y - 31, 9, 31, 2); g.fill(); g.stroke();
-      g.fillStyle = FN.side; g.fillRect(x + 1.5, y - 30, 2.4, 29);
-      g.fillStyle = FN.wood; g.beginPath(); g.arc(x, y - 33, 5, 0, 7); g.fill(); g.stroke();
-      g.fillStyle = "rgba(255,255,255,.9)"; g.beginPath(); g.arc(x - 1.6, y - 34.5, 1.5, 0, 7); g.fill();
-    };
-    const tuft = (x, y, flower) => { // 울타리 밑 풀 (가끔 꽃)
-      g.fillStyle = "#5fae46"; g.beginPath(); g.moveTo(x - 7, y + 1); g.quadraticCurveTo(x - 6, y - 7, x - 3, y - 9); g.quadraticCurveTo(x - 2, y - 3, x, y - 11); g.quadraticCurveTo(x + 2, y - 3, x + 4, y - 8); g.quadraticCurveTo(x + 6, y - 4, x + 7, y + 1); g.fill();
-      if (flower) { g.fillStyle = flower; for (let k = 0; k < 5; k++) { const an = k * 1.257; g.beginPath(); g.arc(x + 1 + Math.cos(an) * 2.6, y - 12 + Math.sin(an) * 2.6, 2, 0, 7); g.fill(); } g.fillStyle = "#ffd84a"; g.beginPath(); g.arc(x + 1, y - 12, 1.5, 0, 7); g.fill(); }
-    };
-    const FLOWERS = ["#ff8fab", "#ffffff", "#c9a7ff", "#ffb86b"];
     const fenceLine = (x1, y1, x2, y2, gapAt) => {
-      const len = Math.hypot(x2 - x1, y2 - y1), n = Math.max(2, Math.round(len / 30));
-      const at = t => [x1 + (x2 - x1) * t, y1 + (y2 - y1) * t];
-      const inGap = x => gapAt && Math.abs(x - gapAt) < 34;
+      const len = Math.hypot(x2 - x1, y2 - y1), n = Math.max(2, Math.round(len / 26));
       for (let i = 0; i <= n; i++) {
-        const [x, y] = at(i / n);
-        if (inGap(x)) continue;
-        draws.push({ y, f: () => post(x, y) });
-        if (i < n) {
-          const [xb, yb] = at((i + 1) / n);
-          if (inGap(xb)) continue;
-          // 가로대 2줄 (말뚝 뒤에 보이도록 먼저)
-          draws.push({ y: (y + yb) / 2 - .2, f: () => {
-            [21, 10].forEach(h => { g.strokeStyle = FN.railSh; g.lineWidth = 4.5; g.beginPath(); g.moveTo(x, y - h + 1); g.lineTo(xb, yb - h + 1); g.stroke();
-              g.strokeStyle = FN.rail; g.lineWidth = 3; g.beginPath(); g.moveTo(x, y - h); g.lineTo(xb, yb - h); g.stroke(); }); } });
-          // 말뚝 2개 + 풀
-          [1 / 3, 2 / 3].forEach((t, k) => { const px = x + (xb - x) * t, py = y + (yb - y) * t;
-            draws.push({ y: py, f: () => { picket(px, py, 25 + (k ? 1 : -1), 7); } }); });
-          const ti = i * 7 + Math.round(x1 + y1);
-          if (ti % 3 === 0) { const tx = x + (xb - x) * .5, ty = y + (yb - y) * .5 + 2; const fl = ti % 2 ? FLOWERS[ti % 4] : null;
-            draws.push({ y: ty + .3, f: () => tuft(tx, ty, fl) }); }
-        }
+        const t = i / n, x = x1 + (x2 - x1) * t, y = y1 + (y2 - y1) * t;
+        if (gapAt && Math.abs(x - gapAt) < 34) continue;
+        draws.push({ y, f: () => { g.fillStyle = "#c98f58"; g.beginPath(); g.roundRect(x - 3.5, y - 26, 7, 28, 2); g.fill(); g.fillStyle = "#e3b27a"; g.fillRect(x - 3.5, y - 26, 7, 4); } });
+        if (i < n) { const t2 = (i + 1) / n, x2b = x1 + (x2 - x1) * t2, y2b = y1 + (y2 - y1) * t2;
+          if (gapAt && (Math.abs(x2b - gapAt) < 34 || Math.abs(x - gapAt) < 34)) continue;
+          draws.push({ y: (y + y2b) / 2 - .1, f: () => { g.strokeStyle = "#b8804d"; g.lineWidth = 4; g.beginPath(); g.moveTo(x, y - 18); g.lineTo(x2b, y2b - 18); g.moveTo(x, y - 8); g.lineTo(x2b, y2b - 8); g.stroke(); } }); }
       }
     };
     fenceLine(P[0][0], P[0][1], P[1][0], P[1][1]);
     fenceLine(P[0][0], P[0][1], P[3][0], P[3][1]);
     fenceLine(P[1][0], P[1][1], P[2][0], P[2][1]);
     fenceLine(P[3][0], P[3][1], P[2][0], P[2][1], gx);
-    // 앞쪽 문: 굵은 문기둥 2개 + 꽃 덩굴 아치
-    draws.push({ y: bot + 1, f: () => {
-      const L = gx - 36, Rr = gx + 36, y = bot, H = 52;
-      [L, Rr].forEach(x => { g.fillStyle = FN.wood; g.strokeStyle = FN.line; g.lineWidth = 1.3; g.beginPath(); g.roundRect(x - 6, y - H, 12, H, 2); g.fill(); g.stroke();
-        g.fillStyle = FN.side; g.fillRect(x + 2, y - H + 1, 3, H - 2); });
-      g.strokeStyle = FN.line; g.lineWidth = 9; g.beginPath(); g.moveTo(L, y - H); g.quadraticCurveTo(gx, y - H - 30, Rr, y - H); g.stroke();
-      g.strokeStyle = FN.wood; g.lineWidth = 6.5; g.stroke();
-      // 덩굴 잎 + 꽃
-      for (let k = 0; k <= 10; k++) { const t = k / 10, ax = (1 - t) * (1 - t) * L + 2 * t * (1 - t) * gx + t * t * Rr, ay = (1 - t) * (1 - t) * (y - H) + 2 * t * (1 - t) * (y - H - 30) + t * t * (y - H);
-        g.fillStyle = k % 2 ? "#5fae46" : "#7cc35a"; g.beginPath(); g.ellipse(ax + (k % 3 - 1) * 2, ay - 2, 4.5, 3, k, 0, 7); g.fill();
-        if (k % 3 === 1) { g.fillStyle = "#ff8fab"; g.beginPath(); g.arc(ax, ay - 4, 3.2, 0, 7); g.fill(); g.fillStyle = "#ffe08a"; g.beginPath(); g.arc(ax, ay - 4, 1.2, 0, 7); g.fill(); } }
-      // 나무 이름판
-      g.fillStyle = "#c98f58"; g.strokeStyle = "#8a5a3a"; g.lineWidth = 1.2; g.beginPath(); g.roundRect(gx - 22, y - H - 14, 44, 14, 4); g.fill(); g.stroke();
-      g.fillStyle = "#fff6e6"; g.font = "bold 9px sans-serif"; g.textAlign = "center"; g.textBaseline = "middle"; g.fillText("내 농장", gx, y - H - 6.5);
-    } });
 
     // 집 (마당 왼쪽 뒤) — 상점에서 고른 집. 풍차 날개는 매 프레임 돌아감
     draws.push({ y: top - 30, f: () => drawHouse(g, xL - 4, top - 14, performance.now()) });
