@@ -228,8 +228,11 @@ details.fold > div { padding: 2px 0 14px; display: flex; flex-direction: column;
 .farm-arrow.left { left: 8px; } .farm-arrow.right { right: 8px; }
 .farm-arrow[hidden] { display: none; }
 @media (hover: none), (pointer: coarse) { .farm-arrow { display: none !important; } } /* 휴대폰은 손가락으로 밀기만, 화살표는 PC에서만 */
-.shop { position: absolute; left: 0; right: 0; bottom: 0; z-index: 5; max-height: 78%; overflow-y: auto; background: var(--sheet); color: var(--ink); border-radius: 24px 24px 0 0; padding: 16px 16px calc(20px + env(safe-area-inset-bottom, 0px)); box-shadow: 0 -8px 30px rgb(0 0 0 / .25); }
+.shop { position: absolute; left: 0; right: 0; bottom: 0; z-index: 5; max-height: 78%; display: flex; flex-direction: column; overflow: hidden; background: var(--sheet); color: var(--ink); border-radius: 24px 24px 0 0; padding: 16px 16px 0; box-shadow: 0 -8px 30px rgb(0 0 0 / .25); }
+.shop-body { flex: 1; min-height: 0; overflow-y: auto; margin: 0 -16px; padding: 0 16px calc(20px + env(safe-area-inset-bottom, 0px)); scrollbar-width: none; -webkit-overflow-scrolling: touch; overscroll-behavior: contain; }
+.shop-body::-webkit-scrollbar { display: none; }
 .shop[hidden] { display: none; }
+.shop-head, .shop-tabs { flex: none; }
 .shop-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-bottom: 10px; }
 .shop-head h2 { margin: 0; font-family: var(--font-display); font-weight: 400; font-size: 22px; }
 .shop-head button { background: var(--bg); color: var(--ink); padding: 6px 12px; border-radius: 999px; font-size: 13px; }
@@ -1813,11 +1816,13 @@ details.fold > div { padding: 2px 0 14px; display: flex; flex-direction: column;
   }
   // 상점 (농장 화면 오른쪽 아래). 지금은 집만. 가격은 임시.
   function renderShop() {
+    const top = document.querySelector("#shop .shop-body")?.scrollTop || 0; // 다시 그려도 스크롤 위치 유지
     $("shop").innerHTML = `<div class="shop-head"><h2>상점</h2><span class="farm-coin" style="padding:6px 12px;border-radius:999px">재화 ${S.decor}</span><button id="closeShop">닫기</button></div>
       <div class="shop-tabs"><span>집</span><span class="off">꾸미기 (준비 중)</span><span class="off">동물 간식 (준비 중)</span></div>
-      <div class="shop-list">${HOUSES.map(h => { const own = S.houses.includes(h.id), on = S.house === h.id;
+      <div class="shop-body"><div class="shop-list">${HOUSES.map(h => { const own = S.houses.includes(h.id), on = S.house === h.id;
         return `<div class="shop-item ${on ? "on" : ""}"><img src="${h.url}" alt=""><b>${h.n}</b><small>${h.d}</small>${on ? `<button disabled>농장에 있어요</button>` : own ? `<button class="use" data-use="${h.id}">이 집으로 바꾸기</button>` : `<button class="buy" data-buy="${h.id}" ${S.decor < h.price ? "disabled" : ""}>재화 ${h.price}${S.decor < h.price ? " · 부족해요" : "로 사기"}</button>`}</div>`; }).join("")}</div>
-      ${testing() ? `<button class="btn-line" id="shopCoin" style="width:100%;margin-top:12px">테스트: 재화 +500</button>` : ""}<p class="note" style="margin:8px 2px 0">가격은 임시예요. 산 집은 언제든 바꿔 세울 수 있어요.</p>`;
+      ${testing() ? `<button class="btn-line" id="shopCoin" style="width:100%;margin-top:12px">테스트: 재화 +500</button>` : ""}<p class="note" style="margin:8px 2px 0">가격은 임시예요. 산 집은 언제든 바꿔 세울 수 있어요.</p></div>`;
+    $("shop").querySelector(".shop-body").scrollTop = top;
     on("closeShop", () => { $("shop").hidden = true; });
     on("shopCoin", () => { S.decor += 500; save(); renderShop(); farmHud(); });
     document.querySelectorAll("[data-buy]").forEach(b => b.onclick = () => { const h = HOUSES.find(q => q.id === b.dataset.buy); if (S.decor < h.price) return;
