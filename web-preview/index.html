@@ -285,6 +285,7 @@ details.fold > div { padding: 2px 0 14px; display: flex; flex-direction: column;
       </div>
       <button class="btn-soft" id="dayAchieve" style="width:100%;margin-top:8px">하루 넘기고 목표 달성<small>다음 날로 넘어가 달성 +100, 물 주기 +20까지 해요</small></button>
       <button class="btn-soft" id="readyHarvest" style="width:100%;margin-top:8px">바로 수확 가능 상태로<small>7일 달성, 700 XP로 맞춰요</small></button>
+      <button class="btn-soft" id="demoPlot" style="width:100%;margin-top:8px">농장 시험: 사과 3그루 + 씨앗<small>한 습관을 3번 수확하고 새 씨앗을 심은 상태로 바꿔요(다른 기록은 지워져요)</small></button>
       <p class="note">목표를 안 하고 2번 넘기면 시듦 주의, 3번 이상이면 심각한 시듦이에요. 광고는 가짜이고 기록은 이 브라우저에만 남아요.</p>
       <ul class="log" id="log"></ul>
     </div>
@@ -1070,6 +1071,14 @@ details.fold > div { padding: 2px 0 14px; display: flex; flex-direction: column;
     toast(`${FRUITS[t.fruit ?? 0].n} 나무가 수확 가능 상태가 됐어요`);
     $("scene").scrollIntoView({ behavior: reduce ? "auto" : "smooth", block: "start" });
   };
+  $("demoPlot").onclick = () => { // 한 습관 밭이 늘어나는 모습 보기: 같은 목표·사과 나무 3그루 수확 + 같은 습관 새 씨앗
+    particles = []; ui = { fruit: 0, preset: PRESETS[0][0], custom: "", editing: false, adding: false, taps: 0, err: "" }; S = fresh();
+    const goal = PRESETS[0][0], day = n => keyOf(Date.now() + (S.dayOffset - n) * DAY);
+    [28, 21, 14].forEach((ago, i) => { G.plant(goal, 0); const t = S.tree; t.planted = day(ago); t.xp = MIN_XP[4]; t.days = MIN_DAYS[4]; t.stage = 4; t.seed = 101 + i * 37;
+      G.harvest(); t.harvested = day(ago - 7); G.sowNew(); });
+    G.plant(goal, 0); S.tree.seed = 777;
+    log("테스트: 사과 3그루 수확 + 새 씨앗"); shownGrowth = null; render(); openFarm();
+  };
   $("resetAll").onclick = () => { particles = []; ui = { fruit: 0, preset: PRESETS[0][0], custom: "", editing: false, adding: false, taps: 0, err: "" }; S = fresh(); render(); };
 
   window.__fh = { G, S: () => S, refresh, today, render };
@@ -1164,7 +1173,7 @@ details.fold > div { padding: 2px 0 14px; display: flex; flex-direction: column;
   const ISO = { TW: 64, TH: 32, OX: 195, OY: 100, ink: "#5b4030", grass: "#a9c27a", grass2: "#b4cb85", dirt: "#9b6b46", wood: "#c8925e", woodLt: "#deb07c", woodDk: "#a8744a", path: "#e6c58c", pathEdge: "#d2a96e" };
   const isoP = (x, y) => [ISO.OX + (x - y) * ISO.TW / 2, ISO.OY + (x + y) * ISO.TH / 2];
   const isoZ = (x0, y0, w = 3, h = 3) => ({ x0, y0, x1: x0 + w, y1: y0 + h });
-  const ISO_WELL = isoZ(8, 5.5), ISO_HOUSE = isoZ(2.5, -1, 5, 4); // 우물, 집 자리 (동물이 피해 감)
+  let ISO_WELL = isoZ(8, 5.5); const ISO_HOUSE = isoZ(2.5, -1, 5, 4); // 우물, 집 자리 (동물이 피해 감). 우물은 첫 밭이 커지면 오른쪽 아래로 비켜남
   const ISO_SIDE = 160; // 화면 양옆으로 더 넓은 땅 (좌우로 밀어 봄)
   // 밭 자리 i번째: 첫 칸은 왼쪽 위, 그다음은 오솔길 오른쪽으로 오른쪽·왼쪽 번갈아 아래로 (격자 중심을 s=x+y, d=x-y로 정함)
   function isoSlot(i) {
@@ -1172,14 +1181,34 @@ details.fold > div { padding: 2px 0 14px; display: flex; flex-direction: column;
     const k = Math.floor((i - 1) / 2), right = (i - 1) % 2 === 0, s = right ? 31 + 9 * k : 36.5 + 9 * k, d = right ? 2.5 : -2.5;
     const cx = (s + d) / 2, cy = (s - d) / 2; return isoZ(cx - 1.5, cy - 1.5);
   }
+  // 습관 밭: 같은 목표 + 같은 열매 나무끼리 한 밭. trees = [{t, growing, idx}] (심은 날 순서, 키우는 나무는 맨 끝)
+  const habitKey = t => `${t.goal}|${t.fruit ?? 0}`;
+  function farmHabits() {
+    const all = [...S.farm.map(t => ({ t })), ...S.trees.map((t, i) => ({ t, growing: true, idx: i }))]
+      .sort((a, b) => (a.t.planted > b.t.planted) - (a.t.planted < b.t.planted));
+    const map = new Map(); all.forEach(e => { const k = habitKey(e.t); if (!map.has(k)) map.set(k, { key: k, trees: [] }); map.get(k).trees.push(e); });
+    return [...map.values()];
+  }
+  // 밭 한 변 길이: 나무 1그루 3칸, 2~4그루 2x2, 5~9그루 3x3 … (나무 사이 PLOT_GAP칸)
+  const PLOT_GAP = 2.8, plotCols = n => Math.max(1, Math.ceil(Math.sqrt(n))), plotSize = n => 3 + PLOT_GAP * (plotCols(n) - 1);
+  // 밭 자리: 0번은 왼쪽 위(위 꼭짓점 고정, 커지면 아래로 넓어지고 우물·우편함이 비켜남), 그다음은 오솔길 양쪽에 번갈아 아래로. 큰 밭은 그만큼 다음 밭을 밀어냄.
+  function farmZones(items) {
+    const cur = { 1: 28, "-1": 33.5 }; // 쪽마다 다음 밭이 들어갈 s(=x+y) 위치
+    return items.map((it, i) => { const L = plotSize(Math.max(1, it.trees.length));
+      if (i === 0) { const z = isoZ(3.5, 6, L, L); /* 위 꼭짓점 고정, 오른쪽·왼쪽 아래로 커짐 */ cur[1] = Math.max(cur[1], z.x1 + z.y1 + 10); cur[-1] = Math.max(cur[-1], z.x1 + z.y1 + 15.5); return z; }
+      const side = (i - 1) % 2 === 0 ? 1 : -1, d = side * (L / 2 + 1), sc = cur[side] + L;
+      cur[side] = sc + L + 3; cur[-side] = Math.max(cur[-side], sc - L + 2.5);
+      const cx = (sc + d) / 2, cy = (sc - d) / 2; return isoZ(cx - L / 2, cy - L / 2, L, L); });
+  }
   function drawFarm() {
     const sc = $("farmScroll"), c = $("farmCanvas");
     const Hv = sc.clientHeight, Wv = sc.clientWidth, Wd = Wv + ISO_SIDE * 2;
-    // 농장 = 내 모든 나무: 수확해서 옮긴 나무 + 정원에서 키우는 나무(지금 단계 모습). 심은 날 순서로 밭 자리 고정.
-    const items = [...S.farm.map(t => ({ t })), ...S.trees.map((t, i) => ({ t, growing: true, idx: i }))]
-      .sort((a, b) => (a.t.planted > b.t.planted) - (a.t.planted < b.t.planted));
-    if (canAddHabit() || !items.length) items.push({ empty: true });
-    const zones = items.map((_, i) => isoSlot(i));
+    // 농장 = 내 모든 나무: 수확해서 옮긴 나무 + 정원에서 키우는 나무(지금 단계 모습).
+    // 같은 습관(목표 + 열매)의 나무는 한 밭에 모음 → 수확할수록 그 습관 밭이 넓어짐(2026-12-07 동찬). 밭 순서는 습관을 처음 심은 날 순서.
+    const items = farmHabits();
+    if (canAddHabit() || !items.length) items.push({ empty: true, trees: [] });
+    const zones = farmZones(items);
+    const wdx = Math.max(0, zones[0].x1 - 6.5); ISO_WELL = isoZ(8 + wdx, 5.5); // 첫 밭이 커진 만큼 우물을 비켜 세움
     const lastY = Math.max(...zones.map(z => isoP(z.x1, z.y1)[1]));
     const WH = Math.max(Hv, lastY + 190); // 맨 아래 밭 + 아래 버튼 자리
     ISO.OX = Wd / 2;
@@ -1230,7 +1259,7 @@ details.fold > div { padding: 2px 0 14px; display: flex; flex-direction: column;
     const tags = [];
     items.forEach((it, i) => {
       const z = zones[i], [x, y] = isoP((z.x0 + z.x1) / 2, (z.y0 + z.y1) / 2), [tx, ty] = isoP(z.x0, z.y0);
-      FARM.plots.push({ x, y, it, k: 1 });
+      if (it.empty) FARM.plots.push({ x, y, it, k: 1 });
       if (it.empty) {
         [[1, 1.2], [2.1, 2.1]].forEach(([a, b]) => { const [mx, my] = isoP(z.x0 + a, z.y0 + b); add(my, () => {
           g.fillStyle = "#8a5c3a"; g.strokeStyle = C.ink; g.lineWidth = 1.4; g.beginPath(); g.ellipse(mx, my - 4, 24, 11, 0, 0, 7); g.fill(); g.stroke();
@@ -1242,18 +1271,24 @@ details.fold > div { padding: 2px 0 14px; display: flex; flex-direction: column;
           g.fillStyle = C.ink; g.font = "400 15px Jua, sans-serif"; g.textAlign = "center"; g.textBaseline = "middle"; g.fillText("빈 밭", sx, sy - 36.5); });
         tags.push({ x: tx, y: ty - 26, kind: "empty", a: items.length > 1 ? "새 습관 자리" : "첫 나무 자리", b: "- 씨앗을 심으러 가요" });
       } else {
-        const ref = treeSprite(it.t, true), sp = treeSprite(it.t), s = .82 * Math.min(FARM.TREE_H / (ref.by - ref.top), FARM.TREE_W / (ref.r - ref.l));
-        add(y + 6, () => { shadow(x, y + 7, 38, 12, .22); g.drawImage(sp.c, x - sp.bx * s, y + 6 - sp.by * s, 720 * s, 900 * s); });
-        const t = it.t, growing = it.growing && !t.harvested;
-        tags.push({ x: tx, y: ty - 14, kind: "tree", a: t.goal, b: growing ? `· ${STAGES[t.stage]} ${t.days}일째` : `· ${FRUITS[t.fruit ?? 0].n} ${t.days}일${it.growing ? " 수확 완료" : ""}` });
+        const n = it.trees.length, cols = plotCols(n);
+        it.trees.forEach((e, j) => { // 나무 칸: 뒤(위)부터 채움
+          const [px, py] = isoP(z.x0 + 1.5 + (j % cols) * PLOT_GAP, z.y0 + 1.5 + Math.floor(j / cols) * PLOT_GAP);
+          FARM.plots.push({ x: px, y: py, it: e, k: 1 });
+          const ref = treeSprite(e.t, true), sp = treeSprite(e.t), s = .82 * Math.min(FARM.TREE_H / (ref.by - ref.top), FARM.TREE_W / (ref.r - ref.l));
+          add(py + 6, () => { shadow(px, py + 7, 38, 12, .22); g.drawImage(sp.c, px - sp.bx * s, py + 6 - sp.by * s, 720 * s, 900 * s); });
+        });
+        const last = it.trees[n - 1], t = last.t, growing = last.growing && !t.harvested, done = it.trees.filter(e => e.t.harvested).length;
+        const fr = FRUITS[t.fruit ?? 0].n;
+        tags.push({ x: tx, y: ty - 14, kind: "tree", a: t.goal, b: growing ? `· ${done ? `${fr} ${done}그루 · ` : ""}${STAGES[t.stage]} ${t.days}일째` : `· ${fr} ${done}그루${last.growing ? " 수확 완료" : ""}` });
       }
     });
     // 우물 (앞 왼쪽이 트인 울타리 안)
-    { const [x, y] = isoP(9.6, 7.1); add(y, () => { shadow(x, y - 2, 34, 11, .22); const k = .06; if (WELL_IMG.complete) g.drawImage(WELL_IMG, x - (WELL_BASE[0] - WELL_VB[0]) * k, y + 3 - (WELL_BASE[1] - WELL_VB[1]) * k, WELL_VB[2] * k, WELL_VB[3] * k); }); }
+    { const [x, y] = isoP(9.6 + wdx, 7.1); add(y, () => { shadow(x, y - 2, 34, 11, .22); const k = .06; if (WELL_IMG.complete) g.drawImage(WELL_IMG, x - (WELL_BASE[0] - WELL_VB[0]) * k, y + 3 - (WELL_BASE[1] - WELL_VB[1]) * k, WELL_VB[2] * k, WELL_VB[3] * k); }); }
     // 집 (우물 위쪽 뒤) — 상점에서 고른 집. 풍차 날개는 매 프레임 돌아감
     { const [x, y] = isoP(4.4, 2.2); add(y, () => { shadow(x + 10, y - 2, 70, 16, .2); drawHouse(g, x, y, performance.now()); }); }
     // 우편함 (첫 밭 옆 오솔길 쪽)
-    { const [x, y] = isoP(7.6, 10.4); add(y, () => { shadow(x, y + 1, 9, 3); g.fillStyle = "#8a5a3a"; g.strokeStyle = C.ink; g.lineWidth = 1.2; g.beginPath(); g.rect(x - 2, y - 26, 4, 26); g.fill(); g.stroke();
+    { const [x, y] = isoP(zones[0].x1 + 1.1, zones[0].y1 + 1.4); add(y, () => { shadow(x, y + 1, 9, 3); g.fillStyle = "#8a5a3a"; g.strokeStyle = C.ink; g.lineWidth = 1.2; g.beginPath(); g.rect(x - 2, y - 26, 4, 26); g.fill(); g.stroke();
       g.fillStyle = "#c8583c"; g.beginPath(); g.roundRect(x - 12, y - 40, 24, 16, [8, 8, 2, 2]); g.fill(); g.stroke(); g.fillStyle = "#f2c94c"; g.fillRect(x + 9, y - 46, 3, 10); }); }
 
     // 둥근 나무·덤불·꽃: 화면 가장자리에, 밭·구역과 겹치지 않는 곳만
@@ -1288,7 +1323,7 @@ details.fold > div { padding: 2px 0 14px; display: flex; flex-direction: column;
       const tree = tg.kind === "tree";
       g.font = `700 ${tree ? 14 : 15}px 'Noto Sans KR', sans-serif`; const w1 = g.measureText(tg.a).width;
       g.font = `500 ${tree ? 13 : 12}px 'Noto Sans KR', sans-serif`; const w2 = g.measureText(tg.b).width;
-      const w = tree ? w1 + w2 + 54 : Math.max(w1, w2) + 62, h = tree ? 36 : 48, x = Math.max(w / 2 + 6, Math.min(Wd - w / 2 - 6, tg.x)), top = tg.y - h - 9;
+      const w = tree ? w1 + w2 + 54 : Math.max(w1, w2) + 62, h = tree ? 36 : 48, x = Math.max(ISO_SIDE + w / 2 + 6, Math.min(Wd - ISO_SIDE - w / 2 - 6, tg.x)) /* 처음 보이는 화면 안에 */, top = tg.y - h - 9;
       g.fillStyle = "#fffdf6"; g.strokeStyle = C.ink; g.lineWidth = 1.8; g.beginPath(); g.roundRect(x - w / 2, top, w, h, 14); g.fill(); g.stroke();
       g.beginPath(); g.moveTo(tg.x - 7, tg.y - 10); g.lineTo(tg.x, tg.y - 1); g.lineTo(tg.x + 7, tg.y - 10); g.closePath(); g.fill(); g.stroke(); g.fillRect(tg.x - 6, tg.y - 12, 12, 3);
       const l = x - w / 2; g.textAlign = "left"; g.textBaseline = "middle";
