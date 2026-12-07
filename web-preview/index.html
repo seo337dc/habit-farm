@@ -172,6 +172,7 @@ details.fold > div { padding: 2px 0 14px; display: flex; flex-direction: column;
 .habit-bar[hidden] { display: none; }
 .habits { flex: 1; min-width: 0; display: flex; gap: 6px; overflow-x: auto; scrollbar-width: none; padding: 2px 1px; }
 .habits::-webkit-scrollbar { display: none; }
+.habits { cursor: grab; } .habits button { cursor: pointer; }
 .habit-bar button { flex: none; background: var(--sheet); color: var(--ink); border: 1.5px solid var(--line); border-radius: 999px; padding: 5px 11px 5px 6px; font-size: 13px; font-weight: 700; gap: 5px; max-width: 150px; }
 .habits button svg { width: 22px; height: 22px; flex: none; }
 .habits button span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
@@ -1021,6 +1022,15 @@ details.fold > div { padding: 2px 0 14px; display: flex; flex-direction: column;
 
   window.__fh = { G, S: () => S, refresh, today, render };
   $("openFarm").onclick = () => openFarm();
+  // 습관 칩 줄: 휴대폰은 손가락으로 밀기(기본), PC는 마우스 끌기 + 휠로 좌우 이동
+  (() => {
+    const hb = $("habits"); let d = null, moved = false;
+    hb.addEventListener("pointerdown", e => { if (e.pointerType !== "mouse") return; d = { x: e.clientX, left: hb.scrollLeft }; moved = false; });
+    addEventListener("pointermove", e => { if (!d) return; const dx = e.clientX - d.x; if (Math.abs(dx) > 4) moved = true; hb.scrollLeft = d.left - dx; });
+    addEventListener("pointerup", () => { d = null; });
+    hb.addEventListener("click", e => { if (moved) { e.stopPropagation(); e.preventDefault(); moved = false; } }, true); // 끌고 난 뒤 칩이 눌리지 않게
+    hb.addEventListener("wheel", e => { if (hb.scrollWidth > hb.clientWidth && Math.abs(e.deltaY) > Math.abs(e.deltaX)) { hb.scrollLeft += e.deltaY; e.preventDefault(); } }, { passive: false });
+  })();
   $("testHour").innerHTML = `<option value="">실제 시간</option>` + Array.from({ length: 24 }, (_, h) => `<option value="${h}">${String(h).padStart(2, "0")}시 ${h >= NIGHT_FROM || h < NIGHT_TO ? "🌙 밤" : "☀️ 낮"}</option>`).join("");
   $("testHour").value = testHour;
   const applyMode = (redraw = true) => {
