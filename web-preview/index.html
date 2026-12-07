@@ -199,7 +199,7 @@ details.fold > div { padding: 2px 0 14px; display: flex; flex-direction: column;
 .farm-bar > * { pointer-events: auto; background: rgb(255 255 255 / .92); color: #2b3a26; border-radius: 999px; padding: 9px 14px; font-size: 14px; font-weight: 700; white-space: nowrap; box-shadow: 0 2px 6px rgb(0 0 0 / .08); }
 .farm-title { font-family: var(--font-display); font-weight: 400; font-size: 17px; color: #2a7438; }
 .farm-coin { background: #fff1c9 !important; color: #8a5a00 !important; font-size: 13px; }
-.farm-scroll { flex: 1; overflow-x: auto; overflow-y: hidden; overscroll-behavior-x: contain; -webkit-overflow-scrolling: touch; scrollbar-width: none; }
+.farm-scroll { flex: 1; overflow-x: hidden; overflow-y: auto; overscroll-behavior: contain; -webkit-overflow-scrolling: touch; scrollbar-width: none; }
 .farm-scroll::-webkit-scrollbar { display: none; }
 .farm-scroll canvas { display: block; cursor: grab; }
 .farm-scroll.dragging canvas { cursor: grabbing; }
@@ -292,7 +292,7 @@ details.fold > div { padding: 2px 0 14px; display: flex; flex-direction: column;
   <div class="farm-scroll" id="farmScroll" tabindex="0"><canvas id="farmCanvas"></canvas></div>
   <button class="farm-arrow left" id="farmLeft" aria-label="왼쪽으로">‹</button>
   <button class="farm-arrow right" id="farmRight" aria-label="오른쪽으로">›</button>
-  <p class="farm-hint">좌우로 밀어서 농장을 둘러봐요</p>
+  <p class="farm-hint">위아래로 밀어서 농장을 둘러봐요</p>
   <button class="farm-shop" id="openShop" aria-label="상점 열기"><svg viewBox="0 0 32 32" aria-hidden="true"><path d="M5 13h22v14H5z" fill="#fbf3e4"/><path d="M3 13 6 5h20l3 8z" fill="#e2483d"/><path d="M8 5l-1 8M13 5v8M19 5v8M24 5l1 8" stroke="#fff" stroke-width="2.2"/><path d="M13 19h6v8h-6z" fill="#8a5a3a"/></svg>상점</button>
   <div class="shop" id="shop" hidden role="dialog" aria-label="상점"></div>
 </div>
@@ -1126,143 +1126,145 @@ details.fold > div { padding: 2px 0 14px; display: flex; flex-direction: column;
   }
   function frng(seed) { let s = seed; return () => (s = (s * 16807) % 2147483647) / 2147483647; }
 
+  // ───────── 농장 화면: 2.5D 아이소메트릭 쿼터뷰 (시안 docs/references/farm-iso-gemini.jpg) ─────────
+  // 격자 (x, y) → 화면: isoX = OX + (x - y) * 32, isoY = OY + (x + y) * 16 (26.6°). 세로로 길어지면 위아래로 밀어 봄.
+  const ISO = { TW: 64, TH: 32, OX: 195, OY: 70, ink: "#5b4030", grass: "#a9c27a", grass2: "#b4cb85", dirt: "#9b6b46", wood: "#c8925e", woodLt: "#deb07c", woodDk: "#a8744a", path: "#e6c58c", pathEdge: "#d2a96e" };
+  const isoP = (x, y) => [ISO.OX + (x - y) * ISO.TW / 2, ISO.OY + (x + y) * ISO.TH / 2];
+  const isoZ = (x0, y0, w = 3, h = 3) => ({ x0, y0, x1: x0 + w, y1: y0 + h });
+  const ISO_WELL = isoZ(8, 5.5), ISO_PEN = isoZ(8.8, 11, 3.5, 4);
+  // 밭 자리 i번째: 첫 칸은 왼쪽 위, 그다음은 오솔길 오른쪽으로 오른쪽·왼쪽 번갈아 아래로 (격자 중심을 s=x+y, d=x-y로 정함)
+  function isoSlot(i) {
+    if (i === 0) return isoZ(3.5, 6);
+    const k = Math.floor((i - 1) / 2), right = (i - 1) % 2 === 0, s = right ? 31 + 9 * k : 36.5 + 9 * k, d = right ? 2.5 : -2.5;
+    const cx = (s + d) / 2, cy = (s - d) / 2; return isoZ(cx - 1.5, cy - 1.5);
+  }
   function drawFarm() {
     const sc = $("farmScroll"), c = $("farmCanvas");
-    const Hv = sc.clientHeight, Wv = sc.clientWidth;
-    // 농장 = 내 모든 나무: 수확해서 옮긴 나무 + 정원에서 키우는 나무(지금 단계 모습). 심은 날 순서로 자리 고정.
+    const Hv = sc.clientHeight, Wd = sc.clientWidth;
+    // 농장 = 내 모든 나무: 수확해서 옮긴 나무 + 정원에서 키우는 나무(지금 단계 모습). 심은 날 순서로 밭 자리 고정.
     const items = [...S.farm.map(t => ({ t })), ...S.trees.map((t, i) => ({ t, growing: true, idx: i }))]
       .sort((a, b) => (a.t.planted > b.t.planted) - (a.t.planted < b.t.planted));
     if (canAddHabit() || !items.length) items.push({ empty: true });
-    const cells = items.map((_, i) => farmCell(i));
-    const cols = cells.map(c => c[0]), minC = Math.min(...cols), maxC = Math.max(...cols);
-    const M = 150;
-    const Wd = Math.max(Wv, (maxC - minC) * FARM.DX + M * 2 + 60);
-    const yBack = Math.max(250, Hv * .43), yFront = yBack + FARM.DY;
-    const ox = (Wd - (maxC - minC) * FARM.DX) / 2 - minC * FARM.DX + 28;
+    const zones = items.map((_, i) => isoSlot(i));
+    const lastY = Math.max(...zones.map(z => isoP(z.x1, z.y1)[1]));
+    const WH = Math.max(Hv, lastY + 150); // 맨 아래 밭 + 상점 버튼 자리
+    ISO.OX = Wd / 2;
     const dpr = Math.min(2, devicePixelRatio || 1);
-    c.style.width = Wd + "px"; c.style.height = Hv + "px"; c.width = Math.round(Wd * dpr); c.height = Math.round(Hv * dpr);
-    // 움직이지 않는 바탕(하늘·마당·연못·꽃)은 한 번만 그려 두고, 매 프레임 동물과 함께 겹쳐 그림
+    c.style.width = Wd + "px"; c.style.height = WH + "px"; c.width = Math.round(Wd * dpr); c.height = Math.round(WH * dpr);
     const bgC = FARM.bg || (FARM.bg = document.createElement("canvas")); bgC.width = c.width; bgC.height = c.height;
     let g = bgC.getContext("2d"); g.setTransform(dpr, 0, 0, dpr, 0, 0);
-    const R = frng(7);
+    const R = frng(7), C = ISO;
+    const shadow = (x, y, rx, ry = rx * .38, a = .2) => { g.fillStyle = `rgba(60,70,30,${a})`; g.beginPath(); g.ellipse(x, y, rx, ry, 0, 0, 7); g.fill(); };
+    const poly = (pts, fill, lw = 1.5) => { g.beginPath(); pts.forEach(([x, y], i) => i ? g.lineTo(x, y) : g.moveTo(x, y)); g.closePath(); g.fillStyle = fill; g.fill(); g.strokeStyle = C.ink; g.lineWidth = lw; g.lineJoin = "round"; g.stroke(); };
+    const corners = z => [isoP(z.x0, z.y0), isoP(z.x1, z.y0), isoP(z.x1, z.y1), isoP(z.x0, z.y1)];
 
-    // 하늘과 먼 언덕
-    let gr = g.createLinearGradient(0, 0, 0, yBack); gr.addColorStop(0, "#8fd0f2"); gr.addColorStop(1, "#fdf1cf");
-    g.fillStyle = gr; g.fillRect(0, 0, Wd, Hv);
-    for (let x = -40; x < Wd + 80; x += 210) {
-      g.fillStyle = "#f0cf86"; g.beginPath(); g.ellipse(x + 60, yBack - 70, 170, 60, 0, Math.PI, 0); g.fill();
-      g.fillStyle = "#e7bd6a"; g.beginPath(); g.ellipse(x + 160, yBack - 50, 140, 45, 0, Math.PI, 0); g.fill();
+    // 바닥: 잔디 + 흐릿한 큰 마름모 + 풀잎
+    g.fillStyle = C.grass; g.fillRect(0, 0, Wd, WH);
+    for (let x = -20; x < 90; x += 2) for (let y = -20; y < 90; y += 2) { if ((x + y) / 2 % 2) continue;
+      g.fillStyle = "rgba(255,255,230,.07)"; g.beginPath(); [isoP(x, y), isoP(x + 2, y), isoP(x + 2, y + 2), isoP(x, y + 2)].forEach(([a, b], i) => i ? g.lineTo(a, b) : g.moveTo(a, b)); g.fill(); }
+    g.strokeStyle = "rgba(80,110,40,.45)"; g.lineWidth = 1.2; g.lineCap = "round";
+    for (let i = 0; i < WH / 6; i++) { const x = R() * Wd, y = 20 + R() * (WH - 30); g.beginPath(); g.moveTo(x - 3, y); g.lineTo(x - 4, y - 5); g.moveTo(x, y); g.lineTo(x, y - 7); g.moveTo(x + 3, y); g.lineTo(x + 4, y - 5); g.stroke(); }
+    // 오솔길 (x ≈ 13.6 줄기, 화면 오른쪽 위 → 왼쪽 아래로 부드럽게 굽음)
+    const PATH = []; for (let y = -6; y <= 40; y += .5) PATH.push(isoP(13.6 + .6 * Math.sin(y * .35), y));
+    const pathLine = (w, col) => { g.strokeStyle = col; g.lineWidth = w; g.lineJoin = g.lineCap = "round"; g.beginPath(); PATH.forEach(([a, b], i) => i ? g.lineTo(a, b) : g.moveTo(a, b)); g.stroke(); };
+    pathLine(52, C.ink); pathLine(49, C.pathEdge); pathLine(42, C.path);
+    for (let i = 0; i < 40; i++) { const [a, b] = PATH[Math.floor(R() * PATH.length)]; g.fillStyle = "rgba(160,120,70,.35)"; g.beginPath(); g.ellipse(a + (R() - .5) * 30, b + (R() - .5) * 14, 2.2, 1.3, 0, 0, 7); g.fill(); }
+    // 구역 바닥: 습관 밭은 흙, 우물·목장은 밝은 잔디
+    const floor = (z, fill, inset) => { poly([isoP(z.x0 + inset, z.y0 + inset), isoP(z.x1 - inset, z.y0 + inset), isoP(z.x1 - inset, z.y1 - inset), isoP(z.x0 + inset, z.y1 - inset)], fill, 1.4); };
+    zones.forEach(z => { floor(z, C.dirt, .25); g.strokeStyle = "rgba(70,40,20,.35)"; g.lineWidth = 1.4;
+      for (let i = 0; i < 12; i++) { const [a, b] = isoP(z.x0 + .6 + R() * 1.8, z.y0 + .6 + R() * 1.8); g.beginPath(); g.arc(a, b, 4, .2 * Math.PI, .8 * Math.PI); g.stroke(); } });
+    floor(ISO_PEN, C.grass2, .2); floor(ISO_WELL, C.grass2, .2);
+
+    // 세워 그리는 것들 (y 순서로 정렬해서 매 프레임 그림)
+    const draws = [], add = (y, f) => draws.push({ y, f });
+    function fence(a, b, gap) {
+      const n = Math.max(1, Math.round(Math.hypot(b[0] - a[0], b[1] - a[1]) / Math.hypot(C.TW / 2, C.TH / 2)));
+      const P = t => [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t], open = t => gap && t > gap[0] && t < gap[1];
+      for (let i = 0; i <= n; i++) {
+        const t = i / n, [x, y] = P(t); if (open(t)) continue;
+        add(y, () => { shadow(x, y + 1, 7, 3); g.fillStyle = C.wood; g.strokeStyle = C.ink; g.lineWidth = 1.4;
+          g.beginPath(); g.roundRect(x - 4, y - 26, 8, 27, 1.5); g.fill(); g.stroke();
+          g.fillStyle = C.woodDk; g.fillRect(x + 1, y - 24.5, 2.3, 24); poly([[x - 4, y - 26], [x, y - 28.5], [x + 4, y - 26]], C.woodLt, 1.2); });
+        if (i < n) { const t2 = (i + 1) / n; if (open(t2) || open(t)) continue; const [x2, y2] = P(t2);
+          add((y + y2) / 2 - .5, () => [19, 9].forEach(h => poly([[x, y - h], [x2, y2 - h], [x2, y2 - h + 5], [x, y - h + 5]], C.woodLt, 1.2))); }
+      }
     }
-    for (let x = 60; x < Wd; x += 260) { g.fillStyle = "rgba(255,255,255,.95)"; [[0, 0, 18], [18, -7, 15], [34, 2, 13], [-16, 4, 11]].forEach(([dx, dy, r]) => { g.beginPath(); g.arc(x + dx, 110 + (x % 3) * 20 + dy, r, 0, 7); g.fill(); }); }
-    gr = g.createLinearGradient(0, yBack - 60, 0, Hv); gr.addColorStop(0, "#a9d77e"); gr.addColorStop(1, "#7fbf5c");
-    g.fillStyle = gr; g.fillRect(0, yBack - 70, Wd, Hv);
+    const fenceZone = (z, gapSW) => { const [N, E, S2, Wc] = corners(z); fence(N, E); fence(Wc, N); fence(E, S2); fence(S2, Wc, gapSW ? [.25, .72] : null); };
+    [...zones, ISO_PEN].forEach(z => fenceZone(z)); fenceZone(ISO_WELL, true);
 
-    // 마당 (평행사변형) + 흙 옆면
-    // 1점 투시: 앞(아래)은 넓고 뒤(위)는 TOP_W배로 좁은 좌우 대칭 사다리꼴. 뒤에 있을수록 FAR_S배까지 작게 그림
-    const xL = ox + minC * FARM.DX - 120, xR = ox + maxC * FARM.DX + 120;
-    const top = yBack - 105, bot = yFront + 75, cx = (xL + xR) / 2, hb = (xR - xL) / 2;
-    const dep = y => Math.max(0, Math.min(1, (y - top) / (bot - top)));     // 0=맨 뒤, 1=맨 앞
-    const wr = y => FARM.TOP_W + (1 - FARM.TOP_W) * dep(y);                 // 그 깊이의 가로 비율
-    const sAt = y => FARM.FAR_S + (1 - FARM.FAR_S) * dep(y);                // 그 깊이의 물건 크기
-    const px = (bx, y) => cx + (bx - cx) * wr(y);                          // 앞 기준 x → 그 깊이의 x
-    const P = [[px(xL, top), top], [px(xR, top), top], [xR, bot], [xL, bot]];
-    g.fillStyle = "#a0714a"; g.beginPath(); g.moveTo(P[3][0], P[3][1]); g.lineTo(P[2][0], P[2][1]); g.lineTo(P[2][0], P[2][1] + 26); g.lineTo(P[3][0], P[3][1] + 26); g.fill();
-    gr = g.createLinearGradient(0, top, 0, bot); gr.addColorStop(0, "#8fd16a"); gr.addColorStop(1, "#6fbb4f");
-    g.fillStyle = gr; g.beginPath(); P.forEach(([x, y], i) => i ? g.lineTo(x, y) : g.moveTo(x, y)); g.closePath(); g.fill();
-    // 잔디 결
-    g.strokeStyle = "rgba(40,110,40,.28)"; g.lineWidth = 1.3;
-    for (let i = 0; i < (xR - xL) / 6; i++) { const v = R(), y = top + 10 + R() * (bot - top - 20), x = px(xL + 10 + v * (xR - xL - 20), y);
-      g.beginPath(); g.moveTo(x, y); g.lineTo(x - 2, y - 6); g.moveTo(x + 2, y); g.lineTo(x + 3, y - 7); g.stroke(); }
-    // 바깥 흙길 (앞쪽 문에서 아래로)
-    const gx = Math.max(xL + 70, ox - 90); // 앞쪽 문 (왼쪽 앞)
-    g.fillStyle = "#ecd3a0"; g.beginPath(); g.moveTo(gx - 26, bot + 2); g.bezierCurveTo(gx - 40, bot + 60, gx - 90, Hv - 60, gx - 110, Hv); g.lineTo(gx - 40, Hv); g.bezierCurveTo(gx - 20, Hv - 60, gx + 20, bot + 60, gx + 26, bot + 2); g.fill();
-
-    // 뒤에 그릴 것들 (y 순서로 정렬)
-    const draws = [];
-    // 울타리: 기둥은 세로 그대로, 뒤로 갈수록 기둥 크기·간격이 작아짐 (간격 = 26 × 그 깊이의 크기)
-    const fenceLine = (x1, y1, x2, y2, gapAt) => {
-      const pts = []; let t = 0;
-      while (t < 1) { pts.push(t); const y = y1 + (y2 - y1) * t, len = Math.hypot(x2 - x1, y2 - y1); t += 26 * sAt(y) / len; }
-      if (1 - pts[pts.length - 1] < .35 / Math.max(1, pts.length)) pts.pop(); pts.push(1);
-      const at = t => [x1 + (x2 - x1) * t, y1 + (y2 - y1) * t], gap = x => gapAt && Math.abs(x - gapAt) < 34;
-      pts.forEach((t, i) => {
-        const [x, y] = at(t), k = sAt(y);
-        if (gap(x)) return;
-        draws.push({ y, f: () => { g.fillStyle = "#c98f58"; g.beginPath(); g.roundRect(x - 3.5 * k, y - 26 * k, 7 * k, 28 * k, 2); g.fill(); g.fillStyle = "#e3b27a"; g.fillRect(x - 3.5 * k, y - 26 * k, 7 * k, 4 * k); } });
-        if (i < pts.length - 1) { const [xb, yb] = at(pts[i + 1]), kb = sAt(yb);
-          if (gap(xb)) return;
-          draws.push({ y: (y + yb) / 2 - .1, f: () => { g.strokeStyle = "#b8804d"; g.lineWidth = 4 * (k + kb) / 2; g.beginPath(); g.moveTo(x, y - 18 * k); g.lineTo(xb, yb - 18 * kb); g.moveTo(x, y - 8 * k); g.lineTo(xb, yb - 8 * kb); g.stroke(); } }); }
-      });
-    };
-    fenceLine(P[0][0], P[0][1], P[1][0], P[1][1]);
-    fenceLine(P[0][0], P[0][1], P[3][0], P[3][1]);
-    fenceLine(P[1][0], P[1][1], P[2][0], P[2][1]);
-    fenceLine(P[3][0], P[3][1], P[2][0], P[2][1], gx);
-
-    // 집 (마당 왼쪽 뒤) — 상점에서 고른 집. 풍차 날개는 매 프레임 돌아감
-    draws.push({ y: top - 30, f: () => drawHouse(g, P[0][0] - 4, top - 14, performance.now()) });
-    // 우물 (마당 오른쪽 뒤) — 돌 우물 SVG (WELL_IMG)
-    draws.push({ y: top + 44, f: () => { const y = top + 46, k = .55 * sAt(y), x = px(xR - 52, y); if (WELL_IMG.complete) g.drawImage(WELL_IMG, x - 60 * k, y - 128 * k, 120 * k, 140 * k); } });
-    // 우편함 (문 옆)
-    draws.push({ y: bot - 2, f: () => { const x = gx - 58, y = bot - 4;
-      g.fillStyle = "#8a5a3a"; g.fillRect(x - 2, y - 26, 4, 26); g.fillStyle = "#c8583c"; g.beginPath(); g.roundRect(x - 12, y - 40, 24, 16, [8, 8, 2, 2]); g.fill(); g.fillStyle = "#f2c94c"; g.fillRect(x + 9, y - 46, 3, 10); } });
-    // 오른쪽 끝 연못
-    const pdx = xR + 80, py = (top + bot) / 2 + 60;
-    g.fillStyle = "#79c7e6"; g.beginPath(); g.ellipse(pdx, py, 70, 34, -.2, 0, 7); g.fill();
-    g.fillStyle = "rgba(255,255,255,.45)"; g.beginPath(); g.ellipse(pdx - 18, py - 10, 22, 5, -.2, 0, 7); g.fill();
-    g.fillStyle = "#5fae5a"; [[pdx + 30, py + 8], [pdx - 34, py + 12]].forEach(([x, y]) => { g.beginPath(); g.ellipse(x, y, 9, 5, 0, .4, 6.0); g.fill(); });
-    // 덤불·꽃
-    for (let i = 0; i < Wd / 70; i++) { const x = R() * Wd, y = yBack - 60 + R() * 30; if (x > xL - 70 && x < xR + 20) continue;
-      draws.push({ y, f: () => { g.fillStyle = "#5aa64a"; [[0, 0, 16], [14, 3, 12], [-13, 4, 11]].forEach(([dx, dy, r]) => { g.beginPath(); g.arc(x + dx, y + dy - 8, r, 0, 7); g.fill(); }); } }); }
-    const fc = ["#ffffff", "#ffd1e0", "#fff1a8", "#d9c8ff"];
-    for (let i = 0; i < Wd / 22; i++) { const x = R() * Wd, y = bot + 40 + R() * (Hv - bot - 50), col = fc[i % 4];
-      g.fillStyle = col; for (let k = 0; k < 5; k++) { g.beginPath(); g.arc(x + Math.cos(k * 1.26) * 2.6, y + Math.sin(k * 1.26) * 2.6, 2, 0, 7); g.fill(); }
-      g.fillStyle = "#f3b52a"; g.beginPath(); g.arc(x, y, 1.5, 0, 7); g.fill(); }
-
-    // 밭 칸 + 나무
+    // 밭: 나무(지금 단계 모습) 또는 빈 밭(흙더미 2개 + 팻말)
     FARM.plots = [];
     const tags = [];
     items.forEach((it, i) => {
-      const [col, row] = cells[i], solo = items.length === 1;
-      const y = solo ? (yBack + yFront) / 2 : row ? yFront : yBack, x = px(ox + col * FARM.DX + (solo ? FARM.SX / 2 : row * FARM.SX), y), k = sAt(y);
-      FARM.plots.push({ x, y, it, k });
-      draws.push({ y: y - 1, f: () => {
-        g.save(); g.translate(x, y); g.scale(k, k);
-        g.fillStyle = "#8b5e3c"; g.beginPath(); g.ellipse(0, 0, 66, 24, 0, 0, 7); g.fill();
-        g.fillStyle = "#a8774f"; g.beginPath(); g.ellipse(0, -2, 58, 19, 0, 0, 7); g.fill();
-        g.strokeStyle = "rgba(0,0,0,.08)"; g.lineWidth = 2; [-8, 0, 8].forEach(d => { g.beginPath(); g.ellipse(0, -2 + d * .3, 40 + d, 10, 0, .3, 2.8); g.stroke(); });
-        g.restore();
-      } });
+      const z = zones[i], [x, y] = isoP((z.x0 + z.x1) / 2, (z.y0 + z.y1) / 2), [tx, ty] = isoP(z.x0, z.y0);
+      FARM.plots.push({ x, y, it, k: 1 });
       if (it.empty) {
-        draws.push({ y, f: () => {
-          g.save(); g.translate(x, y); g.scale(k, k); g.translate(-x, -y);
-          g.fillStyle = "#7a5233"; g.fillRect(x - 2.5, y - 34, 5, 34);
-          g.font = "400 14px Jua, sans-serif"; const w = g.measureText("빈 밭").width + 18;
-          g.fillStyle = "#9b6a43"; g.beginPath(); g.roundRect(x - w / 2, y - 58, w, 26, 6); g.fill();
-          g.fillStyle = "#fff6e6"; g.textAlign = "center"; g.textBaseline = "middle"; g.fillText("빈 밭", x, y - 45);
-          g.restore();
-        } });
-        tags.push([x, y + 30, items.length > 1 ? "새 습관 자리" : "첫 나무 자리", "씨앗을 심으러 가요"]);
+        [[1, 1.2], [2.1, 2.1]].forEach(([a, b]) => { const [mx, my] = isoP(z.x0 + a, z.y0 + b); add(my, () => {
+          g.fillStyle = "#8a5c3a"; g.strokeStyle = C.ink; g.lineWidth = 1.4; g.beginPath(); g.ellipse(mx, my - 4, 24, 11, 0, 0, 7); g.fill(); g.stroke();
+          g.fillStyle = "rgba(255,230,200,.18)"; g.beginPath(); g.ellipse(mx - 5, my - 8, 12, 4, 0, 0, 7); g.fill(); }); });
+        const [sx, sy] = isoP(z.x1 + .4, z.y1 - .6);
+        add(sy, () => { shadow(sx, sy + 1, 9, 3);
+          g.fillStyle = C.woodDk; g.strokeStyle = C.ink; g.lineWidth = 1.3; g.beginPath(); g.rect(sx - 2.5, sy - 30, 5, 30); g.fill(); g.stroke();
+          g.fillStyle = "#e9c48f"; g.beginPath(); g.roundRect(sx - 26, sy - 50, 52, 26, 4); g.fill(); g.stroke();
+          g.fillStyle = C.ink; g.font = "400 15px Jua, sans-serif"; g.textAlign = "center"; g.textBaseline = "middle"; g.fillText("빈 밭", sx, sy - 36.5); });
+        tags.push({ x: tx, y: ty - 26, kind: "empty", a: items.length > 1 ? "새 습관 자리" : "첫 나무 자리", b: "- 씨앗을 심으러 가요" });
       } else {
-        const ref = treeSprite(it.t, true), sp = treeSprite(it.t), s = k * Math.min(FARM.TREE_H / (ref.by - ref.top), FARM.TREE_W / (ref.r - ref.l));
-        draws.push({ y, f: () => {
-          g.fillStyle = "rgba(40,60,20,.18)"; g.beginPath(); g.ellipse(x, y + 1, 40 * k, 10 * k, 0, 0, 7); g.fill();
-          g.drawImage(sp.c, x - sp.bx * s, y - sp.by * s, 720 * s, 900 * s);
-        } });
-        tags.push([x, y + 30, it.t.goal, it.growing && !it.t.harvested ? `${STAGES[it.t.stage]} · ${it.t.days}일째` : `${FRUITS[it.t.fruit ?? 0].n} · ${it.t.days}일${it.growing ? " · 수확 완료" : ""}`]);
+        const ref = treeSprite(it.t, true), sp = treeSprite(it.t), s = .82 * Math.min(FARM.TREE_H / (ref.by - ref.top), FARM.TREE_W / (ref.r - ref.l));
+        add(y + 6, () => { shadow(x, y + 7, 38, 12, .22); g.drawImage(sp.c, x - sp.bx * s, y + 6 - sp.by * s, 720 * s, 900 * s); });
+        const t = it.t, growing = it.growing && !t.harvested;
+        tags.push({ x: tx, y: ty - 14, kind: "tree", a: t.goal, b: growing ? `· ${STAGES[t.stage]} ${t.days}일째` : `· ${FRUITS[t.fruit ?? 0].n} ${t.days}일${it.growing ? " 수확 완료" : ""}` });
       }
     });
+    // 우물 (앞 왼쪽이 트인 울타리 안)
+    { const [x, y] = isoP(9.6, 7.1); add(y, () => { shadow(x, y - 2, 34, 11, .22); const k = .62; if (WELL_IMG.complete) g.drawImage(WELL_IMG, x - 60 * k, y - 128 * k, 120 * k, 140 * k); }); }
+    // 집 (우물 위쪽 뒤) — 상점에서 고른 집. 풍차 날개는 매 프레임 돌아감
+    { const [x, y] = isoP(4.4, 2.2); add(y, () => { shadow(x + 10, y - 2, 70, 16, .2); drawHouse(g, x, y, performance.now()); }); }
+    // 우편함 (첫 밭 옆 오솔길 쪽)
+    { const [x, y] = isoP(7.6, 10.4); add(y, () => { shadow(x, y + 1, 9, 3); g.fillStyle = "#8a5a3a"; g.strokeStyle = C.ink; g.lineWidth = 1.2; g.beginPath(); g.rect(x - 2, y - 26, 4, 26); g.fill(); g.stroke();
+      g.fillStyle = "#c8583c"; g.beginPath(); g.roundRect(x - 12, y - 40, 24, 16, [8, 8, 2, 2]); g.fill(); g.stroke(); g.fillStyle = "#f2c94c"; g.fillRect(x + 9, y - 46, 3, 10); }); }
+
+    // 둥근 나무·덤불·꽃: 화면 가장자리에, 밭·구역과 겹치지 않는 곳만
+    const busy = [...zones, ISO_PEN, ISO_WELL, isoZ(2.5, -1, 5, 4)].map(z => { const p = corners(z); return { l: p[3][0] - 30, r: p[1][0] + 30, t: p[0][1] - 40, b: p[2][1] + 30 }; });
+    const free = (x, y) => !busy.some(b => x > b.l && x < b.r && y > b.t && y < b.b);
+    const canopy = (x, y, blobs, col, dk) => { g.strokeStyle = C.ink; g.lineWidth = 3; blobs.forEach(([a, b, r]) => { g.beginPath(); g.arc(x + a, y + b, r, 0, 7); g.stroke(); });
+      g.fillStyle = col; blobs.forEach(([a, b, r]) => { g.beginPath(); g.arc(x + a, y + b, r, 0, 7); g.fill(); });
+      g.strokeStyle = dk; g.lineWidth = 1.6; blobs.forEach(([a, b, r], i) => { if (i % 2) return; g.beginPath(); g.arc(x + a + r * .1, y + b + r * .15, r * .55, .3, 1.6); g.stroke(); }); };
+    const tree = (x, y, s) => add(y, () => { g.save(); g.translate(x, y); g.scale(s, s); shadow(0, 0, 34, 11, .22);
+      g.fillStyle = "#9a6a43"; g.strokeStyle = C.ink; g.lineWidth = 1.6; g.beginPath(); g.moveTo(-8, 0); g.quadraticCurveTo(-5, -20, -6, -38); g.lineTo(6, -38); g.quadraticCurveTo(5, -20, 9, 0); g.closePath(); g.fill(); g.stroke();
+      canopy(0, -66, [[-22, 4, 20], [20, 4, 20], [0, -16, 24], [-16, -22, 16], [16, -22, 16], [0, 10, 20]], "#7fa64e", "#5f8a37"); g.restore(); });
+    const bush = (x, y, s) => add(y, () => { g.save(); g.translate(x, y); g.scale(s, s); shadow(0, 0, 30, 9, .2);
+      canopy(0, -16, [[-16, 2, 14], [16, 2, 14], [0, -8, 18], [0, 4, 15]], "#87ad55", "#668f3c"); g.restore(); });
+    const flowers = (x, y) => add(y, () => { [[0, 0, "#f6a5b5"], [12, -6, "#a9c9f0"], [22, 2, "#f6d26b"], [8, 8, "#f6a5b5"]].forEach(([a, b, c2]) => {
+      g.strokeStyle = "#5f8a37"; g.lineWidth = 1.2; g.beginPath(); g.moveTo(x + a, y + b); g.lineTo(x + a, y + b - 12); g.stroke();
+      g.fillStyle = c2; g.strokeStyle = C.ink; g.lineWidth = 1; for (let k = 0; k < 5; k++) { g.beginPath(); g.arc(x + a + Math.cos(k * 1.257) * 3.2, y + b - 13 + Math.sin(k * 1.257) * 3.2, 2.4, 0, 7); g.fill(); g.stroke(); }
+      g.fillStyle = "#fff3b0"; g.beginPath(); g.arc(x + a, y + b - 13, 1.6, 0, 7); g.fill(); }); });
+    for (let y = 150; y < WH - 20; y += 95) [[18 + R() * 10, y + R() * 30], [Wd - 18 - R() * 10, y + 40 + R() * 30]].forEach(([x, yy]) => { if (free(x, yy)) tree(x, yy, .85 + R() * .15); });
+    for (let i = 0; i < WH / 55; i++) { const x = 30 + R() * (Wd - 60), y = 120 + R() * (WH - 140); if (!free(x, y)) continue; (i % 3 ? flowers : bush)(x, y, .8 + R() * .15); }
+
     g = c.getContext("2d"); g.setTransform(dpr, 0, 0, dpr, 0, 0);
-    const scene = FARM.scene = { g, bgC, Wd, Hv, draws, tags, yard: { xL, xR, top, bot, cx, hb, wr, sAt } };
-    scene.drawTags = () => {
-    tags.forEach(([x, y, a, b]) => {
-      g.font = "700 12.5px 'Noto Sans KR', sans-serif"; const w1 = g.measureText(a).width; g.font = "500 11px 'Noto Sans KR', sans-serif";
-      const w = Math.max(w1, g.measureText(b).width) + 20;
-      g.fillStyle = "rgba(255,255,255,.94)"; g.beginPath(); g.roundRect(x - w / 2, y, w, 38, 12); g.fill();
-      g.textAlign = "center"; g.textBaseline = "top"; g.fillStyle = "#2b3a26"; g.font = "700 12.5px 'Noto Sans KR', sans-serif"; g.fillText(a, x, y + 5);
-      g.fillStyle = "#6c7a66"; g.font = "500 11px 'Noto Sans KR', sans-serif"; g.fillText(b, x, y + 21);
+    const pc = corners(ISO_PEN);
+    const scene = FARM.scene = { g, bgC, Wd, Hv: WH, draws, tags, yard: { xL: pc[3][0], xR: pc[1][0], top: pc[0][1], bot: pc[2][1], sAt: () => 1, iso: true } };
+    // 말풍선 (나무 이름표): 시안처럼 흰 말풍선 + 갈색 외곽선 + 꼬리
+    scene.drawTags = () => tags.forEach(tg => {
+      const tree = tg.kind === "tree";
+      g.font = `700 ${tree ? 14 : 15}px 'Noto Sans KR', sans-serif`; const w1 = g.measureText(tg.a).width;
+      g.font = `500 ${tree ? 13 : 12}px 'Noto Sans KR', sans-serif`; const w2 = g.measureText(tg.b).width;
+      const w = tree ? w1 + w2 + 54 : Math.max(w1, w2) + 62, h = tree ? 36 : 48, x = Math.max(w / 2 + 6, Math.min(Wd - w / 2 - 6, tg.x)), top = tg.y - h - 9;
+      g.fillStyle = "#fffdf6"; g.strokeStyle = C.ink; g.lineWidth = 1.8; g.beginPath(); g.roundRect(x - w / 2, top, w, h, 14); g.fill(); g.stroke();
+      g.beginPath(); g.moveTo(tg.x - 7, tg.y - 10); g.lineTo(tg.x, tg.y - 1); g.lineTo(tg.x + 7, tg.y - 10); g.closePath(); g.fill(); g.stroke(); g.fillRect(tg.x - 6, tg.y - 12, 12, 3);
+      const l = x - w / 2; g.textAlign = "left"; g.textBaseline = "middle";
+      if (tree) { // 물방울 + 목표 + 단계
+        g.fillStyle = "#6fb3e8"; g.strokeStyle = "#3c7fb5"; g.lineWidth = 1.2; const dx = l + 20, dy = top + 18;
+        g.beginPath(); g.moveTo(dx, dy - 8); g.bezierCurveTo(dx + 7, dy, dx + 6, dy + 7, dx, dy + 7); g.bezierCurveTo(dx - 6, dy + 7, dx - 7, dy, dx, dy - 8); g.fill(); g.stroke();
+        g.fillStyle = C.ink; g.font = "700 14px 'Noto Sans KR', sans-serif"; g.fillText(tg.a, l + 34, top + 19);
+        g.fillStyle = "#7a6252"; g.font = "500 13px 'Noto Sans KR', sans-serif"; g.fillText(tg.b, l + 40 + w1, top + 19);
+      } else { // 씨앗 봉투 + 새 습관 자리
+        const bx = l + 24, by = top + 24; poly([[bx - 9, by - 9], [bx + 9, by - 9], [bx + 11, by + 11], [bx - 11, by + 11]], "#f0c45a", 1.4);
+        g.fillStyle = "#8a5a36"; g.beginPath(); g.ellipse(bx - 3, by + 2, 2.2, 3.4, -.4, 0, 7); g.fill(); g.beginPath(); g.ellipse(bx + 3, by + 2, 2.2, 3.4, .4, 0, 7); g.fill();
+        g.fillStyle = C.ink; g.font = "700 15px 'Noto Sans KR', sans-serif"; g.fillText(tg.a, l + 44, top + 16);
+        g.fillStyle = "#7a6252"; g.font = "500 12px 'Noto Sans KR', sans-serif"; g.fillText(tg.b, l + 44, top + 34);
+      }
     });
-    };
     initAnimals(); farmFrame(performance.now());
     return {};
   }
@@ -1282,7 +1284,7 @@ details.fold > div { padding: 2px 0 14px; display: flex; flex-direction: column;
   const ANIMAL_H = 58, ANIMAL_SPEED = 34; // 화면 크기(px), 걷는 속도(px/초)
   let pets = null, farmRaf = 0, farmLast = 0;
   // 마당 좌표 (u: 왼→오른 0~1, v: 뒤→앞 0~1) → 화면 좌표. 마당이 비스듬해서 앞쪽일수록 왼쪽으로 밀림
-  const yardXY = (u, v) => { const Y = FARM.scene.yard, y = Y.top + v * (Y.bot - Y.top); return [Y.cx + (u - .5) * 2 * Y.hb * Y.wr(y), y]; }; // 사다리꼴 마당
+  const yardXY = (u, v) => isoP(ISO_PEN.x0 + .5 + u * (ISO_PEN.x1 - ISO_PEN.x0 - 1), ISO_PEN.y0 + .6 + v * (ISO_PEN.y1 - ISO_PEN.y0 - 1.1)); // 동물 목장 안 (u, v: 0~1)
   const nearPlot = (x, y) => FARM.plots.some(p => Math.abs(x - p.x) < 62 && Math.abs(y - p.y) < 26);
   function pickSpot() { for (let k = 0; k < 30; k++) { const u = .06 + Math.random() * .88, v = .14 + Math.random() * .78, [x, y] = yardXY(u, v); if (!nearPlot(x, y)) return [u, v]; } return [.5, .5]; }
   function initAnimals() {
@@ -1397,7 +1399,7 @@ details.fold > div { padding: 2px 0 14px; display: flex; flex-direction: column;
     $("farmView").hidden = false; document.body.style.overflow = "hidden";
     $("farmTitle").textContent = `내 농장 · ${S.farm.length + S.trees.length}그루`; $("farmCoin").textContent = `재화 ${S.decor}`;
     drawFarm(); const sc = $("farmScroll");
-    sc.scrollLeft = Math.max(0, (sc.scrollWidth - sc.clientWidth) / 2); // 마당 가운데부터
+    sc.scrollTop = 0; // 맨 위(첫 밭)부터
     farmArrows();
     const all = [...S.farm, ...S.trees];
     $("farmScroll").setAttribute("aria-label", `내 농장: ${all.length ? all.map(t => `${t.goal}(${FRUITS[t.fruit ?? 0].n} ${t.days}일)`).join(", ") : "아직 나무가 없어요"}`);
@@ -1408,11 +1410,10 @@ details.fold > div { padding: 2px 0 14px; display: flex; flex-direction: column;
   // 좌우 이동: 손가락(기본 스크롤) + 마우스 끌기 + 마우스 휠 + 화살표 버튼
   const fsc = $("farmScroll");
   let drag = null, dragged = false;
-  fsc.addEventListener("pointerdown", e => { if (e.pointerType !== "mouse") return; drag = { x: e.clientX, left: fsc.scrollLeft }; dragged = false; });
-  addEventListener("pointermove", e => { if (!drag) return; const dx = e.clientX - drag.x; if (Math.abs(dx) > 4) { dragged = true; fsc.classList.add("dragging"); } fsc.scrollLeft = drag.left - dx; });
+  fsc.addEventListener("pointerdown", e => { if (e.pointerType !== "mouse") return; drag = { y: e.clientY, top: fsc.scrollTop }; dragged = false; });
+  addEventListener("pointermove", e => { if (!drag) return; const dy = e.clientY - drag.y; if (Math.abs(dy) > 4) { dragged = true; fsc.classList.add("dragging"); } fsc.scrollTop = drag.top - dy; });
   addEventListener("pointerup", () => { drag = null; fsc.classList.remove("dragging"); });
-  fsc.addEventListener("wheel", e => { if (Math.abs(e.deltaY) > Math.abs(e.deltaX)) { fsc.scrollLeft += e.deltaY; e.preventDefault(); } }, { passive: false });
-  const farmArrows = () => { const max = fsc.scrollWidth - fsc.clientWidth; $("farmLeft").hidden = fsc.scrollLeft <= 4; $("farmRight").hidden = fsc.scrollLeft >= max - 4; };
+  const farmArrows = () => { $("farmLeft").hidden = $("farmRight").hidden = true; }; // 아이소메트릭 농장은 위아래 스크롤이라 좌우 화살표 안 씀
   fsc.addEventListener("scroll", farmArrows);
   $("farmLeft").onclick = () => fsc.scrollBy({ left: -FARM.DX * 1.5, behavior: reduce ? "auto" : "smooth" });
   $("farmRight").onclick = () => fsc.scrollBy({ left: FARM.DX * 1.5, behavior: reduce ? "auto" : "smooth" });
