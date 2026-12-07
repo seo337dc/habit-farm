@@ -195,9 +195,30 @@ details.fold > div { padding: 2px 0 14px; display: flex; flex-direction: column;
 .btn-farm b { font-family: var(--font-body); font-size: 11px; font-weight: 700; background: #2a7438; color: #fff; border-radius: 999px; padding: 1px 7px; margin-left: 2px; }
 .farm-view { position: fixed; inset: 0; z-index: 15; background: #8fd0f2; display: flex; flex-direction: column; width: 100%; max-width: 430px; margin: 0 auto; box-shadow: 0 0 0 100vmax rgb(20 30 20 / .55); } /* PC에서도 휴대폰 폭으로 */
 .farm-view[hidden] { display: none; }
-.farm-bar { position: absolute; top: 12px; left: 0; right: 0; max-width: 430px; margin: 0 auto; padding: 0 12px; display: flex; gap: 8px; align-items: center; justify-content: space-between; z-index: 2; pointer-events: none; }
-.farm-bar > * { pointer-events: auto; background: rgb(255 255 255 / .92); color: #2b3a26; border-radius: 999px; padding: 9px 14px; font-size: 14px; font-weight: 700; white-space: nowrap; box-shadow: 0 2px 6px rgb(0 0 0 / .08); }
-.farm-title { font-family: var(--font-display); font-weight: 400; font-size: 17px; color: #2a7438; }
+/* 농장 HUD — 아이소메트릭 시안 스타일 (갈색 외곽선, 크림색) */
+.fhud { position: absolute; z-index: 3; font-family: var(--font-display); font-weight: 400; color: #5b4030; }
+.fh-card { left: 10px; top: calc(10px + env(safe-area-inset-top, 0px)); min-width: 150px; height: 48px; padding: 0 12px 0 9px; display: flex; align-items: center; gap: 7px; background: #fff8ea; border: 2px solid #5b4030; border-radius: 10px; box-shadow: 0 2px 0 rgb(91 64 48 / .25); }
+.fh-card b { display: block; font-weight: 400; font-size: 15px; line-height: 1.1; white-space: nowrap; }
+.fh-coin { display: inline-block; margin-top: 3px; padding: 0 9px; height: 17px; line-height: 15px; border-radius: 9px; background: #6b4a35; border: 1.5px solid #5b4030; color: #ffe7a3; font-size: 11px; white-space: nowrap; }
+.fh-friend { left: 14px; top: calc(66px + env(safe-area-inset-top, 0px)); display: flex; flex-direction: column; align-items: flex-start; }
+.fh-friend .pill { height: 24px; padding: 0 12px 0 32px; margin-left: 14px; display: flex; align-items: center; background: #fff8ea; border: 2px solid #5b4030; border-radius: 14px; font-size: 13px; }
+.fh-friend img { position: absolute; left: 0; top: -6px; width: 36px; height: 36px; }
+.fh-friend small { font-size: 10px; margin-top: 2px; text-shadow: 0 0 3px #fff8ea, 0 0 3px #fff8ea; }
+.fh-date { right: 64px; top: calc(22px + env(safe-area-inset-top, 0px)); height: 28px; padding: 0 12px; display: grid; place-items: center; background: #fff8ea; border: 2px solid #5b4030; border-radius: 15px; font-size: 13px; letter-spacing: .5px; white-space: nowrap; }
+.fh-menu { right: 10px; top: calc(12px + env(safe-area-inset-top, 0px)); width: 48px; height: 48px; padding: 0; border-radius: 50%; background: #fff8ea; border: 2px solid #5b4030; box-shadow: inset 0 0 0 3px #e9cf9f; font-size: 13px; }
+.fh-pop { position: absolute; right: 10px; top: calc(66px + env(safe-area-inset-top, 0px)); z-index: 4; display: grid; gap: 4px; padding: 6px; background: #fff8ea; border: 2px solid #5b4030; border-radius: 12px; box-shadow: 0 6px 16px rgb(0 0 0 / .18); }
+.fh-pop[hidden] { display: none; }
+.fh-pop button { min-height: 40px; padding: 0 14px; border-radius: 8px; background: none; color: #5b4030; font-family: var(--font-display); font-size: 15px; text-align: left; white-space: nowrap; }
+.fh-pop button:hover, .fh-pop button:focus-visible { background: #f3e2c0; }
+.fh-actions { left: 0; right: 0; bottom: calc(66px + env(safe-area-inset-bottom, 0px)); display: flex; justify-content: center; gap: 40px; pointer-events: none; }
+.fh-round { pointer-events: auto; display: flex; flex-direction: column; align-items: center; padding: 0; background: none; box-shadow: none; color: #5b4030; font-family: var(--font-display); }
+.fh-round .disc { width: 60px; height: 60px; border-radius: 50%; display: grid; place-items: center; background: #d9c6a6; border: 2px solid #5b4030; box-shadow: inset 0 0 0 4px #f3e2c0, 0 3px 0 rgb(91 64 48 / .25); }
+.fh-round .disc img { width: 48px; height: 48px; }
+.fh-round .disc svg { width: 40px; height: 40px; flex: none; }
+.fh-round .lbl { margin-top: -7px; font-size: 14px; color: #fff; -webkit-text-stroke: 3px #5b4030; paint-order: stroke fill; }
+.fh-plant { left: 50%; bottom: calc(14px + env(safe-area-inset-bottom, 0px)); transform: translateX(-50%); width: 160px; height: 44px; border-radius: 14px; background: linear-gradient(#93c36a, #6fa64a); border: 2px solid #3f6a2a; box-shadow: 0 3px 0 #3f6a2a; color: #fff; font-size: 18px; -webkit-text-stroke: 3px #3f6a2a; paint-order: stroke fill; }
+.fh-plant.full { filter: grayscale(.6); opacity: .85; }
+.farm-view .shop { z-index: 6; }
 .farm-coin { background: #fff1c9 !important; color: #8a5a00 !important; font-size: 13px; }
 .farm-scroll { flex: 1; overflow-x: hidden; overflow-y: auto; overscroll-behavior: contain; -webkit-overflow-scrolling: touch; scrollbar-width: none; }
 .farm-scroll::-webkit-scrollbar { display: none; }
@@ -207,8 +228,6 @@ details.fold > div { padding: 2px 0 14px; display: flex; flex-direction: column;
 .farm-arrow.left { left: 8px; } .farm-arrow.right { right: 8px; }
 .farm-arrow[hidden] { display: none; }
 @media (hover: none), (pointer: coarse) { .farm-arrow { display: none !important; } } /* 휴대폰은 손가락으로 밀기만, 화살표는 PC에서만 */
-.farm-shop { position: absolute; right: 12px; bottom: calc(14px + env(safe-area-inset-bottom, 0px)); z-index: 3; background: #fffdf6; color: #b8492f; font-family: var(--font-display); font-weight: 400; font-size: 16px; padding: 7px 14px 7px 9px; border-radius: 999px; gap: 5px; box-shadow: 0 3px 0 rgb(0 0 0 / .12), 0 6px 14px rgb(30 60 30 / .2); }
-.farm-shop svg { width: 28px; height: 28px; flex: none; }
 .shop { position: absolute; left: 0; right: 0; bottom: 0; z-index: 5; max-height: 78%; overflow-y: auto; background: var(--sheet); color: var(--ink); border-radius: 24px 24px 0 0; padding: 16px 16px calc(20px + env(safe-area-inset-bottom, 0px)); box-shadow: 0 -8px 30px rgb(0 0 0 / .25); }
 .shop[hidden] { display: none; }
 .shop-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-bottom: 10px; }
@@ -223,7 +242,6 @@ details.fold > div { padding: 2px 0 14px; display: flex; flex-direction: column;
 .shop-item small { font-size: 11.5px; color: var(--muted); line-height: 1.35; }
 .shop-item button { margin-top: 4px; font-size: 13.5px; padding: 8px; border-radius: 12px; }
 .shop-item button.buy { background: #fff1c9; color: #8a5a00; } .shop-item button.use { background: var(--leaf); color: #fff; } .shop-item button:disabled { background: var(--line); color: var(--muted); }
-.farm-hint { position: absolute; bottom: calc(14px + env(safe-area-inset-bottom, 0px)); left: 50%; transform: translateX(-50%); margin: 0; background: rgb(255 255 255 / .9); color: #4a5a44; font-size: 12px; padding: 6px 12px; border-radius: 999px; pointer-events: none; white-space: nowrap; }
 .toast { position: fixed; left: 50%; bottom: calc(20px + env(safe-area-inset-bottom, 0px)); transform: translateX(-50%); background: var(--ink); color: var(--bg);
   padding: 11px 16px; border-radius: 14px; font-size: 14px; z-index: 30; max-width: calc(100% - 32px); text-align: center; font-weight: 500; animation: rise .25s ease; }
 @keyframes rise { from { transform: translate(-50%, 10px); opacity: 0; } }
@@ -284,16 +302,24 @@ details.fold > div { padding: 2px 0 14px; display: flex; flex-direction: column;
   </details>
 </div>
 <div class="farm-view" id="farmView" hidden>
-  <div class="farm-bar">
-    <button id="closeFarm">← 내 나무</button>
-    <span class="farm-title" id="farmTitle"></span>
-    <span class="farm-coin" id="farmCoin"></span>
+  <!-- 농장 HUD (시안 farm-iso-gemini.jpg): 왼쪽 위 농장 카드 + 습관 칸, 오른쪽 위 날짜 + 메뉴, 아래 버튼 3개 -->
+  <div class="fhud fh-card"><svg width="28" height="28" viewBox="0 0 26 26" aria-hidden="true"><path d="M4 22 C4 10 12 3 23 3 C23 14 16 22 4 22 Z" fill="#8dbb4f" stroke="#5b4030" stroke-width="1.6"/><path d="M5 21 L17 9" stroke="#5b4030" stroke-width="1.4" stroke-linecap="round"/></svg>
+    <div><b id="farmTitle"></b><span class="fh-coin" id="farmCoin"></span></div></div>
+  <div class="fhud fh-friend"><img id="fhFriendIc" alt=""><span class="pill" id="fhHabits"></span><small>키우는 습관</small></div>
+  <div class="fhud fh-date" id="fhDate"></div>
+  <button class="fhud fh-menu" id="fhMenu" aria-haspopup="true" aria-expanded="false">메뉴</button>
+  <div class="fh-pop" id="fhPop" hidden>
+    <button id="closeFarm">← 내 나무로</button>
+    <button id="fhPopShop">씨앗 상점</button>
   </div>
   <div class="farm-scroll" id="farmScroll" tabindex="0"><canvas id="farmCanvas"></canvas></div>
-  <button class="farm-arrow left" id="farmLeft" aria-label="왼쪽으로">‹</button>
-  <button class="farm-arrow right" id="farmRight" aria-label="오른쪽으로">›</button>
-  <p class="farm-hint">위아래로 밀어서 농장을 둘러봐요</p>
-  <button class="farm-shop" id="openShop" aria-label="상점 열기"><svg viewBox="0 0 32 32" aria-hidden="true"><path d="M5 13h22v14H5z" fill="#fbf3e4"/><path d="M3 13 6 5h20l3 8z" fill="#e2483d"/><path d="M8 5l-1 8M13 5v8M19 5v8M24 5l1 8" stroke="#fff" stroke-width="2.2"/><path d="M13 19h6v8h-6z" fill="#8a5a3a"/></svg>상점</button>
+  <button class="farm-arrow left" id="farmLeft" aria-label="왼쪽으로" hidden>‹</button>
+  <button class="farm-arrow right" id="farmRight" aria-label="오른쪽으로" hidden>›</button>
+  <div class="fhud fh-actions">
+    <button class="fh-round" id="fhMine"><span class="disc"><img id="fhMineIc" alt=""></span><span class="lbl">나의 습관</span></button>
+    <button class="fh-round" id="openShop"><span class="disc"><svg width="40" height="40" viewBox="0 0 40 40" aria-hidden="true"><path d="M10 12 C8 22 8 30 11 34 H29 C32 30 32 22 30 12 Z" fill="#f0c45a" stroke="#5b4030" stroke-width="1.8" stroke-linejoin="round"/><path d="M9 12 H31 L28 7 H12 Z" fill="#e2a93e" stroke="#5b4030" stroke-width="1.8" stroke-linejoin="round"/><ellipse cx="17" cy="24" rx="3" ry="4.5" fill="#8a5a36" transform="rotate(-25 17 24)"/><ellipse cx="23.5" cy="24" rx="3" ry="4.5" fill="#8a5a36" transform="rotate(25 23.5 24)"/><path d="M20 15 v5" stroke="#6f9a3e" stroke-width="1.8" stroke-linecap="round"/></svg></span><span class="lbl">씨앗 상점</span></button>
+  </div>
+  <button class="fhud fh-plant" id="fhPlant">씨앗 심기</button>
   <div class="shop" id="shop" hidden role="dialog" aria-label="상점"></div>
 </div>
 <div id="overlayRoot"></div>
@@ -1128,7 +1154,7 @@ details.fold > div { padding: 2px 0 14px; display: flex; flex-direction: column;
 
   // ───────── 농장 화면: 2.5D 아이소메트릭 쿼터뷰 (시안 docs/references/farm-iso-gemini.jpg) ─────────
   // 격자 (x, y) → 화면: isoX = OX + (x - y) * 32, isoY = OY + (x + y) * 16 (26.6°). 세로로 길어지면 위아래로 밀어 봄.
-  const ISO = { TW: 64, TH: 32, OX: 195, OY: 70, ink: "#5b4030", grass: "#a9c27a", grass2: "#b4cb85", dirt: "#9b6b46", wood: "#c8925e", woodLt: "#deb07c", woodDk: "#a8744a", path: "#e6c58c", pathEdge: "#d2a96e" };
+  const ISO = { TW: 64, TH: 32, OX: 195, OY: 100, ink: "#5b4030", grass: "#a9c27a", grass2: "#b4cb85", dirt: "#9b6b46", wood: "#c8925e", woodLt: "#deb07c", woodDk: "#a8744a", path: "#e6c58c", pathEdge: "#d2a96e" };
   const isoP = (x, y) => [ISO.OX + (x - y) * ISO.TW / 2, ISO.OY + (x + y) * ISO.TH / 2];
   const isoZ = (x0, y0, w = 3, h = 3) => ({ x0, y0, x1: x0 + w, y1: y0 + h });
   const ISO_WELL = isoZ(8, 5.5), ISO_PEN = isoZ(8.8, 11, 3.5, 4);
@@ -1147,7 +1173,7 @@ details.fold > div { padding: 2px 0 14px; display: flex; flex-direction: column;
     if (canAddHabit() || !items.length) items.push({ empty: true });
     const zones = items.map((_, i) => isoSlot(i));
     const lastY = Math.max(...zones.map(z => isoP(z.x1, z.y1)[1]));
-    const WH = Math.max(Hv, lastY + 150); // 맨 아래 밭 + 상점 버튼 자리
+    const WH = Math.max(Hv, lastY + 190); // 맨 아래 밭 + 아래 버튼 자리
     ISO.OX = Wd / 2;
     const dpr = Math.min(2, devicePixelRatio || 1);
     c.style.width = Wd + "px"; c.style.height = WH + "px"; c.width = Math.round(Wd * dpr); c.height = Math.round(WH * dpr);
@@ -1389,23 +1415,42 @@ details.fold > div { padding: 2px 0 14px; display: flex; flex-direction: column;
         return `<div class="shop-item ${on ? "on" : ""}"><img src="${h.url}" alt=""><b>${h.n}</b><small>${h.d}</small>${on ? `<button disabled>농장에 있어요</button>` : own ? `<button class="use" data-use="${h.id}">이 집으로 바꾸기</button>` : `<button class="buy" data-buy="${h.id}" ${S.decor < h.price ? "disabled" : ""}>재화 ${h.price}${S.decor < h.price ? " · 부족해요" : "로 사기"}</button>`}</div>`; }).join("")}</div>
       ${testing() ? `<button class="btn-line" id="shopCoin" style="width:100%;margin-top:12px">테스트: 재화 +500</button>` : ""}<p class="note" style="margin:8px 2px 0">가격은 임시예요. 산 집은 언제든 바꿔 세울 수 있어요.</p>`;
     on("closeShop", () => { $("shop").hidden = true; });
-    on("shopCoin", () => { S.decor += 500; save(); renderShop(); $("farmCoin").textContent = `재화 ${S.decor}`; });
+    on("shopCoin", () => { S.decor += 500; save(); renderShop(); farmHud(); });
     document.querySelectorAll("[data-buy]").forEach(b => b.onclick = () => { const h = HOUSES.find(q => q.id === b.dataset.buy); if (S.decor < h.price) return;
-      S.decor -= h.price; S.houses.push(h.id); S.house = h.id; save(); log(`${h.n} 구입 (재화 -${h.price})`); toast(`${h.n}을(를) 농장에 세웠어요`); renderShop(); $("farmCoin").textContent = `재화 ${S.decor}`; });
+      S.decor -= h.price; S.houses.push(h.id); S.house = h.id; save(); log(`${h.n} 구입 (재화 -${h.price})`); toast(`${h.n}을(를) 농장에 세웠어요`); renderShop(); farmHud(); });
     document.querySelectorAll("[data-use]").forEach(b => b.onclick = () => { S.house = b.dataset.use; save(); toast(`${HOUSES.find(q => q.id === S.house).n}(으)로 바꿨어요`); renderShop(); });
   }
   function openFarm() {
     peek = null;
     $("farmView").hidden = false; document.body.style.overflow = "hidden";
-    $("farmTitle").textContent = `내 농장 · ${S.farm.length + S.trees.length}그루`; $("farmCoin").textContent = `재화 ${S.decor}`;
+    farmHud();
     drawFarm(); const sc = $("farmScroll");
     sc.scrollTop = 0; // 맨 위(첫 밭)부터
     farmArrows();
     const all = [...S.farm, ...S.trees];
     $("farmScroll").setAttribute("aria-label", `내 농장: ${all.length ? all.map(t => `${t.goal}(${FRUITS[t.fruit ?? 0].n} ${t.days}일)`).join(", ") : "아직 나무가 없어요"}`);
   }
-  $("openShop").onclick = () => { renderShop(); $("shop").hidden = false; };
-  function closeFarm() { $("shop").hidden = true; cancelAnimationFrame(farmRaf); farmLast = 0; $("farmView").hidden = true; document.body.style.overflow = ""; render(); }
+  // 농장 HUD 채우기 (실제 값: 나무 수, 재화, 키우는 습관 수, 오늘 날짜)
+  function farmHud() {
+    $("farmTitle").textContent = `내 농장 · ${S.farm.length + S.trees.length}그루`; $("farmCoin").textContent = `재화 ${S.decor}`;
+    $("fhHabits").textContent = `${S.trees.length}/${MAX_HABITS}`;
+    $("fhDate").textContent = today().replaceAll("-", " / ");
+    $("fhFriendIc").src = $("fhMineIc").src = ANIMALS[0].img.src;
+    $("fhPlant").classList.toggle("full", !canAddHabit());
+  }
+  const openShop = () => { $("fhPop").hidden = true; renderShop(); $("shop").hidden = false; };
+  $("openShop").onclick = openShop; $("fhPopShop").onclick = openShop;
+  $("fhMenu").onclick = e => { e.stopPropagation(); const p = $("fhPop"); p.hidden = !p.hidden; $("fhMenu").setAttribute("aria-expanded", String(!p.hidden)); };
+  $("farmView").addEventListener("click", e => { if (!$("fhPop").hidden && !e.target.closest("#fhPop, #fhMenu")) $("fhPop").hidden = true; });
+  $("fhMine").onclick = () => { closeFarm(); scrollTo({ top: 0, behavior: reduce ? "auto" : "smooth" }); };
+  // 씨앗 심기: 칸이 남으면 새 습관 씨앗 심기로, 다 찼으면 안내만
+  const plantFromFarm = () => {
+    if (!canAddHabit()) { toast(`습관은 최대 ${MAX_HABITS}개까지 키울 수 있어요`); return; }
+    ui.adding = S.trees.length > 0; ui.fruit = firstFreeFruit(); shownGrowth = null;
+    closeFarm(); $("sheet").scrollIntoView({ behavior: reduce ? "auto" : "smooth" }); toast("새 습관의 씨앗을 심어 볼까요?");
+  };
+  $("fhPlant").onclick = plantFromFarm;
+  function closeFarm() { $("fhPop").hidden = true; $("shop").hidden = true; cancelAnimationFrame(farmRaf); farmLast = 0; $("farmView").hidden = true; document.body.style.overflow = ""; render(); }
   $("closeFarm").onclick = closeFarm;
   // 좌우 이동: 손가락(기본 스크롤) + 마우스 끌기 + 마우스 휠 + 화살표 버튼
   const fsc = $("farmScroll");
@@ -1424,10 +1469,7 @@ details.fold > div { padding: 2px 0 14px; display: flex; flex-direction: column;
     if (pet) { pet.p.wait = 1.5; toast(`${pet.p.a.n} · 좋아하는 열매: ${FRUITS[pet.p.a.fi].n}`); return; }
     const hit = FARM.plots.find(p => Math.abs(x - p.x) < 70 && y > p.y - FARM.TREE_H && y < p.y + 70);
     if (!hit) return;
-    if (hit.it.empty) {
-      ui.adding = S.trees.length > 0; ui.fruit = firstFreeFruit(); shownGrowth = null;
-      closeFarm(); $("sheet").scrollIntoView({ behavior: reduce ? "auto" : "smooth" }); toast("새 습관의 씨앗을 심어 볼까요?");
-    } else if (hit.it.growing) { // 키우는 나무를 누르면 정원에서 그 나무로
+    if (hit.it.empty) plantFromFarm(); else if (hit.it.growing) { // 키우는 나무를 누르면 정원에서 그 나무로
       ui.adding = false; S.sel = hit.it.idx; ui.taps = 0; shownGrowth = null; closeFarm(); scrollTo({ top: 0, behavior: reduce ? "auto" : "smooth" });
     } else { const t = hit.it.t; toast(`${t.goal} · ${FRUITS[t.fruit ?? 0].n} · ${t.days}일 달성 (${t.planted.slice(5).replace("-", ".")} ~ ${t.harvested.slice(5).replace("-", ".")})`); }
   };

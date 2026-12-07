@@ -42,7 +42,7 @@ namespace MiniGarden.Tests
             var z0 = FarmLayout.SlotAt(0); Assert.AreEqual(3.5f, z0.x0); Assert.AreEqual(6f, z0.y0);
             var z1 = FarmLayout.SlotAt(1); Assert.AreEqual(15.25f, z1.x0, 1e-4); Assert.AreEqual(12.75f, z1.y0, 1e-4);
             var z2 = FarmLayout.SlotAt(2); Assert.AreEqual(15.5f, z2.x0, 1e-4); Assert.AreEqual(18f, z2.y0, 1e-4);
-            var p = FarmLayout.ToScreen(5f, 7.5f, 195f); Assert.AreEqual(115f, p.x, 1e-3); Assert.AreEqual(270f, p.y, 1e-3);
+            var p = FarmLayout.ToScreen(5f, 7.5f, 195f); Assert.AreEqual(115f, p.x, 1e-3); Assert.AreEqual(300f, p.y, 1e-3);
         }
 
         [Test] public void Slots_NeverOverlap_EachOther_Well_Pen_OrPath()

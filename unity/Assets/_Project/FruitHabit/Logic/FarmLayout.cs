@@ -10,7 +10,7 @@ namespace MiniGarden.FruitHabit.Logic
     public static class FarmLayout
     {
         public const float TileW = 64f, TileH = 32f;  // 화면 픽셀 기준 (미리보기 390px 폭)
-        public const float OriginY = 70f;              // 위쪽 HUD 자리
+        public const float OriginY = 100f;             // 위쪽 HUD 자리
         public const float PlotSize = 3f;              // 밭 한 칸 = 격자 3x3
 
         /// 격자 위의 사각형 구역 (화면에서는 마름모)
@@ -86,12 +86,12 @@ namespace MiniGarden.FruitHabit.Logic
             return list;
         }
 
-        /// 화면 세로 길이: 맨 아래 밭의 아래 꼭짓점 + 아래 버튼 자리
+        /// 화면 세로 길이: 맨 아래 밭의 아래 꼭짓점 + 아래 버튼 자리 (버튼 3개)
         public static float WorldHeight(int plotCount, float viewHeight)
         {
             float last = 0f;
             for (int i = 0; i < plotCount; i++) { var z = SlotAt(i); last = System.Math.Max(last, ToScreen(z.x1, z.y1, 0f).y); }
-            return System.Math.Max(viewHeight, last + 150f);
+            return System.Math.Max(viewHeight, last + 190f);
         }
     }
 }
