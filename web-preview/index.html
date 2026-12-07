@@ -1370,11 +1370,21 @@ details.fold > div { padding: 2px 0 14px; display: flex; flex-direction: column;
   const PG_ORDER = ["tail", "legC", "legD", "legA", "legB", "body", "head"]; // 그리는 순서 (뒤 → 앞)
   const PG_G = x => `<g transform="translate(100 184) scale(-.11 .11) translate(-1000 -1805)">${x}</g>`;
   const pgBox = (x, y) => [100 - (x - 1000) * .11, 184 + (y - 1805) * .11]; // 원본 좌표 → 200x200 칸 좌표
+  // 다람쥐(제미나이 그림을 따라 그림, 2026-12-07, docs/references/animals/squirrel-gemini.png, 부위 원본 tools/animal/parts/squirrel.js): 꼬리·몸(팔·다리 포함)·머리(귀 포함)
+  // 원본(1792x2400)은 왼쪽을 봄 → 오른쪽을 보도록 뒤집어 200x200 칸에 넣음(발끝 100,184)
+  const SQ_PARTS = {
+    tail: `<path d="M1005 920 C1040 790 1150 700 1300 695 C1470 690 1610 800 1620 990 C1625 1110 1550 1210 1450 1215 C1400 1213 1360 1200 1340 1190 C1380 1300 1460 1400 1450 1520 C1440 1650 1340 1760 1180 1765 C1120 1765 1090 1760 1080 1700 L1040 1350 C1010 1200 1000 1050 1005 920 Z" fill="#c98b5c"/> <path d="M1040 1010 C1060 870 1150 770 1300 722" fill="none" stroke="#6b4630" stroke-width="42" stroke-linecap="round"/> <path d="M1095 1470 C1065 1300 1065 1110 1125 960 C1165 860 1255 770 1385 738" fill="none" stroke="#6b4630" stroke-width="42" stroke-linecap="round"/> <path d="M1005 920 C1040 790 1150 700 1300 695 C1470 690 1610 800 1620 990 C1625 1110 1550 1210 1450 1215 C1400 1213 1360 1200 1340 1190 C1380 1300 1460 1400 1450 1520 C1440 1650 1340 1760 1180 1765 C1120 1765 1090 1760 1080 1700" fill="none" stroke="#5a3a2c" stroke-width="22" stroke-linecap="round" stroke-linejoin="round"/> <path d="M1340 1190 C1300 1150 1290 1070 1340 1020 C1380 985 1440 990 1460 1040" fill="none" stroke="#5a3a2c" stroke-width="22" stroke-linecap="round" stroke-linejoin="round"/>`,
+    body: `<path d="M393 1293 C350 1340 330 1400 345 1460 C355 1500 370 1530 380 1540 C340 1590 330 1660 350 1740 C370 1800 400 1830 420 1840 L990 1850 C1060 1800 1100 1720 1100 1620 C1100 1500 1060 1420 990 1340 C960 1310 940 1280 930 1250 Z" fill="#c98b5c"/> <path d="M425 1310 C400 1400 400 1500 430 1560 C420 1650 440 1750 500 1810 C560 1850 640 1860 720 1850 C760 1800 760 1700 765 1560 L760 1330 C650 1320 520 1320 425 1310 Z" fill="#fdebd8"/> <path d="M393 1293 C350 1340 330 1400 345 1460 C355 1500 370 1530 380 1540 C340 1590 330 1660 350 1740 C365 1790 390 1820 420 1840" fill="none" stroke="#5a3a2c" stroke-width="22" stroke-linecap="round" stroke-linejoin="round"/> <path d="M930 1250 C945 1300 990 1360 1040 1420 C1090 1490 1110 1580 1100 1660 C1090 1760 1050 1820 990 1850" fill="none" stroke="#5a3a2c" stroke-width="22" stroke-linecap="round" stroke-linejoin="round"/> <path d="M430 1540 C430 1650 450 1750 510 1810 C570 1850 660 1860 740 1850" fill="none" stroke="#5a3a2c" stroke-width="22" stroke-linecap="round" stroke-linejoin="round"/> <path d="M860 1543 C760 1560 720 1650 732 1720 C745 1800 800 1840 870 1850 L990 1850 C1000 1700 960 1600 860 1543 Z" fill="#c98b5c"/> <path d="M860 1543 C760 1560 720 1650 732 1720 C745 1800 800 1840 870 1850" fill="none" stroke="#5a3a2c" stroke-width="22" stroke-linecap="round" stroke-linejoin="round"/> <path d="M470 1810 C420 1810 385 1840 390 1870 C395 1895 440 1900 500 1885 C560 1870 590 1860 600 1840 Z" fill="#c98b5c" stroke="#5a3a2c" stroke-width="22" stroke-linecap="round" stroke-linejoin="round"/> <path d="M830 1850 C770 1850 740 1880 748 1910 C755 1935 810 1938 880 1920 C950 1902 985 1890 990 1860 Z" fill="#c98b5c" stroke="#5a3a2c" stroke-width="22" stroke-linecap="round" stroke-linejoin="round"/> <path d="M420 1880 L428 1860 M450 1885 L458 1862 M780 1915 L788 1893 M810 1920 L818 1896" fill="none" stroke="#5a3a2c" stroke-width="14" stroke-linecap="round" stroke-linejoin="round"/> <path d="M450 1390 C470 1430 512 1460 508 1512 C505 1548 470 1552 440 1536" fill="none" stroke="#5a3a2c" stroke-width="22" stroke-linecap="round" stroke-linejoin="round"/> <path d="M716 1374 C680 1420 610 1440 598 1500 C590 1540 620 1565 660 1567 C730 1567 800 1520 828 1462 L790 1400 Z" fill="#c98b5c"/> <path d="M716 1374 C680 1420 610 1440 598 1500 C590 1540 620 1565 660 1567 C730 1567 800 1520 828 1462" fill="none" stroke="#5a3a2c" stroke-width="22" stroke-linecap="round" stroke-linejoin="round"/> <path d="M610 1520 L632 1510 M618 1546 L640 1532" fill="none" stroke="#5a3a2c" stroke-width="14" stroke-linecap="round" stroke-linejoin="round"/>`,
+    head: `<path d="M380 740 C355 700 350 640 390 610 C420 590 460 610 480 650 L500 690 Z" fill="#c98b5c" stroke="#5a3a2c" stroke-width="22" stroke-linecap="round" stroke-linejoin="round"/> <path d="M815 715 C840 660 880 625 920 630 C965 640 985 700 965 760 C955 790 940 805 925 815 Z" fill="#c98b5c" stroke="#5a3a2c" stroke-width="22" stroke-linecap="round" stroke-linejoin="round"/> <path d="M482 1313 C400 1300 290 1250 255 1170 C230 1110 238 1050 290 1005 C310 880 370 760 470 700 C560 650 640 640 700 646 C790 655 870 690 940 760 C990 830 1015 920 1012 1010 C1010 1110 980 1190 925 1250 C860 1310 780 1325 716 1328 C640 1330 560 1322 482 1313 Z" fill="#c98b5c"/> <path d="M250 1020 C300 1000 350 1020 420 1050 C520 1040 620 1025 690 1030 C800 1030 900 1060 930 1130 C950 1190 920 1240 880 1260 C760 1320 600 1325 482 1313 C400 1300 290 1250 255 1170 C240 1120 240 1060 250 1020 Z" fill="#fdebd8"/> <path d="M482 1313 C400 1300 290 1250 255 1170 C230 1110 238 1050 290 1005 C310 880 370 760 470 700 C560 650 640 640 700 646 C790 655 870 690 940 760 C990 830 1015 920 1012 1010 C1010 1110 980 1190 925 1250 C860 1310 780 1325 716 1328" fill="none" stroke="#5a3a2c" stroke-width="22" stroke-linecap="round" stroke-linejoin="round"/> <path d="M905 668 C885 690 880 720 882 750" fill="none" stroke="#5a3a2c" stroke-width="16" stroke-linecap="round" stroke-linejoin="round"/> <path d="M565 673 C530 720 500 770 492 818 M668 670 C610 730 560 800 540 888 M750 683 C700 720 660 780 645 832" fill="none" stroke="#6b4630" stroke-width="54" stroke-linecap="round"/> <ellipse cx="397" cy="990" rx="30" ry="40" fill="#5a3a2c"/><ellipse cx="688" cy="1011" rx="30" ry="40" fill="#5a3a2c"/> <path d="M478 1052 C500 1045 530 1045 540 1058 C530 1075 510 1082 506 1082 C495 1076 482 1065 478 1052 Z" fill="#5a3a2c"/> <path d="M506 1082 L506 1102 M450 1112 C458 1130 495 1132 506 1102 C517 1132 555 1130 567 1118" fill="none" stroke="#5a3a2c" stroke-width="14" stroke-linecap="round" stroke-linejoin="round"/>`,
+  };
+  const SQ_ORDER = ["tail", "body", "head"]; // 그리는 순서 (뒤 → 앞)
+  const SQ_G = x => `<g transform="translate(100 184) scale(-.11 .11) translate(-760 -1930)">${x}</g>`;
+  const sqBox = (x, y) => [100 - (x - 760) * .11, 184 + (y - 1930) * .11]; // 원본 좌표 → 200x200 칸 좌표
   const ANIMALS = [
     { n: "토끼", fi: 0, rabbit: true, svg: RB_G(RABBIT_PARTS.tail + RABBIT_PARTS.earA + RABBIT_PARTS.earB + RABBIT_PARTS.body) },
     { n: "아기 돼지", fi: 1, pig: true, svg: PG_G(PG_ORDER.map(k => PIG_PARTS[k]).join("")) },
     { n: "병아리", fi: 2, chick: true, svg: CK_G(CK_ORDER.map(k => CHICK_PARTS[k]).join("")) },
-    { n: "다람쥐", fi: 3, svg: `<path d="M118 178 C178 176 190 112 170 78 C155 52 120 56 126 86 C142 86 152 102 147 124 C142 148 120 152 118 178 Z" fill="#c26f33"/><path d="M132 160 C165 150 172 112 160 88" fill="none" stroke="#e5a26a" stroke-width="7" stroke-linecap="round" opacity=".7"/><ellipse cx="95" cy="146" rx="40" ry="36" fill="#d98a4a"/><ellipse cx="95" cy="154" rx="25" ry="24" fill="#f8dfbd"/><ellipse cx="74" cy="181" rx="14" ry="8" fill="#c26f33"/><ellipse cx="116" cy="181" rx="14" ry="8" fill="#c26f33"/><path d="M63 82 L58 50 L86 70 Z" fill="#c26f33"/><path d="M127 82 L132 50 L104 70 Z" fill="#c26f33"/><path d="M66 76 L64 60 L79 70 Z" fill="#f5b3b3"/><path d="M124 76 L126 60 L111 70 Z" fill="#f5b3b3"/><ellipse cx="95" cy="102" rx="41" ry="37" fill="#d98a4a"/><ellipse cx="95" cy="115" rx="22" ry="14" fill="#f8dfbd"/>${A_EYE(79, 98)}${A_EYE(111, 98)}${A_BLUSH(64, 113)}${A_BLUSH(126, 113)}<ellipse cx="95" cy="108" rx="4.5" ry="3.2" fill="#5a3426"/>${A_SMILE(88, 112)}<ellipse cx="76" cy="158" rx="8" ry="6.5" fill="#d98a4a"/><ellipse cx="114" cy="158" rx="8" ry="6.5" fill="#d98a4a"/>` },
+    { n: "다람쥐", fi: 3, squirrel: true, svg: SQ_G(SQ_ORDER.map(k => SQ_PARTS[k]).join("")) },
     { n: "양", fi: 4, sheep: true, svg: SH_G(SH_ORDER.map(k => SHEEP_PARTS[k]).join("")) },
   ];
   ANIMALS.forEach(a => { a.img = new Image(); a.img.src = "data:image/svg+xml;charset=utf-8," + encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 200 200" width="200" height="200">${a.svg}</svg>`); });
@@ -1569,6 +1579,59 @@ details.fold > div { padding: 2px 0 14px; display: flex; flex-direction: column;
     if (s.baa > 0) { const a = Math.min(1, s.baa / .4), ty = y - (ANIMAL_H + 10 + (1.3 - s.baa) * 16) * k;
       g.save(); g.globalAlpha = a; g.font = `400 ${15 * k}px Jua, sans-serif`; g.textAlign = "center"; g.lineWidth = 4 * k; g.strokeStyle = "#fffdf6"; g.strokeText("꿀꿀!", x + 18 * p.face * k, ty); g.fillStyle = "#5b4030"; g.fillText("꿀꿀!", x + 18 * p.face * k, ty); g.restore(); }
   }
+  // 다람쥐 움직임: 쉬기(숨쉬기·꼬리 살랑) → 두리번(고개를 좌우로 갸웃갸웃, 50%) 또는 쪼르르 달리기(작게 빠르게 통통 뛰고 꼬리가 출렁).
+  // 누르면 기쁨: 꼬리를 크게 부풀리며 두 번 콩콩 + 하트 + "찍찍!"
+  const SQ_IMG = {};
+  for (const k in SQ_PARTS) { SQ_IMG[k] = new Image(); SQ_IMG[k].src = "data:image/svg+xml;charset=utf-8," + encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 200 200" width="200" height="200">${SQ_G(SQ_PARTS[k])}</svg>`); }
+  const SQ_PIV = { head: sqBox(690, 1320), tail: sqBox(1070, 1600) };
+  const SQ = { SPEED: 36, LOOK: [1.6, 2.6], LOOK_P: .5, HAPPY_T: 1.3, HOP_H: 12, RUN_H: 5 };
+  function squirrelInit(p) { p.sq = { mode: "rest", t: 0, dur: 0, ph: 0, hearts: [], baa: 0 }; p.wait = 1 + Math.random() * 2; }
+  function stepSquirrel(p, dt) {
+    const s = p.sq; s.t += dt;
+    s.hearts.forEach(h => h.t += dt); s.hearts = s.hearts.filter(h => h.t < 1.4);
+    s.baa = Math.max(0, s.baa - dt);
+    if (s.mode === "walk") s.ph += dt * 16;
+    if (s.mode === "happy" || s.mode === "look") { if (s.t >= s.dur) { s.mode = "rest"; s.t = 0; p.wait = 1 + Math.random() * 2; } return; }
+    if (s.mode === "rest") {
+      if ((p.wait -= dt) > 0) return;
+      s.t = 0;
+      if (Math.random() < SQ.LOOK_P) { s.mode = "look"; s.dur = SQ.LOOK[0] + Math.random() * (SQ.LOOK[1] - SQ.LOOK[0]); return; }
+      [p.tu, p.tv] = pickSpot(p); s.mode = "walk"; s.ph = 0; return;
+    }
+    const [x0, y0] = isoP(p.u, p.v), [x1, y1] = isoP(p.tu, p.tv), dx = x1 - x0, d = Math.hypot(dx, y1 - y0), stepPx = SQ.SPEED * dt;
+    if (Math.abs(dx) > 2) p.face = dx > 0 ? 1 : -1;
+    if (d <= stepPx) { p.u = p.tu; p.v = p.tv; s.mode = "rest"; s.t = 0; p.wait = 1.2 + Math.random() * 2.3; return; }
+    const f = stepPx / d; p.u += (p.tu - p.u) * f; p.v += (p.tv - p.v) * f;
+  }
+  function squirrelHappy(p) {
+    const s = p.sq; if (!s) return; s.mode = "happy"; s.t = 0; s.dur = SQ.HAPPY_T; s.baa = 1.2;
+    for (let i = 0; i < 4; i++) s.hearts.push({ t: -i * .14, dx: (Math.random() - .5) * 44, s: .75 + Math.random() * .45 });
+  }
+  function drawSquirrel(g, p, x, y, k, now) {
+    const s = p.sq, sc = ANIMAL_H / 200;
+    let lift = 0, sx = 1, sy = 1, head = 0, tail = Math.sin(now / 700 + p.phase) * .06, fluff = 1;
+    if (s.mode === "happy") { // 콩콩 + 꼬리 부풀기
+      const u = s.t / SQ.HAPPY_T * 2.2, f = u % 1, air = u < 2 ? 4 * f * (1 - f) : 0;
+      lift = SQ.HOP_H * air; fluff = 1 + .18 * Math.sin(Math.min(1, s.t / .3) * Math.PI / 2); tail = Math.sin(now / 80) * .12;
+      if (u < 2 && (f < .12 || f > .88)) { sx = 1.07; sy = .92; } else { sx = .97; sy = 1.05; }
+    } else if (s.mode === "look") { // 두리번: 고개를 앞뒤로 갸웃
+      head = Math.sin(s.t / s.dur * Math.PI * 4) * .18 * Math.min(1, s.t / .2, (s.dur - s.t) / .2);
+    } else if (s.mode === "walk") { // 쪼르르: 작고 빠르게 통통, 꼬리는 반 박자 늦게 출렁
+      const w = Math.abs(Math.sin(s.ph)); lift = SQ.RUN_H * w; tail = -.16 * Math.sin(s.ph - .9);
+      sx = 1 + .04 * (1 - w); sy = 1 - .05 * (1 - w);
+    } else { const b = Math.sin(now / 1400 * Math.PI * 2 + p.phase); sy = 1 + .02 * b; sx = 1 - .01 * b; } // 숨쉬기
+    lift *= k;
+    g.fillStyle = "rgba(40,60,20,.2)"; g.beginPath(); g.ellipse(x, y, Math.max(8, 20 - lift * .4) * k, Math.max(2, 5.5 - lift * .1) * k, 0, 0, 7); g.fill();
+    g.save(); g.translate(x, y - lift); g.scale(p.face * sx * k, sy * k);
+    const part = (key, a, sz = 1) => { const im = SQ_IMG[key]; if (!im.complete) return; g.save();
+      if (a || sz !== 1) { const [px, py] = SQ_PIV[key] || [100, 184], ox = (px - 100) * sc, oy = (py - 184) * sc; g.translate(ox, oy); g.rotate(a); g.scale(sz, sz); g.translate(-ox, -oy); }
+      g.drawImage(im, -100 * sc, -184 * sc, 200 * sc, 200 * sc); g.restore(); };
+    part("tail", tail, fluff); part("body", 0); part("head", head);
+    g.restore();
+    drawHearts(g, s, x, y, k);
+    if (s.baa > 0) { const a = Math.min(1, s.baa / .4), ty = y - (ANIMAL_H + 10 + (1.2 - s.baa) * 16) * k;
+      g.save(); g.globalAlpha = a; g.font = `400 ${15 * k}px Jua, sans-serif`; g.textAlign = "center"; g.lineWidth = 4 * k; g.strokeStyle = "#fffdf6"; g.strokeText("찍찍!", x + 18 * p.face * k, ty); g.fillStyle = "#5b4030"; g.fillText("찍찍!", x + 18 * p.face * k, ty); g.restore(); }
+  }
   const SH_IMG = {};
   for (const k in SHEEP_PARTS) { SH_IMG[k] = new Image(); SH_IMG[k].src = "data:image/svg+xml;charset=utf-8," + encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 200 200" width="200" height="200">${SH_G(SHEEP_PARTS[k])}</svg>`); }
   const SH_PIV = { legA: shBox(311, 772), legB: shBox(444, 792), legC: shBox(567, 772), legD: shBox(669, 752), head: shBox(330, 650), earL: shBox(196, 488), earR: shBox(472, 492) };
@@ -1653,7 +1716,7 @@ details.fold > div { padding: 2px 0 14px; display: flex; flex-direction: column;
   }
   function initAnimals() {
     if (pets && pets.every(p => walkable(p.u, p.v))) return;
-    pets = ANIMALS.map((a, i) => { const [u, v] = pickSpot(); const p = { a, u, v, tu: u, tv: v, wait: .5 + i * .7, face: i % 2 ? -1 : 1, phase: Math.random() * 6 }; if (a.rabbit) rabbitInit(p); if (a.sheep) sheepInit(p); if (a.chick) chickInit(p); if (a.pig) pigInit(p); return p; });
+    pets = ANIMALS.map((a, i) => { const [u, v] = pickSpot(); const p = { a, u, v, tu: u, tv: v, wait: .5 + i * .7, face: i % 2 ? -1 : 1, phase: Math.random() * 6 }; if (a.rabbit) rabbitInit(p); if (a.sheep) sheepInit(p); if (a.chick) chickInit(p); if (a.pig) pigInit(p); if (a.squirrel) squirrelInit(p); return p; });
   }
   function stepAnimals(dt) {
     pets.forEach(p => {
@@ -1661,6 +1724,7 @@ details.fold > div { padding: 2px 0 14px; display: flex; flex-direction: column;
       if (p.sh) return stepSheep(p, dt);
       if (p.ck) return stepChick(p, dt);
       if (p.pg) return stepPig(p, dt);
+      if (p.sq) return stepSquirrel(p, dt);
       if (p.wait > 0) { p.wait -= dt; if (p.wait <= 0) [p.tu, p.tv] = pickSpot(p); return; }
       const [x0, y0] = isoP(p.u, p.v), [x1, y1] = isoP(p.tu, p.tv), dx = x1 - x0, dy = y1 - y0, d = Math.hypot(dx, dy), stepPx = ANIMAL_SPEED * dt;
       if (d <= stepPx) { p.u = p.tu; p.v = p.tv; p.wait = 1.2 + Math.random() * 2.8; return; } // 도착하면 잠깐 쉬기
@@ -1675,7 +1739,7 @@ details.fold > div { padding: 2px 0 14px; display: flex; flex-direction: column;
     const g = sc.g; g.clearRect(0, 0, sc.Wd, sc.Hv); g.drawImage(sc.bgC, 0, 0, sc.Wd, sc.Hv);
     const s = ANIMAL_H / 200;
     FARM.pets = pets.map(p => { const [x, y] = yardXY(p.u, p.v); return { p, x, y }; });
-    const petDraws = FARM.pets.map(({ p, x, y }) => ({ y, f: () => { const k = sc.yard.sAt(y); if (p.rb) return drawRabbit(g, p, x, y, k, now); if (p.sh) return drawSheep(g, p, x, y, k, now); if (p.ck) return drawChick(g, p, x, y, k, now); if (p.pg) return drawPig(g, p, x, y, k, now);
+    const petDraws = FARM.pets.map(({ p, x, y }) => ({ y, f: () => { const k = sc.yard.sAt(y); if (p.rb) return drawRabbit(g, p, x, y, k, now); if (p.sh) return drawSheep(g, p, x, y, k, now); if (p.ck) return drawChick(g, p, x, y, k, now); if (p.pg) return drawPig(g, p, x, y, k, now); if (p.sq) return drawSquirrel(g, p, x, y, k, now);
       const moving = p.wait <= 0, hop = moving ? Math.abs(Math.sin(p.phase)) * 5 : 0, squish = moving ? 1 - Math.abs(Math.sin(p.phase)) * .04 : 1 + Math.sin(now / 600 + p.phase) * .015;
       g.fillStyle = "rgba(40,60,20,.2)"; g.beginPath(); g.ellipse(x, y, (17 - hop) * k, 5 * k, 0, 0, 7); g.fill();
       g.save(); g.translate(x, y - hop); g.scale(p.face * (2 - squish) * k, squish * k);
@@ -1799,7 +1863,7 @@ details.fold > div { padding: 2px 0 14px; display: flex; flex-direction: column;
     const r = $("farmCanvas").getBoundingClientRect(), x = e.clientX - r.left, y = e.clientY - r.top;
     if (dragged) { dragged = false; return; } // 끌어서 옮긴 거면 누른 걸로 안 봄
     const pet = (FARM.pets || []).find(q => Math.abs(x - q.x) < 24 && y > q.y - ANIMAL_H && y < q.y + 6);
-    if (pet) { if (pet.p.rb) rabbitHappy(pet.p); else if (pet.p.sh) sheepHappy(pet.p); else if (pet.p.ck) chickHappy(pet.p); else if (pet.p.pg) pigHappy(pet.p); else pet.p.wait = 1.5; toast(`${pet.p.a.n} · 좋아하는 열매: ${FRUITS[pet.p.a.fi].n}`); return; }
+    if (pet) { if (pet.p.rb) rabbitHappy(pet.p); else if (pet.p.sh) sheepHappy(pet.p); else if (pet.p.ck) chickHappy(pet.p); else if (pet.p.pg) pigHappy(pet.p); else if (pet.p.sq) squirrelHappy(pet.p); else pet.p.wait = 1.5; toast(`${pet.p.a.n} · 좋아하는 열매: ${FRUITS[pet.p.a.fi].n}`); return; }
     const hit = FARM.plots.find(p => Math.abs(x - p.x) < 70 && y > p.y - FARM.TREE_H && y < p.y + 70);
     if (!hit) return;
     if (hit.it.empty) plantFromFarm(); else if (hit.it.growing) { // 키우는 나무를 누르면 정원에서 그 나무로
