@@ -1,0 +1,249 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>habit farm — 아이소메트릭 농장 시험</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Jua&family=Noto+Sans+KR:wght@500;700;900&display=swap">
+<style>
+  :root { --ink: #5b4030; --cream: #fff8ea; --leaf: #6f9a3e; }
+  * { box-sizing: border-box; margin: 0; }
+  html, body { height: 100%; background: #8fa86a; }
+  body { display: grid; place-items: center; overflow: hidden; font-family: "Jua", "Noto Sans KR", system-ui, sans-serif; color: var(--ink); }
+  /* 9:16 세로 화면. 390x693을 기준으로 창 크기에 맞춰 통째로 확대/축소 */
+  #stage { position: relative; width: 390px; height: 693px; transform-origin: center; overflow: hidden; border-radius: 18px; box-shadow: 0 10px 40px rgba(0,0,0,.25); }
+  canvas { position: absolute; inset: 0; width: 390px; height: 693px; touch-action: none; }
+  .hud { position: absolute; }
+  .lv { left: 10px; top: 10px; width: 152px; height: 46px; background: var(--cream); border: 2px solid var(--ink); border-radius: 10px; display: flex; align-items: center; gap: 7px; padding: 0 9px; box-shadow: 0 2px 0 rgba(91,64,48,.25); }
+  .lv svg { flex: none; }
+  .lv b { display: block; font-weight: 400; font-size: 15px; line-height: 1; }
+  .bar { position: relative; width: 98px; height: 14px; margin-top: 4px; background: #6b4a35; border: 1.5px solid var(--ink); border-radius: 8px; overflow: hidden; }
+  .bar i { position: absolute; inset: 0 auto 0 0; width: 6%; background: #8dbb4f; border-radius: 8px; }
+  .bar span { position: absolute; inset: 0; display: grid; place-items: center; font-size: 9.5px; color: #fff8ea; letter-spacing: .3px; }
+  .friend { left: 14px; top: 64px; display: flex; flex-direction: column; align-items: center; }
+  .friend .pill { display: flex; align-items: center; height: 24px; padding: 0 12px 0 32px; margin-left: 14px; background: var(--cream); border: 2px solid var(--ink); border-radius: 14px; font-size: 13px; }
+  .friend .ic { position: absolute; left: 0; top: -6px; width: 36px; height: 36px; }
+  .friend small { font-size: 10px; color: var(--ink); margin-top: 2px; align-self: flex-start; text-shadow: 0 0 3px #fff8ea, 0 0 3px #fff8ea; }
+  .date { right: 64px; top: 22px; height: 28px; padding: 0 12px; display: grid; place-items: center; background: var(--cream); border: 2px solid var(--ink); border-radius: 15px; font-size: 13px; letter-spacing: .5px; }
+  .menu { right: 10px; top: 12px; width: 46px; height: 46px; border-radius: 50%; background: var(--cream); border: 2px solid var(--ink); box-shadow: inset 0 0 0 3px #e9cf9f; font: inherit; font-size: 13px; color: var(--ink); cursor: pointer; }
+  .actions { left: 0; right: 0; bottom: 64px; display: flex; justify-content: center; gap: 36px; }
+  .round { display: flex; flex-direction: column; align-items: center; background: none; border: 0; font: inherit; color: var(--ink); cursor: pointer; }
+  .round .disc { width: 58px; height: 58px; border-radius: 50%; background: #d9c6a6; border: 2px solid var(--ink); box-shadow: inset 0 0 0 4px #f3e2c0; display: grid; place-items: center; }
+  .round span { margin-top: -6px; font-size: 13px; color: #fff; -webkit-text-stroke: 3px var(--ink); paint-order: stroke fill; }
+  .plant { left: 50%; bottom: 14px; transform: translateX(-50%); width: 150px; height: 40px; border-radius: 14px; background: linear-gradient(#93c36a, #6fa64a); border: 2px solid #3f6a2a; box-shadow: 0 3px 0 #3f6a2a; color: #fff; font: inherit; font-size: 17px; -webkit-text-stroke: 3px #3f6a2a; paint-order: stroke fill; cursor: pointer; }
+  .toast { position: absolute; left: 50%; top: 92px; transform: translateX(-50%); background: rgba(91,64,48,.9); color: #fff8ea; padding: 6px 12px; border-radius: 12px; font-size: 13px; opacity: 0; transition: opacity .25s; pointer-events: none; white-space: nowrap; }
+  .toast.on { opacity: 1; }
+</style>
+</head>
+<body>
+<div id="stage">
+  <canvas id="c"></canvas>
+  <div class="hud lv"><svg width="26" height="26" viewBox="0 0 26 26"><path d="M4 22 C4 10 12 3 23 3 C23 14 16 22 4 22 Z" fill="#8dbb4f" stroke="#5b4030" stroke-width="1.6"/><path d="M5 21 L17 9" stroke="#5b4030" stroke-width="1.4" stroke-linecap="round"/></svg>
+    <div><b>LV.1</b><div class="bar"><i></i><span>32/1,000</span></div></div></div>
+  <div class="hud friend"><div class="pill">1/2</div><img class="ic" id="friendIc" alt=""><small>습관 친구</small></div>
+  <div class="hud date">2019 / 08 / 15</div>
+  <button class="hud menu">메뉴</button>
+  <div class="hud actions">
+    <button class="round"><div class="disc"><img id="btnRabbit" width="46" height="46" alt=""></div><span>나의 습관</span></button>
+    <button class="round"><div class="disc"><svg width="40" height="40" viewBox="0 0 40 40"><path d="M10 12 C8 22 8 30 11 34 H29 C32 30 32 22 30 12 Z" fill="#f0c45a" stroke="#5b4030" stroke-width="1.8" stroke-linejoin="round"/><path d="M9 12 H31 L28 7 H12 Z" fill="#e2a93e" stroke="#5b4030" stroke-width="1.8" stroke-linejoin="round"/><ellipse cx="17" cy="24" rx="3" ry="4.5" fill="#8a5a36" transform="rotate(-25 17 24)"/><ellipse cx="23.5" cy="24" rx="3" ry="4.5" fill="#8a5a36" transform="rotate(25 23.5 24)"/><path d="M20 15 v5" stroke="#6f9a3e" stroke-width="1.8" stroke-linecap="round"/></svg></div><span>씨앗 상점</span></button>
+  </div>
+  <button class="hud plant">씨앗 심기</button>
+  <div class="toast" id="toast"></div>
+</div>
+<script>
+(() => {
+  // ───────── 그림 재료 (미리보기 index.html과 같은 SVG: 동물·우물) ─────────
+  const A_EYE = (x, y) => `<circle cx="${x}" cy="${y}" r="6.2" fill="#2b2320"/><circle cx="${x + 2}" cy="${y - 2.2}" r="2.2" fill="#fff"/>`;
+  const A_BLUSH = (x, y) => `<ellipse cx="${x}" cy="${y}" rx="8" ry="5" fill="#ff8f9c" opacity=".55"/>`;
+  const A_SMILE = (x, y) => `<path d="M${x} ${y} q3.5 4 7 0 q3.5 4 7 0" fill="none" stroke="#5a3a30" stroke-width="2.2" stroke-linecap="round"/>`;
+  const ANIMALS = [
+    { n: "토끼", fi: 0, svg: `<g transform="rotate(-10 78 52)"><ellipse cx="78" cy="52" rx="14" ry="38" fill="#fffaf2"/><ellipse cx="78" cy="56" rx="7" ry="27" fill="#ffc6cc"/></g><g transform="rotate(10 122 52)"><ellipse cx="122" cy="52" rx="14" ry="38" fill="#fffaf2"/><ellipse cx="122" cy="56" rx="7" ry="27" fill="#ffc6cc"/></g><ellipse cx="100" cy="146" rx="48" ry="40" fill="#efe4d4"/><ellipse cx="100" cy="142" rx="44" ry="36" fill="#fffaf2"/><ellipse cx="74" cy="180" rx="17" ry="9" fill="#efe4d4"/><ellipse cx="126" cy="180" rx="17" ry="9" fill="#efe4d4"/><ellipse cx="100" cy="100" rx="46" ry="40" fill="#fffaf2"/>${A_EYE(83, 97)}${A_EYE(117, 97)}${A_BLUSH(70, 111)}${A_BLUSH(130, 111)}<path d="M96 106 h8 l-4 4.5 z" fill="#ff8fa0"/>${A_SMILE(93, 111)}` },
+    { n: "아기 돼지", fi: 1, svg: `<ellipse cx="100" cy="144" rx="52" ry="42" fill="#f4a3b1"/><ellipse cx="100" cy="140" rx="48" ry="38" fill="#f9bcc7"/><ellipse cx="72" cy="181" rx="15" ry="8" fill="#e88b9c"/><ellipse cx="128" cy="181" rx="15" ry="8" fill="#e88b9c"/><path d="M60 76 L54 42 Q70 46 88 62 Z" fill="#f08fa1"/><path d="M140 76 L146 42 Q130 46 112 62 Z" fill="#f08fa1"/><ellipse cx="100" cy="100" rx="50" ry="42" fill="#fbc6cf"/>${A_EYE(80, 93)}${A_EYE(120, 93)}${A_BLUSH(66, 110)}${A_BLUSH(134, 110)}<ellipse cx="100" cy="111" rx="17" ry="11.5" fill="#f28ea0"/><ellipse cx="94" cy="111" rx="2.6" ry="3.8" fill="#b65468"/><ellipse cx="106" cy="111" rx="2.6" ry="3.8" fill="#b65468"/>` },
+    { n: "병아리", fi: 2, svg: `<path d="M84 178 l-6 8 M84 178 l0 9 M84 178 l6 8 M116 178 l-6 8 M116 178 l0 9 M116 178 l6 8" stroke="#ff9a3c" stroke-width="3.2" stroke-linecap="round"/><path d="M97 74 C90 58 100 52 102 66 C107 54 117 60 106 76 Z" fill="#f5c21b"/><ellipse cx="100" cy="126" rx="56" ry="54" fill="#ffd84a"/><ellipse cx="100" cy="146" rx="36" ry="28" fill="#ffe88a"/><ellipse cx="48" cy="134" rx="11" ry="22" transform="rotate(25 48 134)" fill="#f5c21b"/><ellipse cx="152" cy="134" rx="11" ry="22" transform="rotate(-25 152 134)" fill="#f5c21b"/>${A_EYE(82, 110)}${A_EYE(118, 110)}${A_BLUSH(68, 126)}${A_BLUSH(132, 126)}<path d="M91 119 L109 119 L100 130 Z" fill="#ff9a3c"/>` },
+    { n: "다람쥐", fi: 3, svg: `<path d="M118 178 C178 176 190 112 170 78 C155 52 120 56 126 86 C142 86 152 102 147 124 C142 148 120 152 118 178 Z" fill="#c26f33"/><path d="M132 160 C165 150 172 112 160 88" fill="none" stroke="#e5a26a" stroke-width="7" stroke-linecap="round" opacity=".7"/><ellipse cx="95" cy="146" rx="40" ry="36" fill="#d98a4a"/><ellipse cx="95" cy="154" rx="25" ry="24" fill="#f8dfbd"/><ellipse cx="74" cy="181" rx="14" ry="8" fill="#c26f33"/><ellipse cx="116" cy="181" rx="14" ry="8" fill="#c26f33"/><path d="M63 82 L58 50 L86 70 Z" fill="#c26f33"/><path d="M127 82 L132 50 L104 70 Z" fill="#c26f33"/><path d="M66 76 L64 60 L79 70 Z" fill="#f5b3b3"/><path d="M124 76 L126 60 L111 70 Z" fill="#f5b3b3"/><ellipse cx="95" cy="102" rx="41" ry="37" fill="#d98a4a"/><ellipse cx="95" cy="115" rx="22" ry="14" fill="#f8dfbd"/>${A_EYE(79, 98)}${A_EYE(111, 98)}${A_BLUSH(64, 113)}${A_BLUSH(126, 113)}<ellipse cx="95" cy="108" rx="4.5" ry="3.2" fill="#5a3426"/>${A_SMILE(88, 112)}<ellipse cx="76" cy="158" rx="8" ry="6.5" fill="#d98a4a"/><ellipse cx="114" cy="158" rx="8" ry="6.5" fill="#d98a4a"/>` },
+    { n: "양", fi: 4, svg: `<rect x="78" y="160" width="10" height="24" rx="5" fill="#6b5249"/><rect x="112" y="160" width="10" height="24" rx="5" fill="#6b5249"/><g fill="#ebe4d8">${[[58, 140], [74, 166], [100, 172], [126, 166], [142, 140], [134, 116], [66, 116]].map(([x, y]) => `<circle cx="${x}" cy="${y}" r="22"/>`).join("")}</g><g fill="#fdfaf4">${[[60, 136], [76, 160], [100, 166], [124, 160], [140, 136], [132, 114], [68, 114], [100, 140], [100, 120]].map(([x, y]) => `<circle cx="${x}" cy="${y}" r="20"/>`).join("")}</g><ellipse cx="64" cy="96" rx="15" ry="7" transform="rotate(20 64 96)" fill="#e7c9ab"/><ellipse cx="136" cy="96" rx="15" ry="7" transform="rotate(-20 136 96)" fill="#e7c9ab"/><ellipse cx="100" cy="102" rx="31" ry="33" fill="#f7e5d1"/><g fill="#fdfaf4">${[[82, 74], [100, 68], [118, 74], [90, 62], [110, 62]].map(([x, y]) => `<circle cx="${x}" cy="${y}" r="12"/>`).join("")}</g>${A_EYE(88, 102)}${A_EYE(112, 102)}${A_BLUSH(80, 115)}${A_BLUSH(120, 115)}${A_SMILE(93, 113)}` },
+  ];
+  ANIMALS.forEach(a => { a.img = new Image(); a.img.src = "data:image/svg+xml;charset=utf-8," + encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 200 200" width="200" height="200">${a.svg}</svg>`); });
+  const svgImg = (body, vb) => { const im = new Image(); im.src = "data:image/svg+xml;charset=utf-8," + encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="${vb}">${body}</svg>`); return im; };
+  const WELL_SVG = `<defs><clipPath id="wb"><path d="M22 86 V122 A38 12 0 0 0 98 122 V86 Z"/></clipPath><linearGradient id="ws" x1="0" x2="1"><stop offset="0" stop-color="#000" stop-opacity="0"/><stop offset=".7" stop-color="#000" stop-opacity="0"/><stop offset="1" stop-color="#000" stop-opacity=".18"/></linearGradient></defs>
+    <ellipse cx="60" cy="128" rx="46" ry="9" fill="#000" opacity=".12"/>
+    <path d="M22 86 V122 A38 12 0 0 0 98 122 V86 Z" fill="#a39b8e"/>
+    <g clip-path="url(#wb)">${[0, 1, 2, 3].map(r => [0, 1, 2, 3, 4, 5].map(c => `<rect x="${14 + c * 16 + (r % 2) * 8}" y="${88 + r * 10}" width="14" height="8" rx="3" fill="${["#cfc8bb", "#c2baac", "#d8d2c6"][(r + c) % 3]}"/>`).join("")).join("")}<rect x="22" y="80" width="76" height="60" fill="url(#ws)"/></g>
+    <ellipse cx="60" cy="86" rx="40" ry="13" fill="#e2ddd3"/><ellipse cx="60" cy="86" rx="40" ry="13" fill="none" stroke="#b3ab9e" stroke-width="2"/>
+    <ellipse cx="60" cy="87" rx="31" ry="9" fill="#2f5f7c"/><ellipse cx="54" cy="85" rx="12" ry="2.6" fill="#8fd0f2" opacity=".55"/>
+    <rect x="23" y="42" width="7" height="48" rx="2" fill="#8a5a3a"/><rect x="90" y="42" width="7" height="48" rx="2" fill="#8a5a3a"/><rect x="25" y="42" width="2" height="46" fill="#b07a4e"/><rect x="92" y="42" width="2" height="46" fill="#b07a4e"/>
+    <rect x="24" y="54" width="72" height="7" rx="3.5" fill="#9c643b"/><path d="M97 57.5 h7 v9" stroke="#6e4528" stroke-width="3.5" fill="none" stroke-linecap="round"/>
+    <path d="M60 61 V72" stroke="#c9b38a" stroke-width="2"/><path d="M52 72 h16 l-2 11 h-12 z" fill="#c98d5b"/><path d="M52.6 75.5 h14.8 M53.4 80 h13.2" stroke="#8a5a3a" stroke-width="1.6"/><path d="M53 72 q7 -6 14 0" fill="none" stroke="#6e4528" stroke-width="1.5"/>
+    <polygon points="60,8 4,46 116,46" fill="#d9603f"/><polygon points="4,46 116,46 112,53 8,53" fill="#b8492f"/>
+    ${[18, 28, 38].map(y => { const h = (y - 8) / 38 * 56; return `<path d="M${60 - h} ${y} H${60 + h}" stroke="#c24f33" stroke-width="2" opacity=".8"/>`; }).join("")}
+    <polygon points="60,22 30,43 90,43" fill="#7a4e30" opacity=".35"/><circle cx="60" cy="9" r="4" fill="#b8492f"/>
+    <path d="M30 126 l3 -8 l3 8 M88 125 l3 -9 l3 9" stroke="#5aa64a" stroke-width="2" fill="none"/><circle cx="25" cy="124" r="3" fill="#ffd84a"/><circle cx="97" cy="125" r="3" fill="#fff"/>`;
+  const WELL_IMG = svgImg(WELL_SVG, "0 0 120 140");
+
+
+  // ───────── 아이소메트릭 좌표 ─────────
+  // 격자 (x, y) → 화면. isoX = (x - y) * TW/2, isoY = (x + y) * TH/2  (TH/TW = 0.5 → 약 26.6°)
+  const W = 390, H = 693, TW = 64, TH = 32, OX = 195, OY = 20;
+  const iso = (x, y) => [OX + (x - y) * TW / 2, OY + (x + y) * TH / 2];
+  const C = { ink: "#5b4030", grass: "#a9c27a", grass2: "#b4cb85", dirt: "#9b6b46", dirtLt: "#b07e55", wood: "#c8925e", woodLt: "#deb07c", woodDk: "#a8744a", path: "#e6c58c", pathEdge: "#d2a96e" };
+
+  // 4개 구역 (격자 사각형 → 화면 마름모). x0~x1, y0~y1
+  const ZONES = {
+    habit:  { x0: 3.5, x1: 6.5, y0: 6,    y1: 9 },     // 왼쪽 위: 진행 중인 습관 밭
+    well:   { x0: 8,   x1: 11,  y0: 5.5,  y1: 8.5 },   // 오른쪽 위: 우물 (앞 왼쪽이 트임)
+    pen:    { x0: 9,   x1: 12,  y0: 11.5, y1: 15 },    // 왼쪽 가운데: 동물 목장
+    empty:  { x0: 15.5,x1: 18.5,y0: 12.5, y1: 15.5 },    // 오른쪽 아래: 새 습관 빈 밭
+  };
+  // 오솔길: x ≈ 13.6 줄기를 따라 부드럽게 굽음 (화면 오른쪽 위 → 왼쪽 아래)
+  const PATH = []; for (let y = 0; y <= 27; y += .5) PATH.push(iso(13.6 + .6 * Math.sin(y * .35), y));
+
+  const cv = document.getElementById("c"), g = cv.getContext("2d"), dpr = Math.min(2, devicePixelRatio || 1);
+  cv.width = W * dpr; cv.height = H * dpr;
+  const stage = document.getElementById("stage");
+  const fit = () => { const k = Math.min(innerWidth / W, innerHeight / H, 1.6); stage.style.transform = `scale(${k})`; };
+  addEventListener("resize", fit); fit();
+  const rng = (s => () => (s = (s * 16807) % 2147483647) / 2147483647)(42);
+
+  // ───────── 작은 그리기 도구 ─────────
+  const shadow = (x, y, rx, ry = rx * .38, a = .2) => { g.fillStyle = `rgba(60,70,30,${a})`; g.beginPath(); g.ellipse(x, y, rx, ry, 0, 0, 7); g.fill(); };
+  const poly = (pts, fill, stroke = C.ink, lw = 1.5) => { g.beginPath(); pts.forEach(([x, y], i) => i ? g.lineTo(x, y) : g.moveTo(x, y)); g.closePath(); if (fill) { g.fillStyle = fill; g.fill(); } if (stroke) { g.strokeStyle = stroke; g.lineWidth = lw; g.lineJoin = "round"; g.stroke(); } };
+  const zoneCorners = z => [iso(z.x0, z.y0), iso(z.x1, z.y0), iso(z.x1, z.y1), iso(z.x0, z.y1)]; // 위·오른쪽·아래·왼쪽
+
+  // ───────── 바닥 (한 번만 그림) ─────────
+  const ground = document.createElement("canvas"); ground.width = cv.width; ground.height = cv.height;
+  (() => {
+    const q = ground.getContext("2d");
+    const G = q; G.setTransform(dpr, 0, 0, dpr, 0, 0);
+    G.fillStyle = C.grass; G.fillRect(0, 0, W, H);
+    // 흐릿한 큰 마름모 바둑판
+    for (let x = -10; x < 40; x += 2) for (let y = -10; y < 40; y += 2) {
+      if ((x + y) / 2 % 2) continue; const p = [iso(x, y), iso(x + 2, y), iso(x + 2, y + 2), iso(x, y + 2)];
+      G.fillStyle = "rgba(255,255,230,.07)"; G.beginPath(); p.forEach(([a, b], i) => i ? G.lineTo(a, b) : G.moveTo(a, b)); G.fill(); }
+    // 풀잎
+    G.strokeStyle = "rgba(80,110,40,.45)"; G.lineWidth = 1.2; G.lineCap = "round";
+    for (let i = 0; i < 90; i++) { const x = rng() * W, y = 70 + rng() * (H - 80); G.beginPath(); G.moveTo(x - 3, y); G.lineTo(x - 4, y - 5); G.moveTo(x, y); G.lineTo(x, y - 7); G.moveTo(x + 3, y); G.lineTo(x + 4, y - 5); G.stroke(); }
+    // 오솔길
+    const line = (w, col) => { G.strokeStyle = col; G.lineWidth = w; G.lineJoin = G.lineCap = "round"; G.beginPath(); PATH.forEach(([a, b], i) => i ? G.lineTo(a, b) : G.moveTo(a, b)); G.stroke(); };
+    line(52, C.ink); line(49, C.pathEdge); line(42, C.path);
+    for (let i = 0; i < 26; i++) { const [a, b] = PATH[5 + Math.floor(rng() * (PATH.length - 10))]; G.fillStyle = "rgba(160,120,70,.35)"; G.beginPath(); G.ellipse(a + (rng() - .5) * 30, b + (rng() - .5) * 14, 2.2, 1.3, 0, 0, 7); G.fill(); }
+    // 구역 바닥
+    const floor = (z, fill, inset = .2) => { const p = [iso(z.x0 + inset, z.y0 + inset), iso(z.x1 - inset, z.y0 + inset), iso(z.x1 - inset, z.y1 - inset), iso(z.x0 + inset, z.y1 - inset)];
+      G.beginPath(); p.forEach(([a, b], i) => i ? G.lineTo(a, b) : G.moveTo(a, b)); G.closePath(); G.fillStyle = fill; G.fill(); G.strokeStyle = C.ink; G.lineWidth = 1.4; G.lineJoin = "round"; G.stroke(); };
+    const dirt = z => { floor(z, C.dirt, .25);
+      // 흙 결
+      G.strokeStyle = "rgba(70,40,20,.35)"; G.lineWidth = 1.4;
+      for (let i = 0; i < 14; i++) { const [a, b] = iso(z.x0 + .6 + rng() * (z.x1 - z.x0 - 1.2), z.y0 + .6 + rng() * (z.y1 - z.y0 - 1.2)); G.beginPath(); G.arc(a, b, 4, .2 * Math.PI, .8 * Math.PI); G.stroke(); } };
+    dirt(ZONES.habit); dirt(ZONES.empty);
+    floor(ZONES.pen, C.grass2, .2); floor(ZONES.well, C.grass2, .2);
+
+  })();
+
+  // ───────── 세워 그리는 것들 (화면 y 순서로 정렬) ─────────
+  const items = [];
+  const add = (y, f) => items.push({ y, f });
+
+  // 울타리: 기둥 1칸마다, 가로대 2줄. gap: [시작, 끝] 비율 구간은 비워 둠 (입구)
+  function fence(a, b, gap) {
+    const n = Math.round(Math.hypot(b[0] - a[0], b[1] - a[1]) / Math.hypot(TW / 2, TH / 2));
+    const P = t => [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t], open = t => gap && t > gap[0] && t < gap[1];
+    for (let i = 0; i <= n; i++) {
+      const t = i / n, [x, y] = P(t); if (open(t)) continue;
+      add(y, () => { shadow(x, y + 1, 7, 3); g.fillStyle = C.wood; g.strokeStyle = C.ink; g.lineWidth = 1.4;
+        g.beginPath(); g.roundRect(x - 4, y - 26, 8, 27, 1.5); g.fill(); g.stroke();
+        g.fillStyle = C.woodDk; g.fillRect(x + 1, y - 24.5, 2.3, 24); poly([[x - 4, y - 26], [x, y - 28.5], [x + 4, y - 26]], C.woodLt, C.ink, 1.2); });
+      if (i < n) { const t2 = (i + 1) / n; if (open(t2) || open(t)) continue; const [x2, y2] = P(t2);
+        add((y + y2) / 2 - .5, () => [19, 9].forEach(h => { poly([[x, y - h], [x2, y2 - h], [x2, y2 - h + 5], [x, y - h + 5]], C.woodLt, C.ink, 1.2); })); }
+    }
+  }
+  const fenceZone = (z, gapEdge) => { const [N, E, S, Wc] = zoneCorners(z);
+    fence(N, E); fence(Wc, N); fence(E, S, gapEdge === "SE" ? [.3, .75] : null); fence(S, Wc, gapEdge === "SW" ? [.25, .72] : null); };
+  fenceZone(ZONES.habit); fenceZone(ZONES.well, "SW"); fenceZone(ZONES.pen); fenceZone(ZONES.empty);
+
+  // 새싹 (습관 밭)
+  const sprout = (x, y, s = 1) => add(y, () => { g.save(); g.translate(x, y); g.scale(s, s);
+    g.strokeStyle = "#4f7f2f"; g.lineWidth = 2; g.beginPath(); g.moveTo(0, 0); g.quadraticCurveTo(1, -6, 0, -11); g.stroke();
+    [[-1, -1], [1, 1]].forEach(([d]) => { g.save(); g.translate(0, -10); g.rotate(d * .5); g.fillStyle = "#8dc25a"; g.strokeStyle = C.ink; g.lineWidth = 1.1;
+      g.beginPath(); g.ellipse(d * 7, -1, 7.5, 3.8, 0, 0, 7); g.fill(); g.stroke(); g.restore(); });
+    g.restore(); });
+  [[4.7, 7], [5.8, 7.3], [4.6, 8.2], [5.6, 8.4]].forEach(([a, b]) => { const [x, y] = iso(a, b); sprout(x, y); });
+
+  // 흙더미 2개 (빈 밭)
+  [[16.5, 13.7], [17.6, 14.6]].forEach(([a, b]) => { const [x, y] = iso(a, b); add(y, () => {
+    g.fillStyle = "#8a5c3a"; g.strokeStyle = C.ink; g.lineWidth = 1.4; g.beginPath(); g.ellipse(x, y - 4, 24, 11, 0, 0, 7); g.fill(); g.stroke();
+    g.fillStyle = "rgba(255,230,200,.18)"; g.beginPath(); g.ellipse(x - 5, y - 8, 12, 4, 0, 0, 7); g.fill(); }); });
+
+  // 우물
+  { const [x, y] = iso(9.6, 7.1); add(y, () => { shadow(x, y - 2, 34, 11, .22); const k = .62; if (WELL_IMG.complete) g.drawImage(WELL_IMG, x - 60 * k, y - 128 * k, 120 * k, 140 * k); }); }
+
+  // "빈 밭" 팻말 (빈 밭 앞)
+  { const [x, y] = iso(18.9, 14.9); add(y, () => { shadow(x, y + 1, 9, 3);
+    g.fillStyle = C.woodDk; g.strokeStyle = C.ink; g.lineWidth = 1.3; g.beginPath(); g.rect(x - 2.5, y - 30, 5, 30); g.fill(); g.stroke();
+    g.fillStyle = "#e9c48f"; g.beginPath(); g.roundRect(x - 26, y - 50, 52, 26, 4); g.fill(); g.stroke();
+    g.fillStyle = C.ink; g.font = "15px Jua, sans-serif"; g.textAlign = "center"; g.textBaseline = "middle"; g.fillText("빈 밭", x, y - 36.5); }); }
+
+  // 둥근 나무·덤불·꽃 (화면 좌우 가장자리)
+  const canopy = (x, y, blobs, col, dk) => { g.strokeStyle = C.ink; g.lineWidth = 3; blobs.forEach(([a, b, r]) => { g.beginPath(); g.arc(x + a, y + b, r, 0, 7); g.stroke(); });
+    g.fillStyle = col; blobs.forEach(([a, b, r]) => { g.beginPath(); g.arc(x + a, y + b, r, 0, 7); g.fill(); });
+    g.strokeStyle = dk; g.lineWidth = 1.6; blobs.forEach(([a, b, r], i) => { if (i % 2) return; g.beginPath(); g.arc(x + a + r * .1, y + b + r * .15, r * .55, .3, 1.6); g.stroke(); }); };
+  const tree = (x, y, s = 1) => add(y, () => { g.save(); g.translate(x, y); g.scale(s, s); shadow(0, 0, 34, 11, .22);
+    g.fillStyle = "#9a6a43"; g.strokeStyle = C.ink; g.lineWidth = 1.6; g.beginPath(); g.moveTo(-8, 0); g.quadraticCurveTo(-5, -20, -6, -38); g.lineTo(6, -38); g.quadraticCurveTo(5, -20, 9, 0); g.closePath(); g.fill(); g.stroke();
+    canopy(0, -66, [[-22, 4, 20], [20, 4, 20], [0, -16, 24], [-16, -22, 16], [16, -22, 16], [0, 10, 20]], "#7fa64e", "#5f8a37"); g.restore(); });
+  const bush = (x, y, s = 1) => add(y, () => { g.save(); g.translate(x, y); g.scale(s, s); shadow(0, 0, 30, 9, .2);
+    canopy(0, -16, [[-16, 2, 14], [16, 2, 14], [0, -8, 18], [0, 4, 15]], "#87ad55", "#668f3c"); g.restore(); });
+  const flowers = (x, y) => add(y, () => { [[0, 0, "#f6a5b5"], [12, -6, "#a9c9f0"], [22, 2, "#f6d26b"], [8, 8, "#f6a5b5"]].forEach(([a, b, c]) => {
+    g.strokeStyle = "#5f8a37"; g.lineWidth = 1.2; g.beginPath(); g.moveTo(x + a, y + b); g.lineTo(x + a, y + b - 12); g.stroke();
+    g.fillStyle = c; g.strokeStyle = C.ink; g.lineWidth = 1; for (let k = 0; k < 5; k++) { g.beginPath(); g.arc(x + a + Math.cos(k * 1.257) * 3.2, y + b - 13 + Math.sin(k * 1.257) * 3.2, 2.4, 0, 7); g.fill(); g.stroke(); }
+    g.fillStyle = "#fff3b0"; g.beginPath(); g.arc(x + a, y + b - 13, 1.6, 0, 7); g.fill(); }); });
+  tree(290, 155); tree(378, 225, .95); tree(22, 310, .95); tree(372, 450, .95); tree(26, 675, 1); tree(370, 682, 1);
+  bush(196, 116, .95); bush(360, 265, .8); bush(70, 576, .9); bush(116, 580, .8);
+  flowers(232, 186); flowers(36, 472); flowers(48, 620); flowers(140, 550);
+
+  // ───────── 동물 (목장 안을 천천히 돌아다님) ─────────
+  const Z = ZONES.pen, inner = () => [Z.x0 + .7 + Math.random() * (Z.x1 - Z.x0 - 1.4), Z.y0 + .7 + Math.random() * (Z.y1 - Z.y0 - 1.4)];
+  const pets = [ANIMALS[4], ANIMALS[0]].map((a, i) => { const [u, v] = i ? [11, 13] : [10, 13.6]; return { a, u, v, tu: u, tv: v, wait: 1 + i, face: i ? -1 : 1, ph: 0 }; });
+  const step = dt => pets.forEach(p => {
+    if (p.wait > 0) { p.wait -= dt; if (p.wait <= 0) [p.tu, p.tv] = inner(); return; }
+    const du = p.tu - p.u, dv = p.tv - p.v, d = Math.hypot(du, dv), s = .55 * dt;
+    if (d < s) { p.u = p.tu; p.v = p.tv; p.wait = 1.5 + Math.random() * 3; return; }
+    p.u += du / d * s; p.v += dv / d * s; p.ph += dt * 10; const sx = (du - dv); if (Math.abs(sx) > .01) p.face = sx > 0 ? 1 : -1; });
+
+  // 말풍선 (화면 맨 위에 그림)
+  function bubble(x, y, draw, w, h) {
+    g.fillStyle = "#fffdf6"; g.strokeStyle = C.ink; g.lineWidth = 1.8;
+    const bx = Math.max(w / 2 + 6, Math.min(W - w / 2 - 6, x)); // 화면 밖으로 안 나가게 (꼬리는 그대로)
+    g.beginPath(); g.roundRect(bx - w / 2, y - h - 9, w, h, 14); g.fill(); g.stroke();
+    g.beginPath(); g.moveTo(x - 7, y - 10); g.lineTo(x, y - 1); g.lineTo(x + 7, y - 10); g.closePath(); g.fill(); g.stroke();
+    g.fillStyle = "#fffdf6"; g.fillRect(x - 6, y - 12, 12, 3); draw(bx - w / 2, y - h - 9);
+  }
+  const drop = (x, y) => { g.fillStyle = "#6fb3e8"; g.strokeStyle = "#3c7fb5"; g.lineWidth = 1.2; g.beginPath(); g.moveTo(x, y - 8); g.bezierCurveTo(x + 7, y, x + 6, y + 7, x, y + 7); g.bezierCurveTo(x - 6, y + 7, x - 7, y, x, y - 8); g.fill(); g.stroke(); };
+  const seedBag = (x, y) => { poly([[x - 9, y - 9], [x + 9, y - 9], [x + 11, y + 11], [x - 11, y + 11]], "#f0c45a", C.ink, 1.4); g.fillStyle = "#8a5a36"; g.beginPath(); g.ellipse(x - 3, y + 2, 2.2, 3.4, -.4, 0, 7); g.fill(); g.beginPath(); g.ellipse(x + 3, y + 2, 2.2, 3.4, .4, 0, 7); g.fill(); };
+  function bubbles() {
+    const [hx, hy] = iso(ZONES.habit.x0, ZONES.habit.y0);
+    bubble(hx, hy - 14, (l, t) => { drop(l + 22, t + 19); g.fillStyle = C.ink; g.textAlign = "left"; g.textBaseline = "middle"; g.font = "700 14px 'Noto Sans KR', sans-serif"; g.fillText("물 1L 마시기", l + 36, t + 20);
+      g.font = "500 13px 'Noto Sans KR', sans-serif"; g.fillStyle = "#7a6252"; g.fillText("· 0일째", l + 128, t + 20); }, 190, 38);
+    const [ex, ey] = iso(ZONES.empty.x0, ZONES.empty.y0);
+    bubble(ex, ey - 26, (l, t) => { seedBag(l + 24, t + 24); g.fillStyle = C.ink; g.textAlign = "left"; g.textBaseline = "middle"; g.font = "700 15px 'Noto Sans KR', sans-serif"; g.fillText("새 습관 자리", l + 44, t + 16);
+      g.font = "500 12px 'Noto Sans KR', sans-serif"; g.fillStyle = "#7a6252"; g.fillText("- 씨앗을 심으러 가요", l + 44, t + 34); }, 196, 48);
+  }
+
+  // ───────── 매 프레임 ─────────
+  let last = 0;
+  function frame(now) {
+    const dt = Math.min(.05, (now - (last || now)) / 1000); last = now; step(dt);
+    g.setTransform(dpr, 0, 0, dpr, 0, 0); g.clearRect(0, 0, W, H); g.drawImage(ground, 0, 0, W, H);
+    const petItems = pets.map(p => { const [x, y] = iso(p.u, p.v); return { y, f: () => {
+      const moving = p.wait <= 0, hop = moving ? Math.abs(Math.sin(p.ph)) * 4 : 0, k = 56 / 200;
+      shadow(x, y, 17 - hop * .6, 5.5, .22); g.save(); g.translate(x, y - hop); g.scale(p.face * k, k);
+      if (p.a.img.complete) g.drawImage(p.a.img, -100, -184, 200, 200); g.restore(); } }; });
+    [...items, ...petItems].sort((a, b) => a.y - b.y).forEach(d => d.f());
+    bubbles();
+    requestAnimationFrame(frame);
+  }
+  document.getElementById("friendIc").src = ANIMALS[0].img.src; document.getElementById("btnRabbit").src = ANIMALS[0].img.src;
+  const toast = t => { const el = document.getElementById("toast"); el.textContent = t; el.classList.add("on"); clearTimeout(toast.h); toast.h = setTimeout(() => el.classList.remove("on"), 1400); };
+  document.querySelectorAll("button").forEach(b => b.onclick = () => toast("시험 화면이에요 (아직 연결 전)"));
+  (document.fonts ? document.fonts.ready : Promise.resolve()).then(() => requestAnimationFrame(frame));
+})();
+</script>
+</body>
+</html>
