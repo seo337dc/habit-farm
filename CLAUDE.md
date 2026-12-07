@@ -19,7 +19,7 @@
 unity/Assets/_Project/
   Core/Time/           IClock, Kst(+9 고정, WebGL에 시간대 데이터가 없을 수 있어서), OffsetClock
   FruitHabit/Domain/   SaveData, TreeProgress, GrowthStage, WiltingState, GardenBookEntry, FruitTypes
-  FruitHabit/Logic/    GrowthRules(밸런스 수치), HabitService(모든 규칙), RewardAdController, FarmLayout(농장 칸 배치)
+  FruitHabit/Logic/    GrowthRules(밸런스 수치), HabitService(모든 규칙), RewardAdController, FarmLayout(아이소메트릭 농장 밭 배치)
   FruitHabit/Presentation/Debug/  OnGUI 테스트 패널(아무 씬에서 Play 시 자동 생성, 임시)
   Bridge/Ads/          RewardAdType, IRewardAdService, MockRewardAdService
   Bridge/Toss/         TossRewardAdService (#if APPS_IN_TOSS_SDK, SDK 설치 전이라 미검증)
@@ -50,7 +50,7 @@ Domain/Logic은 UnityEngine을 쓰지 않음 → Unity 없이 테스트 가능�
 - 나무는 화면(팻말·연속 기록 칸 아래, 좌우 여백) 안에 자동 축소.
 - 수확 열매 3개: 바람 없는 기본 모양에서 한 번만 가지를 골라 고정(흔들려도 다른 가지로 안 옮겨 감), 열매끼리 겹치지 않게 최소 간격.
 - 과일 모양은 40x40 SVG path 하나로 아이콘(SVG)과 나무 위 열매(canvas Path2D)에 같이 씀.
-- 농장 화면(`drawFarm`): **2.5D 아이소메트릭 쿼터뷰**(2026-12-07 동찬 요청, 시안 `docs/references/farm-iso-gemini.jpg`, 시험 페이지 `web-preview/farm-iso.html`에서 먼저 맞춘 뒤 옮김. 그 전의 사다리꼴 울타리 마당은 git 기록에). 마름모 격자 `isoP(x,y) = (OX+(x-y)*32, OY+(x+y)*16)`(26.6°, `ISO`, OX=화면 가운데, OY=70). 밭 하나 = 나무 하나(3x3칸, 나무 울타리 + 흙). **농장에는 내 모든 나무**(농장으로 옮긴 나무 + 정원에서 키우는 나무를 지금 단계 모습으로)를 심은 날 순서로 `isoSlot(i)`에 놓음: 0번은 왼쪽 위, 그다음은 오솔길 오른쪽으로 오른쪽·왼쪽 번갈아 아래로(개수 제한 없음). 습관을 더 추가할 수 있으면 맨 끝 칸이 "새 습관 자리" 빈 밭(흙더미 2개 + "빈 밭" 팻말), 아무것도 없으면 "첫 나무 자리". 밭마다 흰 말풍선(물방울 + 목표 · 단계/열매 · 일수). 고정 구역: 우물(`ISO_WELL`, 앞 왼쪽 트임), 동물 목장(`ISO_PEN`, 동물 5마리가 이 안에서 돌아다님, `yardXY`), 집은 우물 위쪽 뒤, 우편함. 굽은 오솔길(x≈13.6), 가장자리 둥근 나무·덤불·꽃(밭과 겹치면 안 그림). 월드가 세로로 길어지면 **위아래 스크롤**(마우스 끌기·휠, 좌우 화살표는 숨김). 키우는 나무를 누르면 정원에서 그 나무로, 빈 밭을 누르면 씨앗 심기로. C# `FarmLayout`는 아직 예전 배치 → Unity 화면 만들 때 맞출 것.
+- 농장 화면(`drawFarm`): **2.5D 아이소메트릭 쿼터뷰**(2026-12-07 동찬 요청, 시안 `docs/references/farm-iso-gemini.jpg`, 시험 페이지 `web-preview/farm-iso.html`에서 먼저 맞춘 뒤 옮김. 그 전의 사다리꼴 울타리 마당은 git 기록에). 마름모 격자 `isoP(x,y) = (OX+(x-y)*32, OY+(x+y)*16)`(26.6°, `ISO`, OX=화면 가운데, OY=70). 밭 하나 = 나무 하나(3x3칸, 나무 울타리 + 흙). **농장에는 내 모든 나무**(농장으로 옮긴 나무 + 정원에서 키우는 나무를 지금 단계 모습으로)를 심은 날 순서로 `isoSlot(i)`에 놓음: 0번은 왼쪽 위, 그다음은 오솔길 오른쪽으로 오른쪽·왼쪽 번갈아 아래로(개수 제한 없음). 습관을 더 추가할 수 있으면 맨 끝 칸이 "새 습관 자리" 빈 밭(흙더미 2개 + "빈 밭" 팻말), 아무것도 없으면 "첫 나무 자리". 밭마다 흰 말풍선(물방울 + 목표 · 단계/열매 · 일수). 고정 구역: 우물(`ISO_WELL`, 앞 왼쪽 트임), 동물 목장(`ISO_PEN`, 동물 5마리가 이 안에서 돌아다님, `yardXY`), 집은 우물 위쪽 뒤, 우편함. 굽은 오솔길(x≈13.6), 가장자리 둥근 나무·덤불·꽃(밭과 겹치면 안 그림). 월드가 세로로 길어지면 **위아래 스크롤**(마우스 끌기·휠, 좌우 화살표는 숨김). 키우는 나무를 누르면 정원에서 그 나무로, 빈 밭을 누르면 씨앗 심기로. C# `FarmLayout`도 같은 배치(2026-12-07): `SlotAt(i)`=`isoSlot`, `ToScreen`=`isoP`, `Well`/`Pen`, `PathX`, `PlotCount(농장, 키우는, 추가가능)`, `Plots(SaveData, canAddHabit)`(심은 날 순서 + 빈 밭), `WorldHeight`. 배치를 바꾸면 두 곳 같이.
 - 농장 동물(테스트, 2026-12-04): 시안 2차 5마리(`ANIMALS`, SVG→Image)를 모두 풀어 둠. 마당 좌표(u,v)로 아무 곳이나 골라 걸어가고 잠깐 쉬기를 반복(밭 칸은 피함), 걸을 때 콩콩 뛰고 방향에 따라 좌우 뒤집힘. 바탕은 `FARM.bg`에 한 번 그리고 `farmFrame`이 매 프레임 동물+나무·울타리를 y 순서로 그림. 동물을 누르면 이름·좋아하는 열매 토스트. 언제 찾아오는지(수확 조건)는 아직 미정이라 지금은 항상 5마리.
 - 농장 집 + 상점(2026-12-07, 동찬 요청): 집 시안 5종(`HOUSES`: 풍차 농가·빨간 지붕 오두막·통나무 오두막·빨간 헛간·초가집, 시안 `docs/references/houses/`)을 SVG로 그려 마당 왼쪽 뒤에 세움(`drawHouse`, 풍차 날개는 매 프레임 회전). 처음 집은 풍차 농가(무료). 농장 화면 오른쪽 아래 "상점" 버튼 → 아래에서 올라오는 상점(`renderShop`): 지금은 집 탭만, 재화로 사기/바꿔 세우기, 테스트 모드에서만 "재화 +500". 저장 `S.houses`(가진 집), `S.house`(세운 집). 가격 200/300/400/500은 임시.
 - 우물(2026-12-07, 동찬 요청): 집과 같은 그림체의 돌 우물 SVG(`WELL_SVG`/`WELL_IMG`, 돌 벽돌·물·나무 기둥과 도르래·두레박·붉은 기와 지붕)로 교체, 마당 오른쪽 뒤.
@@ -58,7 +58,7 @@ Domain/Logic은 UnityEngine을 쓰지 않음 → Unity 없이 테스트 가능�
 - 정원 화면 배치: 왼쪽 위 목표 팻말 → 바로 아래 "농장 가기" 버튼(`placeOverlays`가 팻말 높이에 맞춰 위치), 나무 위쪽 여백 `TOP = 118`. "나무를 눌러 물 주기" 안내는 정원 그림 아래쪽.
 
 ## 테스트
-- Unity 없이: `dotnet test tools/logic-tests` (.NET 8 SDK 필요). 현재 29개 통과.
+- Unity 없이: `dotnet test tools/logic-tests` (.NET 8 SDK 필요). 현재 34개 통과.
 - Unity: Window → General → Test Runner → EditMode → Run All.
 - 미리보기: `web-preview/index.html`을 브라우저로 열기. 정원 화면 왼쪽 위(목표 팻말 아래) "농장 가기" 버튼 → 농장 화면(좌우 스크롤). 아래 "테스트 도구": "하루 넘기기"(날짜만), "하루 넘기고 목표 달성"(모든 습관 달성+물 주기, 7번 누르면 수확), "바로 수확 가능 상태로".
 
@@ -73,7 +73,6 @@ Domain/Logic은 UnityEngine을 쓰지 않음 → Unity 없이 테스트 가능�
   - 동물 시안 2차(2026-12-04): 사과=토끼, 복숭아=아기 돼지, 귤=병아리, 자두=다람쥐, 포도=양. 농장을 돌아다니며 지냄, 좋아하는 열매 유지. `docs/ECONOMY.md` 3절, 그림 `docs/references/animals/`.
   - 열린 질문(동물): 재화로 구입 vs 수확하면 1마리 찾아옴, 열매 먹이로 호감도. Claude 추천은 docs/HANDOFF.md "아직 정할 것" 참고. 정해지면 동물 목록·호감도 수치부터.
   - 밤 화면(미리보기 구현 2026-12-07, 테스트 중): 실제 KST 19시~6시면 밤(`isNight`, `NIGHT_FROM/TO`). 정원은 어두운 하늘·달·별·짙은 언덕, 농장은 푸르스름하게 어둡게 + 달·별(`farmNight`). 상단 오른쪽 **"테스트 / 실제" 스위치**(`pvMode`, localStorage `fh-mode`, 기본 테스트, 동찬 요청 2026-12-07): 실제 = 앱처럼 실제 KST 시간만, 시간 고르기·테스트 도구 숨김(테스트로 넘긴 날짜 `dayOffset`은 데이터가 꼬이지 않게 유지). 테스트 모드에서만 **상단 날짜 칸을 눌러 시간(0~23시)을 고름**(보이지 않는 `<select id="testHour">`, localStorage `fh-hour`, "실제 시간"이 기본, 테스트 시간이면 칸 테두리가 파란색). 기기 다크 모드와는 따로. 시간 범위는 동찬 확인 전, 해질녘·새벽 전환은 아직 없음. Unity에도 나중에 같은 규칙.
-  - 남은 일: C# `FarmLayout.PlotCount`는 아직 농장으로 옮긴 나무만 셈 → 미리보기처럼 키우는 나무까지 세도록 맞출 것.
   - 여러 습관(최대 5) 구현 완료(2026-12-04). 처음부터 5개까지 자유롭게(`GrowthRules.HabitSlotsGrowWithHarvest = false`).
   - 제안 순서: 저장 → 농장 화면+이동 버튼 → 여러 습관(최대 5) → 동물 → 꾸미기 상점 → C → D(토스 친구/공유·서버 확인 필요).
 - 다음 추천 순서: 1) 저장 기능(토스 저장소 + Mock, 사용자 확인 후 진행) 2) Unity 실제 게임 화면(미리보기 디자인 기준) 3) 토스 SDK 설치, WebGL 빌드, 토스 앱 샌드박스 테스트, 콘솔 등록·광고 그룹 ID 발급.
