@@ -1,4 +1,5 @@
 // 미리보기 농장에서 동물 한 마리의 동작을 장면별로 찍는다 (쉬기 → 특별 동작 → 걷기 → 누르기).
+// 걷기 장면은 mode를 'walk'로 바꾸고 오른쪽 목표를 줌(mode가 없는 토끼는 wait=0으로 출발).
 // 사용: node tools/animal/frames.js <동물 키: rb|sh|ck|...> <특별 동작 모드 이름|-> <결과 폴더>
 //   동물 키 = initAnimals에서 붙이는 상태 객체 이름(p.rb, p.sh, p.ck ...). 상태 객체에 mode/t/dur가 있다고 가정.
 //   특별 동작 예: 양 graze, 병아리 peck. 없으면 "-".
@@ -25,7 +26,7 @@ const tmp = path.join(os.tmpdir(), 'fh-frames.html'); fs.writeFileSync(tmp, src.
   const shot = async n => { const r = await pos(); await p.screenshot({ path: path.join(outDir, n + '.png'), clip: { x: r[0] - 60, y: r[1] - 110, width: 120, height: 125 } }); console.log(n, r[2]); };
   await p.waitForTimeout(300); await shot('1-rest');
   if (special !== '-') { await p.evaluate(`{ const q = ${me}; q.${key}.mode = '${special}'; q.${key}.t = 0; q.${key}.dur = 3; }`); await p.waitForTimeout(150); await shot('2-' + special); await p.waitForTimeout(250); await shot('3-' + special); }
-  await p.evaluate(`{ const q = ${me}; if (q.${key}.mode !== undefined) q.${key}.mode = 'rest'; const [u,v] = __fh.toGrid(470, 470); q.tu=u; q.tv=v; q.wait = 0; }`);
+  await p.evaluate(`{ const q = ${me}; const [u,v] = __fh.toGrid(470, 470); q.tu=u; q.tv=v; q.wait = 0; if (q.${key}.mode !== undefined) { q.${key}.mode = 'walk'; q.${key}.t = 0; } }`);
   for (let i = 0; i < 3; i++) { await p.waitForTimeout(160); await shot('4-move-' + i); }
   await p.evaluate(`{ const q = ${me}; q.wait = 99; if (q.${key}.mode !== undefined) q.${key}.mode = 'rest'; }`); await p.waitForTimeout(100);
   const r = await pos(); await p.mouse.click(r[0], r[1] - 15); // 누르기 → 기쁨
