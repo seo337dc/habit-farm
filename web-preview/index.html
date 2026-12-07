@@ -232,6 +232,8 @@ details.fold > div { padding: 2px 0 14px; display: flex; flex-direction: column;
 .shop-body { flex: 1; min-height: 0; overflow-y: auto; margin: 0 -16px; padding: 0 16px calc(20px + env(safe-area-inset-bottom, 0px)); scrollbar-width: none; -webkit-overflow-scrolling: touch; overscroll-behavior: contain; }
 .shop-body::-webkit-scrollbar { display: none; }
 .shop[hidden] { display: none; }
+.shop { transform: translateY(105%); transition: transform .34s cubic-bezier(.22,.8,.3,1); } .shop.open { transform: none; } /* 아래에서 올라오고 내려가며 닫힘 */
+@media (prefers-reduced-motion: reduce) { .shop { transition: none; } }
 .shop-head, .shop-tabs { flex: none; }
 .shop-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-bottom: 10px; }
 .shop-head h2 { margin: 0; font-family: var(--font-display); font-weight: 400; font-size: 22px; }
@@ -1823,7 +1825,7 @@ details.fold > div { padding: 2px 0 14px; display: flex; flex-direction: column;
         return `<div class="shop-item ${on ? "on" : ""}"><img src="${h.url}" alt=""><b>${h.n}</b><small>${h.d}</small>${on ? `<button disabled>농장에 있어요</button>` : own ? `<button class="use" data-use="${h.id}">이 집으로 바꾸기</button>` : `<button class="buy" data-buy="${h.id}" ${S.decor < h.price ? "disabled" : ""}>재화 ${h.price}${S.decor < h.price ? " · 부족해요" : "로 사기"}</button>`}</div>`; }).join("")}</div>
       ${testing() ? `<button class="btn-line" id="shopCoin" style="width:100%;margin-top:12px">테스트: 재화 +500</button>` : ""}<p class="note" style="margin:8px 2px 0">가격은 임시예요. 산 집은 언제든 바꿔 세울 수 있어요.</p></div>`;
     $("shop").querySelector(".shop-body").scrollTop = top;
-    on("closeShop", () => { $("shop").hidden = true; });
+    on("closeShop", closeShop);
     on("shopCoin", () => { S.decor += 500; save(); renderShop(); farmHud(); });
     document.querySelectorAll("[data-buy]").forEach(b => b.onclick = () => { const h = HOUSES.find(q => q.id === b.dataset.buy); if (S.decor < h.price) return;
       S.decor -= h.price; S.houses.push(h.id); S.house = h.id; save(); log(`${h.n} 구입 (재화 -${h.price})`); toast(`${h.n}을(를) 농장에 세웠어요`); renderShop(); farmHud(); });
@@ -1847,7 +1849,10 @@ details.fold > div { padding: 2px 0 14px; display: flex; flex-direction: column;
     $("fhFriendIc").src = $("fhMineIc").src = ANIMALS[0].img.src;
     $("fhPlant").classList.toggle("full", !canAddHabit());
   }
-  const openShop = () => { $("fhPop").hidden = true; renderShop(); $("shop").hidden = false; };
+  let shopTimer = 0;
+  function openShop() { const el = $("shop"); clearTimeout(shopTimer); $("fhPop").hidden = true; renderShop(); el.hidden = false;
+    el.getBoundingClientRect(); el.classList.add("open"); } // 한 번 그린 뒤 open → 아래에서 슬라이드
+  function closeShop() { const el = $("shop"); el.classList.remove("open"); clearTimeout(shopTimer); shopTimer = setTimeout(() => { el.hidden = true; }, 360); }
   $("openShop").onclick = openShop; $("fhPopShop").onclick = openShop;
   $("fhMenu").onclick = e => { e.stopPropagation(); const p = $("fhPop"); p.hidden = !p.hidden; $("fhMenu").setAttribute("aria-expanded", String(!p.hidden)); };
   $("farmView").addEventListener("click", e => { if (!$("fhPop").hidden && !e.target.closest("#fhPop, #fhMenu")) $("fhPop").hidden = true; });
@@ -1859,7 +1864,7 @@ details.fold > div { padding: 2px 0 14px; display: flex; flex-direction: column;
     closeFarm(); $("sheet").scrollIntoView({ behavior: reduce ? "auto" : "smooth" }); toast("새 습관의 씨앗을 심어 볼까요?");
   };
   $("fhPlant").onclick = plantFromFarm;
-  function closeFarm() { $("fhPop").hidden = true; $("shop").hidden = true; cancelAnimationFrame(farmRaf); farmLast = 0; $("farmView").hidden = true; document.body.style.overflow = ""; render(); }
+  function closeFarm() { $("fhPop").hidden = true; clearTimeout(shopTimer); $("shop").classList.remove("open"); $("shop").hidden = true; cancelAnimationFrame(farmRaf); farmLast = 0; $("farmView").hidden = true; document.body.style.overflow = ""; render(); }
   $("closeFarm").onclick = closeFarm;
   // 좌우 이동: 손가락(기본 스크롤) + 마우스 끌기 + 마우스 휠 + 화살표 버튼
   const fsc = $("farmScroll");
