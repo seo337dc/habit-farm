@@ -220,7 +220,7 @@ details.fold > div { padding: 2px 0 14px; display: flex; flex-direction: column;
 .fh-plant.full { filter: grayscale(.6); opacity: .85; }
 .farm-view .shop { z-index: 6; }
 .farm-coin { background: #fff1c9 !important; color: #8a5a00 !important; font-size: 13px; }
-.farm-scroll { flex: 1; overflow-x: hidden; overflow-y: auto; overscroll-behavior: contain; -webkit-overflow-scrolling: touch; scrollbar-width: none; }
+.farm-scroll { flex: 1; overflow: auto; overscroll-behavior: contain; -webkit-overflow-scrolling: touch; scrollbar-width: none; }
 .farm-scroll::-webkit-scrollbar { display: none; }
 .farm-scroll canvas { display: block; cursor: grab; }
 .farm-scroll.dragging canvas { cursor: grabbing; }
@@ -1157,7 +1157,8 @@ details.fold > div { padding: 2px 0 14px; display: flex; flex-direction: column;
   const ISO = { TW: 64, TH: 32, OX: 195, OY: 100, ink: "#5b4030", grass: "#a9c27a", grass2: "#b4cb85", dirt: "#9b6b46", wood: "#c8925e", woodLt: "#deb07c", woodDk: "#a8744a", path: "#e6c58c", pathEdge: "#d2a96e" };
   const isoP = (x, y) => [ISO.OX + (x - y) * ISO.TW / 2, ISO.OY + (x + y) * ISO.TH / 2];
   const isoZ = (x0, y0, w = 3, h = 3) => ({ x0, y0, x1: x0 + w, y1: y0 + h });
-  const ISO_WELL = isoZ(8, 5.5), ISO_PEN = isoZ(8.8, 11, 3.5, 4);
+  const ISO_WELL = isoZ(8, 5.5), ISO_HOUSE = isoZ(2.5, -1, 5, 4); // 우물, 집 자리 (동물이 피해 감)
+  const ISO_SIDE = 160; // 화면 양옆으로 더 넓은 땅 (좌우로 밀어 봄)
   // 밭 자리 i번째: 첫 칸은 왼쪽 위, 그다음은 오솔길 오른쪽으로 오른쪽·왼쪽 번갈아 아래로 (격자 중심을 s=x+y, d=x-y로 정함)
   function isoSlot(i) {
     if (i === 0) return isoZ(3.5, 6);
@@ -1166,7 +1167,7 @@ details.fold > div { padding: 2px 0 14px; display: flex; flex-direction: column;
   }
   function drawFarm() {
     const sc = $("farmScroll"), c = $("farmCanvas");
-    const Hv = sc.clientHeight, Wd = sc.clientWidth;
+    const Hv = sc.clientHeight, Wv = sc.clientWidth, Wd = Wv + ISO_SIDE * 2;
     // 농장 = 내 모든 나무: 수확해서 옮긴 나무 + 정원에서 키우는 나무(지금 단계 모습). 심은 날 순서로 밭 자리 고정.
     const items = [...S.farm.map(t => ({ t })), ...S.trees.map((t, i) => ({ t, growing: true, idx: i }))]
       .sort((a, b) => (a.t.planted > b.t.planted) - (a.t.planted < b.t.planted));
@@ -1199,7 +1200,7 @@ details.fold > div { padding: 2px 0 14px; display: flex; flex-direction: column;
     const floor = (z, fill, inset) => { poly([isoP(z.x0 + inset, z.y0 + inset), isoP(z.x1 - inset, z.y0 + inset), isoP(z.x1 - inset, z.y1 - inset), isoP(z.x0 + inset, z.y1 - inset)], fill, 1.4); };
     zones.forEach(z => { floor(z, C.dirt, .25); g.strokeStyle = "rgba(70,40,20,.35)"; g.lineWidth = 1.4;
       for (let i = 0; i < 12; i++) { const [a, b] = isoP(z.x0 + .6 + R() * 1.8, z.y0 + .6 + R() * 1.8); g.beginPath(); g.arc(a, b, 4, .2 * Math.PI, .8 * Math.PI); g.stroke(); } });
-    floor(ISO_PEN, C.grass2, .2); floor(ISO_WELL, C.grass2, .2);
+    floor(ISO_WELL, C.grass2, .2);
 
     // 세워 그리는 것들 (y 순서로 정렬해서 매 프레임 그림)
     const draws = [], add = (y, f) => draws.push({ y, f });
@@ -1216,7 +1217,7 @@ details.fold > div { padding: 2px 0 14px; display: flex; flex-direction: column;
       }
     }
     const fenceZone = (z, gapSW) => { const [N, E, S2, Wc] = corners(z); fence(N, E); fence(Wc, N); fence(E, S2); fence(S2, Wc, gapSW ? [.25, .72] : null); };
-    [...zones, ISO_PEN].forEach(z => fenceZone(z)); fenceZone(ISO_WELL, true);
+    zones.forEach(z => fenceZone(z)); fenceZone(ISO_WELL, true);
 
     // 밭: 나무(지금 단계 모습) 또는 빈 밭(흙더미 2개 + 팻말)
     FARM.plots = [];
@@ -1250,7 +1251,7 @@ details.fold > div { padding: 2px 0 14px; display: flex; flex-direction: column;
       g.fillStyle = "#c8583c"; g.beginPath(); g.roundRect(x - 12, y - 40, 24, 16, [8, 8, 2, 2]); g.fill(); g.stroke(); g.fillStyle = "#f2c94c"; g.fillRect(x + 9, y - 46, 3, 10); }); }
 
     // 둥근 나무·덤불·꽃: 화면 가장자리에, 밭·구역과 겹치지 않는 곳만
-    const busy = [...zones, ISO_PEN, ISO_WELL, isoZ(2.5, -1, 5, 4)].map(z => { const p = corners(z); return { l: p[3][0] - 30, r: p[1][0] + 30, t: p[0][1] - 40, b: p[2][1] + 30 }; });
+    const busy = [...zones, ISO_WELL, ISO_HOUSE].map(z => { const p = corners(z); return { l: p[3][0] - 30, r: p[1][0] + 30, t: p[0][1] - 40, b: p[2][1] + 30 }; });
     const free = (x, y) => !busy.some(b => x > b.l && x < b.r && y > b.t && y < b.b);
     const canopy = (x, y, blobs, col, dk) => { g.strokeStyle = C.ink; g.lineWidth = 3; blobs.forEach(([a, b, r]) => { g.beginPath(); g.arc(x + a, y + b, r, 0, 7); g.stroke(); });
       g.fillStyle = col; blobs.forEach(([a, b, r]) => { g.beginPath(); g.arc(x + a, y + b, r, 0, 7); g.fill(); });
@@ -1264,12 +1265,14 @@ details.fold > div { padding: 2px 0 14px; display: flex; flex-direction: column;
       g.strokeStyle = "#5f8a37"; g.lineWidth = 1.2; g.beginPath(); g.moveTo(x + a, y + b); g.lineTo(x + a, y + b - 12); g.stroke();
       g.fillStyle = c2; g.strokeStyle = C.ink; g.lineWidth = 1; for (let k = 0; k < 5; k++) { g.beginPath(); g.arc(x + a + Math.cos(k * 1.257) * 3.2, y + b - 13 + Math.sin(k * 1.257) * 3.2, 2.4, 0, 7); g.fill(); g.stroke(); }
       g.fillStyle = "#fff3b0"; g.beginPath(); g.arc(x + a, y + b - 13, 1.6, 0, 7); g.fill(); }); });
-    for (let y = 150; y < WH - 20; y += 95) [[18 + R() * 10, y + R() * 30], [Wd - 18 - R() * 10, y + 40 + R() * 30]].forEach(([x, yy]) => { if (free(x, yy)) tree(x, yy, .85 + R() * .15); });
+    for (let y = 120; y < WH - 20; y += 85) [[20 + R() * 40, y + R() * 30], [Wd - 20 - R() * 40, y + 40 + R() * 30], [ISO_SIDE - 30 + R() * 50, y + 20 + R() * 40], [Wd - ISO_SIDE + 30 - R() * 50, y + 60 + R() * 40]]
+      .forEach(([x, yy]) => { if (free(x, yy)) tree(x, yy, .85 + R() * .15); });
     for (let i = 0; i < WH / 55; i++) { const x = 30 + R() * (Wd - 60), y = 120 + R() * (WH - 140); if (!free(x, y)) continue; (i % 3 ? flowers : bush)(x, y, .8 + R() * .15); }
 
     g = c.getContext("2d"); g.setTransform(dpr, 0, 0, dpr, 0, 0);
-    const pc = corners(ISO_PEN);
-    const scene = FARM.scene = { g, bgC, Wd, Hv: WH, draws, tags, yard: { xL: pc[3][0], xR: pc[1][0], top: pc[0][1], bot: pc[2][1], sAt: () => 1, iso: true } };
+    // 동물이 돌아다닐 수 있는 땅: 화면(월드) 안 + 밭·우물·집 구역 밖 (격자 좌표, 조금 넓혀서 피함)
+    const blocks = [...zones, ISO_WELL, ISO_HOUSE].map(z => isoZ(z.x0 - .5, z.y0 - .5, z.x1 - z.x0 + 1, z.y1 - z.y0 + 1));
+    const scene = FARM.scene = { g, bgC, Wd, Hv: WH, draws, tags, yard: { sAt: () => 1, blocks, minX: 30, maxX: Wd - 30, minY: ISO.OY + 60, maxY: WH - 150 } };
     // 말풍선 (나무 이름표): 시안처럼 흰 말풍선 + 갈색 외곽선 + 꼬리
     scene.drawTags = () => tags.forEach(tg => {
       const tree = tg.kind === "tree";
@@ -1310,20 +1313,33 @@ details.fold > div { padding: 2px 0 14px; display: flex; flex-direction: column;
   const ANIMAL_H = 58, ANIMAL_SPEED = 34; // 화면 크기(px), 걷는 속도(px/초)
   let pets = null, farmRaf = 0, farmLast = 0;
   // 마당 좌표 (u: 왼→오른 0~1, v: 뒤→앞 0~1) → 화면 좌표. 마당이 비스듬해서 앞쪽일수록 왼쪽으로 밀림
-  const yardXY = (u, v) => isoP(ISO_PEN.x0 + .5 + u * (ISO_PEN.x1 - ISO_PEN.x0 - 1), ISO_PEN.y0 + .6 + v * (ISO_PEN.y1 - ISO_PEN.y0 - 1.1)); // 동물 목장 안 (u, v: 0~1)
-  const nearPlot = (x, y) => FARM.plots.some(p => Math.abs(x - p.x) < 62 && Math.abs(y - p.y) < 26);
-  function pickSpot() { for (let k = 0; k < 30; k++) { const u = .06 + Math.random() * .88, v = .14 + Math.random() * .78, [x, y] = yardXY(u, v); if (!nearPlot(x, y)) return [u, v]; } return [.5, .5]; }
+  // 동물: 농장 땅 어디든 돌아다님 (밭·우물·집은 피함). u, v = 격자 좌표
+  const yardXY = (u, v) => isoP(u, v);
+  const toGrid = (x, y) => { const a = (x - ISO.OX) / (ISO.TW / 2), b = (y - ISO.OY) / (ISO.TH / 2); return [(a + b) / 2, (b - a) / 2]; };
+  function walkable(u, v) {
+    const Y = FARM.scene.yard, [x, y] = isoP(u, v);
+    return x > Y.minX && x < Y.maxX && y > Y.minY && y < Y.maxY && !Y.blocks.some(z => u > z.x0 && u < z.x1 && v > z.y0 && v < z.y1);
+  }
+  function pickSpot(p) { // 가까운 곳(±3칸)으로, 가는 길 중간도 막히지 않게
+    for (let k = 0; k < 40; k++) {
+      const Y = FARM.scene.yard;
+      const [u, v] = p ? [p.u + (Math.random() - .5) * 7, p.v + (Math.random() - .5) * 7] : toGrid(Y.minX + Math.random() * (Y.maxX - Y.minX), Y.minY + Math.random() * Math.min(500, Y.maxY - Y.minY));
+      if (!walkable(u, v)) continue;
+      if (p && ![.25, .5, .75].every(t => walkable(p.u + (u - p.u) * t, p.v + (v - p.v) * t))) continue;
+      return [u, v];
+    }
+    return p ? [p.u, p.v] : toGrid(FARM.scene.Wd / 2, ISO.OY + 260);
+  }
   function initAnimals() {
-    if (pets) return;
+    if (pets && pets.every(p => walkable(p.u, p.v))) return;
     pets = ANIMALS.map((a, i) => { const [u, v] = pickSpot(); return { a, u, v, tu: u, tv: v, wait: .5 + i * .7, face: i % 2 ? -1 : 1, phase: Math.random() * 6 }; });
   }
   function stepAnimals(dt) {
-    const Y = FARM.scene.yard, W = Y.xR - Y.xL, H = Y.bot - Y.top;
     pets.forEach(p => {
-      if (p.wait > 0) { p.wait -= dt; if (p.wait <= 0) [p.tu, p.tv] = pickSpot(); return; }
-      const dx = (p.tu - p.u) * W, dy = (p.tv - p.v) * H, d = Math.hypot(dx, dy), stepPx = ANIMAL_SPEED * dt;
+      if (p.wait > 0) { p.wait -= dt; if (p.wait <= 0) [p.tu, p.tv] = pickSpot(p); return; }
+      const [x0, y0] = isoP(p.u, p.v), [x1, y1] = isoP(p.tu, p.tv), dx = x1 - x0, dy = y1 - y0, d = Math.hypot(dx, dy), stepPx = ANIMAL_SPEED * dt;
       if (d <= stepPx) { p.u = p.tu; p.v = p.tv; p.wait = 1.2 + Math.random() * 2.8; return; } // 도착하면 잠깐 쉬기
-      p.u += dx / d * stepPx / W; p.v += dy / d * stepPx / H; p.phase += dt * 11;
+      const f = stepPx / d; p.u += (p.tu - p.u) * f; p.v += (p.tv - p.v) * f; p.phase += dt * 11;
       if (Math.abs(dx) > 2) p.face = dx > 0 ? 1 : -1;
     });
   }
@@ -1347,17 +1363,9 @@ details.fold > div { padding: 2px 0 14px; display: flex; flex-direction: column;
     if (!$("farmView").hidden && !reduce) farmRaf = requestAnimationFrame(farmFrame);
   }
   // 농장 밤: 전체를 푸르스름하게 어둡게 + 하늘에 달·별
-  function farmNight(g, sc, now) {
-    g.save(); g.globalCompositeOperation = "multiply"; g.fillStyle = "#5d6aa0"; g.fillRect(0, 0, sc.Wd, sc.Hv);
-    g.globalCompositeOperation = "source-over";
-    const skyH = sc.yard.top - 60, sky = g.createLinearGradient(0, 0, 0, skyH);
-    sky.addColorStop(0, "rgba(16,24,58,.75)"); sky.addColorStop(1, "rgba(16,24,58,0)"); g.fillStyle = sky; g.fillRect(0, 0, sc.Wd, skyH);
-    const r = frng(11); g.fillStyle = "#fff";
-    for (let i = 0; i < sc.Wd / 14; i++) { const x = r() * sc.Wd, y = 70 + r() * (skyH - 80); g.globalAlpha = .35 + .5 * Math.abs(Math.sin(now / 900 + i)); g.fillRect(x, y, 1.8, 1.8); }
-    g.globalAlpha = 1; const mx = sc.Wd / 2 + 110, my = 120;
-    const glow = g.createRadialGradient(mx, my, 8, mx, my, 70); glow.addColorStop(0, "rgba(255,236,190,.5)"); glow.addColorStop(1, "rgba(255,236,190,0)");
-    g.fillStyle = glow; g.fillRect(mx - 70, my - 70, 140, 140); g.fillStyle = "#fff3d2"; g.beginPath(); g.arc(mx, my, 20, 0, 7); g.fill();
-    g.restore();
+  // 농장 밤: 전체를 푸르스름하게 어둡게만 (달·별은 안 그림, 동찬 2026-12-07)
+  function farmNight(g, sc) {
+    g.save(); g.globalCompositeOperation = "multiply"; g.fillStyle = "#5d6aa0"; g.fillRect(0, 0, sc.Wd, sc.Hv); g.restore();
   }
   // ───────── 집 (상점 꾸미기 아이템, 시안 docs/references/houses/) ─────────
   // SVG 좌표: 260x220, 땅(집 밑면) y=196. 풍차 날개는 따로 그려서 돌림.
@@ -1425,7 +1433,7 @@ details.fold > div { padding: 2px 0 14px; display: flex; flex-direction: column;
     $("farmView").hidden = false; document.body.style.overflow = "hidden";
     farmHud();
     drawFarm(); const sc = $("farmScroll");
-    sc.scrollTop = 0; // 맨 위(첫 밭)부터
+    sc.scrollTop = 0; sc.scrollLeft = ISO_SIDE; // 맨 위, 좌우 가운데부터
     farmArrows();
     const all = [...S.farm, ...S.trees];
     $("farmScroll").setAttribute("aria-label", `내 농장: ${all.length ? all.map(t => `${t.goal}(${FRUITS[t.fruit ?? 0].n} ${t.days}일)`).join(", ") : "아직 나무가 없어요"}`);
@@ -1455,8 +1463,8 @@ details.fold > div { padding: 2px 0 14px; display: flex; flex-direction: column;
   // 좌우 이동: 손가락(기본 스크롤) + 마우스 끌기 + 마우스 휠 + 화살표 버튼
   const fsc = $("farmScroll");
   let drag = null, dragged = false;
-  fsc.addEventListener("pointerdown", e => { if (e.pointerType !== "mouse") return; drag = { y: e.clientY, top: fsc.scrollTop }; dragged = false; });
-  addEventListener("pointermove", e => { if (!drag) return; const dy = e.clientY - drag.y; if (Math.abs(dy) > 4) { dragged = true; fsc.classList.add("dragging"); } fsc.scrollTop = drag.top - dy; });
+  fsc.addEventListener("pointerdown", e => { if (e.pointerType !== "mouse") return; drag = { x: e.clientX, y: e.clientY, left: fsc.scrollLeft, top: fsc.scrollTop }; dragged = false; });
+  addEventListener("pointermove", e => { if (!drag) return; const dx = e.clientX - drag.x, dy = e.clientY - drag.y; if (Math.hypot(dx, dy) > 4) { dragged = true; fsc.classList.add("dragging"); } fsc.scrollLeft = drag.left - dx; fsc.scrollTop = drag.top - dy; });
   addEventListener("pointerup", () => { drag = null; fsc.classList.remove("dragging"); });
   const farmArrows = () => { $("farmLeft").hidden = $("farmRight").hidden = true; }; // 아이소메트릭 농장은 위아래 스크롤이라 좌우 화살표 안 씀
   fsc.addEventListener("scroll", farmArrows);

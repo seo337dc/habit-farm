@@ -4,7 +4,7 @@ using MiniGarden.FruitHabit.Domain;
 namespace MiniGarden.FruitHabit.Logic
 {
     /// 농장 화면 배치 규칙 — 2.5D 아이소메트릭 쿼터뷰 (웹 미리보기 isoP/isoSlot/drawFarm과 같음).
-    /// 마름모 격자: 화면 x = originX + (x - y) * TileW/2, 화면 y = originY + (x + y) * TileH/2 (TileH/TileW = 0.5 → 약 26.6°).
+    /// 위아래·좌우 스크롤. 마름모 격자: 화면 x = originX + (x - y) * TileW/2, 화면 y = originY + (x + y) * TileH/2 (TileH/TileW = 0.5 → 약 26.6°).
     /// 밭 하나 = 나무 하나(3x3칸). 내 모든 나무(농장으로 옮긴 나무 + 정원에서 키우는 나무)를 심은 날 순서로 놓고,
     /// 습관을 더 추가할 수 있으면(또는 나무가 하나도 없으면) 맨 끝에 빈 밭 1칸. 잠긴 칸 없음, 화면은 위아래 스크롤.
     public static class FarmLayout
@@ -30,9 +30,12 @@ namespace MiniGarden.FruitHabit.Logic
             public ScreenPoint(float x, float y) { this.x = x; this.y = y; }
         }
 
-        /// 고정 구역: 우물(앞 왼쪽 울타리가 트임), 동물 목장
+        /// 고정 구역: 우물(앞 왼쪽 울타리가 트임), 집 자리. 동물은 목장 없이 농장 땅을 돌아다니며 이 구역과 밭을 피함.
         public static readonly Zone Well = new Zone(8f, 5.5f, 3f, 3f);
-        public static readonly Zone Pen = new Zone(8.8f, 11f, 3.5f, 4f);
+        public static readonly Zone House = new Zone(2.5f, -1f, 5f, 4f);
+
+        /// 화면 폭 양옆으로 더 있는 땅(픽셀). 월드 폭 = 화면 폭 + SideMargin * 2, 좌우로도 밀어 봄.
+        public const float SideMargin = 160f;
 
         /// 오솔길 중심선: 격자 x ≈ 13.6 줄기를 따라 부드럽게 굽음 (화면 오른쪽 위 → 왼쪽 아래)
         public static float PathX(float y) => 13.6f + 0.6f * (float)System.Math.Sin(y * 0.35f);

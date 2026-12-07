@@ -45,7 +45,7 @@ namespace MiniGarden.Tests
             var p = FarmLayout.ToScreen(5f, 7.5f, 195f); Assert.AreEqual(115f, p.x, 1e-3); Assert.AreEqual(300f, p.y, 1e-3);
         }
 
-        [Test] public void Slots_NeverOverlap_EachOther_Well_Pen_OrPath()
+        [Test] public void Slots_NeverOverlap_EachOther_Well_House_OrPath()
         {
             var zs = new List<FarmLayout.Zone>();
             for (int i = 0; i < 40; i++)
@@ -53,12 +53,12 @@ namespace MiniGarden.Tests
                 var z = FarmLayout.SlotAt(i);
                 foreach (var o in zs) Assert.IsFalse(z.Overlaps(o), $"밭끼리 겹침 {i} {z} {o}");
                 Assert.IsFalse(z.Overlaps(FarmLayout.Well), $"우물과 겹침 {i}");
-                Assert.IsFalse(z.Overlaps(FarmLayout.Pen), $"목장과 겹침 {i}");
+                Assert.IsFalse(z.Overlaps(FarmLayout.House), $"집과 겹침 {i}");
                 for (float y = z.y0; y <= z.y1; y += .25f) // 오솔길(폭 약 ±0.7칸)을 밟지 않음
                     Assert.IsFalse(z.x0 < FarmLayout.PathX(y) + .7f && FarmLayout.PathX(y) - .7f < z.x1, $"오솔길과 겹침 {i}");
                 zs.Add(z);
             }
-            Assert.IsFalse(FarmLayout.Well.Overlaps(FarmLayout.Pen));
+            Assert.IsFalse(FarmLayout.Well.Overlaps(FarmLayout.House));
         }
 
         [Test] public void Slots_StayOnPhoneWidth()
