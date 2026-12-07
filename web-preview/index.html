@@ -216,7 +216,7 @@ details.fold > div { padding: 2px 0 14px; display: flex; flex-direction: column;
 .fh-round .disc img { width: 48px; height: 48px; }
 .fh-round .disc svg { width: 40px; height: 40px; flex: none; }
 .fh-round .lbl { margin-top: -7px; font-size: 14px; color: #fff; -webkit-text-stroke: 3px #5b4030; paint-order: stroke fill; }
-.fh-plant { left: 50%; bottom: calc(14px + env(safe-area-inset-bottom, 0px)); transform: translateX(-50%); width: 160px; height: 44px; border-radius: 14px; background: linear-gradient(#93c36a, #6fa64a); border: 2px solid #3f6a2a; box-shadow: 0 3px 0 #3f6a2a; color: #fff; font-size: 18px; -webkit-text-stroke: 3px #3f6a2a; paint-order: stroke fill; }
+.fh-plant { left: 0; right: 0; margin: 0 auto; bottom: calc(14px + env(safe-area-inset-bottom, 0px)); width: 160px; /* 가운데 맞춤을 transform으로 하면 누를 때(button:active translateY) 덮어써져서 옆으로 튐 */ height: 44px; border-radius: 14px; background: linear-gradient(#93c36a, #6fa64a); border: 2px solid #3f6a2a; box-shadow: 0 3px 0 #3f6a2a; color: #fff; font-size: 18px; -webkit-text-stroke: 3px #3f6a2a; paint-order: stroke fill; }
 .fh-plant.full { filter: grayscale(.6); opacity: .85; }
 .farm-view .shop { z-index: 6; }
 .farm-coin { background: #fff1c9 !important; color: #8a5a00 !important; font-size: 13px; }
