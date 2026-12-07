@@ -1265,9 +1265,13 @@ details.fold > div { padding: 2px 0 14px; display: flex; flex-direction: column;
       g.strokeStyle = "#5f8a37"; g.lineWidth = 1.2; g.beginPath(); g.moveTo(x + a, y + b); g.lineTo(x + a, y + b - 12); g.stroke();
       g.fillStyle = c2; g.strokeStyle = C.ink; g.lineWidth = 1; for (let k = 0; k < 5; k++) { g.beginPath(); g.arc(x + a + Math.cos(k * 1.257) * 3.2, y + b - 13 + Math.sin(k * 1.257) * 3.2, 2.4, 0, 7); g.fill(); g.stroke(); }
       g.fillStyle = "#fff3b0"; g.beginPath(); g.arc(x + a, y + b - 13, 1.6, 0, 7); g.fill(); }); });
-    for (let y = 120; y < WH - 20; y += 85) [[20 + R() * 40, y + R() * 30], [Wd - 20 - R() * 40, y + 40 + R() * 30], [ISO_SIDE - 30 + R() * 50, y + 20 + R() * 40], [Wd - ISO_SIDE + 30 - R() * 50, y + 60 + R() * 40]]
-      .forEach(([x, yy]) => { if (free(x, yy)) tree(x, yy, .85 + R() * .15); });
-    for (let i = 0; i < WH / 55; i++) { const x = 30 + R() * (Wd - 60), y = 120 + R() * (WH - 140); if (!free(x, y)) continue; (i % 3 ? flowers : bush)(x, y, .8 + R() * .15); }
+    // 가장자리 나무는 듬성듬성(2026-12-07 동찬: 나무가 너무 많음 → 정리): 왼쪽·오른쪽 끝에 번갈아 한 그루씩, 화면 안쪽 가장자리엔 드문드문
+    for (let y = 140, i = 0; y < WH - 20; y += 150, i++) {
+      const pts = [[30 + R() * 40, y + R() * 30], [Wd - 30 - R() * 40, y + 75 + R() * 30]];
+      if (i % 2 === 0) pts.push(i % 4 === 0 ? [ISO_SIDE - 20 + R() * 30, y + 40 + R() * 40] : [Wd - ISO_SIDE + 20 - R() * 30, y + 40 + R() * 40]);
+      pts.forEach(([x, yy]) => { if (free(x, yy)) tree(x, yy, .85 + R() * .15); });
+    }
+    for (let i = 0; i < WH / 120; i++) { const x = 30 + R() * (Wd - 60), y = 120 + R() * (WH - 140); if (!free(x, y)) continue; (i % 3 ? flowers : bush)(x, y, .8 + R() * .15); }
 
     g = c.getContext("2d"); g.setTransform(dpr, 0, 0, dpr, 0, 0);
     // 동물이 돌아다닐 수 있는 땅: 화면(월드) 안 + 밭·우물·집 구역 밖 (격자 좌표, 조금 넓혀서 피함)
