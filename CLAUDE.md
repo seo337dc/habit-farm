@@ -14,7 +14,7 @@
 - **규칙을 바꾸면 두 곳을 같이 고칠 것:** Unity C# (`unity/Assets/_Project/FruitHabit/Logic`) 와 웹 미리보기 (`web-preview/index.html`의 `G` 객체).
 - 커밋 메시지는 한국어, 무엇을 왜 바꿨는지.
 - 미리보기 아티팩트(https://claude.ai/artifact/4MrUmUiVEt7X7ZSzCKyZ3w)는 동찬이 다른 채팅에서 직접 고치기도 함(예: 양, 2026-12-07). **다시 배포하기 전에 아티팩트 최신 버전이 저장소와 같은지 확인**하고, 다르면 바뀐 부분을 저장소로 먼저 옮길 것(안 그러면 덮어써서 사라짐).
-- 동물·그림은 제미나이 그림을 받아 SVG로 그대로 따라 그리는 방식(동찬 선호, 2026-12-07).
+- 동물·그림은 제미나이 그림을 받아 SVG로 그대로 따라 그리는 방식(동찬 선호, 2026-12-07). 절차는 스킬 `.claude/skills/farm-animal/SKILL.md`, 도구 `tools/animal/`(compare.js 원본 비교, frames.js 동작 장면 찍기, parts/ 부위 원본).
 
 ## 폴더
 ```
@@ -28,6 +28,7 @@ unity/Assets/_Project/
   Tests/EditMode/      NUnit 테스트 (asmdef 분리)
 web-preview/index.html 규칙 확인용 웹 미리보기 (Unity 빌드 아님). 휴대폰 세로 화면, canvas로 정원 그림
 tools/logic-tests/     Unity 없이 .NET으로 로직 테스트 돌리는 프로젝트
+tools/animal/          동물 그림 따라 그리기 도구(compare.js, frames.js, parts/)
 docs/                  STRUCTURE.md, HOW-TO-RUN.md(Unity 6 LTS 실행 방법), HANDOFF.md, ECONOMY.md(재화·열매 계획), references/(시안 이미지)
 ```
 Domain/Logic은 UnityEngine을 쓰지 않음 → Unity 없이 테스트 가능하게 유지할 것.
