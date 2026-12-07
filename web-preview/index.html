@@ -1315,12 +1315,41 @@ details.fold > div { padding: 2px 0 14px; display: flex; flex-direction: column;
   // 깡충 자세(공중): 제미나이 점프 토끼 그림(docs/references/animals/rabbit-jump-gemini.jpg)을 따라 그림. 앞발은 앞으로, 뒷발은 아래로. 발이 앉은 자세보다 아래라 조금 올려 둠
   RABBIT_PARTS.leap = `<g transform="translate(0 -50)"><circle cx="641" cy="893" r="36" fill="#fffdf8" stroke="#5a3a2c" stroke-width="15" stroke-linecap="round" stroke-linejoin="round"/> <path d="M360 428 C350 330 420 222 505 210 C562 204 548 285 442 414" fill="#fffdf8" stroke="#5a3a2c" stroke-width="15" stroke-linecap="round" stroke-linejoin="round"/> <path d="M486 440 C540 330 640 280 705 290 C762 302 728 362 542 482" fill="#fffdf8" stroke="#5a3a2c" stroke-width="15" stroke-linecap="round" stroke-linejoin="round"/> <path d="M520 455 C560 380 630 336 668 340 C692 350 672 386 602 420 C566 440 536 458 520 455 Z" fill="#f4b9bd"/> <path d="M332 700 C318 770 330 860 380 915 C415 940 460 950 515 950 C575 950 615 925 622 880 C630 815 585 752 528 696 Z" fill="#fffdf8" stroke="#5a3a2c" stroke-width="15" stroke-linecap="round" stroke-linejoin="round"/> <path d="M400 925 C412 972 445 990 478 995 C482 1020 492 1048 515 1050 C540 1052 548 1030 540 998 C560 985 570 970 565 960 L470 930 Z" fill="#fffdf8"/> <path d="M400 925 C412 972 445 990 478 995 C482 1020 492 1048 515 1050 C540 1052 548 1030 540 998" fill="none" stroke="#5a3a2c" stroke-width="15" stroke-linecap="round" stroke-linejoin="round"/> <path d="M568 958 C575 1010 590 1050 615 1052 C642 1053 640 1015 626 930 L585 935 Z" fill="#fffdf8"/> <path d="M568 958 C575 1010 590 1050 615 1052 C642 1053 640 1015 626 930" fill="none" stroke="#5a3a2c" stroke-width="15" stroke-linecap="round" stroke-linejoin="round"/> <path d="M478 912 C470 955 495 988 545 998" fill="none" stroke="#5a3a2c" stroke-width="15" stroke-linecap="round" stroke-linejoin="round"/> <path d="M332 708 C298 718 262 742 247 770 C238 796 262 806 286 790 C302 780 320 770 338 760" fill="#fffdf8" stroke="#5a3a2c" stroke-width="15" stroke-linecap="round" stroke-linejoin="round"/> <path d="M396 722 C360 730 322 755 310 785 C304 810 330 816 352 802 C372 790 396 786 420 784" fill="#fffdf8" stroke="#5a3a2c" stroke-width="15" stroke-linecap="round" stroke-linejoin="round"/> <path d="M332 703 C282 692 240 645 248 595 C252 570 266 562 268 548 C282 468 348 418 420 418 C512 418 584 470 592 562 C598 622 570 672 523 696 C460 720 390 718 332 703 Z" fill="#fffdf8"/> <path d="M332 703 C282 692 240 645 248 595 C252 570 266 562 268 548 C282 468 348 418 420 418 C512 418 584 470 592 562 C598 622 570 672 523 696" fill="none" stroke="#5a3a2c" stroke-width="15" stroke-linecap="round" stroke-linejoin="round"/> <ellipse cx="312" cy="567" rx="13" ry="17" fill="#5a3a2c"/><ellipse cx="441" cy="578" rx="13" ry="17" fill="#5a3a2c"/> <path d="M352 590 Q364 586 374 591 Q366 600 363 600 Q358 598 352 590 Z" fill="#5a3a2c"/> <path d="M363 599 C362 610 352 620 340 623 M363 599 C366 612 376 620 386 627" fill="none" stroke="#5a3a2c" stroke-width="10" stroke-linecap="round"/></g>`;
   const RB_PIV = { earA: [114, 60], earB: [88, 64], tail: [66, 161] };
+  // 양(제미나이 그림을 따라 그림, 2026-12-07, docs/references/animals/sheep-gemini.jpg): 다리 4개·몸·머리·귀를 따로 움직임
+  // 원본(896x1200)은 왼쪽을 봄 → 오른쪽을 보도록 뒤집어 200x200 칸에 넣음(발끝 100,184)
+  // 털 가장자리 = 점을 시계 방향으로 이은 반원 혹(scallop)
+  const SH_INK = "#5a3a2c", SH_WOOL = "#faf0dc", SH_FACE = "#f8cfa4", SH_LEG = "#6a4a38";
+  const shBumps = (pts, close = true, k = .56) => pts.map(([x, y], i) => {
+    if (!i) return `M${x} ${y}`;
+    const [px, py] = pts[i - 1], r = Math.hypot(x - px, y - py) * k; return `A${r} ${r} 0 0 1 ${x} ${y}`;
+  }).join("") + (close ? "Z" : "");
+  const SH_ST = `stroke="${SH_INK}" stroke-width="11" stroke-linecap="round" stroke-linejoin="round"`;
+  const shLeg = (x0, x1, y0, y1) => `<path d="M${x0} ${y0} V${y1 - 18} Q${x0} ${y1} ${x0 + 18} ${y1} H${x1 - 18} Q${x1} ${y1} ${x1} ${y1 - 18} V${y0} Z" fill="${SH_LEG}" stroke="${SH_INK}" stroke-width="6" stroke-linejoin="round"/>`;
+  const SH_BODY_PTS = [[200, 520], [300, 452], [410, 440], [535, 398], [622, 392], [702, 440], [754, 506], [776, 582], [768, 660], [738, 734], [680, 784], [610, 810], [540, 836], [460, 856], [380, 848], [302, 816], [236, 780], [190, 716], [166, 640], [172, 570]];
+  const SH_HEAD_TOP = [[172, 568], [176, 470], [228, 376], [322, 310], [422, 316], [500, 362], [550, 440]];
+  const SH_BANGS = [[205, 478], [268, 450], [340, 456], [410, 470], [442, 528], [438, 592]];
+  const SHEEP_PARTS = {
+    legA: shLeg(278, 345, 760, 928),   // 원본 앞 왼쪽 다리
+    legB: shLeg(408, 480, 780, 960),   // 원본 앞 가운데 다리 (화면 맨 앞)
+    legC: shLeg(538, 596, 760, 866),   // 숨은 뒷다리
+    legD: shLeg(634, 704, 740, 888),   // 원본 오른쪽 뒷다리
+    earL: `<path d="M196 470 C170 446 128 452 120 480 C116 506 150 516 196 506 Z" fill="${SH_FACE}" stroke="${SH_INK}" stroke-width="12" stroke-linejoin="round"/>`,
+    earR: `<path d="M468 470 C492 452 538 462 552 496 C562 528 532 546 498 528 C476 516 462 492 468 470 Z" fill="${SH_FACE}" stroke="${SH_INK}" stroke-width="12" stroke-linejoin="round"/>`,
+    body: `<path d="${shBumps(SH_BODY_PTS)}" fill="${SH_WOOL}" ${SH_ST}/>`,
+    head: `<path d="${shBumps(SH_HEAD_TOP, false)} C540 520 470 600 440 640 L320 668 L200 660 C180 640 172 600 172 568 Z" fill="${SH_WOOL}"/><path d="${shBumps(SH_HEAD_TOP, false)}" fill="none" ${SH_ST}/>`
+      + `<path d="${shBumps(SH_BANGS, false, .58)} C420 622 360 646 300 640 C240 636 200 606 196 562 C194 528 198 500 205 478 Z" fill="${SH_FACE}" ${SH_ST}/>`
+      + `<ellipse cx="244" cy="523" rx="13" ry="16" fill="${SH_INK}"/><ellipse cx="362" cy="535" rx="13" ry="16" fill="${SH_INK}"/>`
+      + `<path d="M276 556 Q286 551 298 556 M287 556 V569 M266 568 Q276 584 287 569 Q298 584 308 568" fill="none" stroke="${SH_INK}" stroke-width="7" stroke-linecap="round" stroke-linejoin="round"/>`,
+  };
+  const SH_ORDER = ["legC", "legD", "legA", "legB", "body", "earL", "head", "earR"]; // 그리는 순서 (뒤 → 앞)
+  const SH_G = x => `<g transform="translate(100 184) scale(-.235 .235) translate(-470 -958)">${x}</g>`;
+  const shBox = (x, y) => [100 - (x - 470) * .235, 184 + (y - 958) * .235]; // 원본 좌표 → 200x200 칸 좌표
   const ANIMALS = [
     { n: "토끼", fi: 0, rabbit: true, svg: RB_G(RABBIT_PARTS.tail + RABBIT_PARTS.earA + RABBIT_PARTS.earB + RABBIT_PARTS.body) },
     { n: "아기 돼지", fi: 1, svg: `<ellipse cx="100" cy="144" rx="52" ry="42" fill="#f4a3b1"/><ellipse cx="100" cy="140" rx="48" ry="38" fill="#f9bcc7"/><ellipse cx="72" cy="181" rx="15" ry="8" fill="#e88b9c"/><ellipse cx="128" cy="181" rx="15" ry="8" fill="#e88b9c"/><path d="M60 76 L54 42 Q70 46 88 62 Z" fill="#f08fa1"/><path d="M140 76 L146 42 Q130 46 112 62 Z" fill="#f08fa1"/><ellipse cx="100" cy="100" rx="50" ry="42" fill="#fbc6cf"/>${A_EYE(80, 93)}${A_EYE(120, 93)}${A_BLUSH(66, 110)}${A_BLUSH(134, 110)}<ellipse cx="100" cy="111" rx="17" ry="11.5" fill="#f28ea0"/><ellipse cx="94" cy="111" rx="2.6" ry="3.8" fill="#b65468"/><ellipse cx="106" cy="111" rx="2.6" ry="3.8" fill="#b65468"/>` },
     { n: "병아리", fi: 2, svg: `<path d="M84 178 l-6 8 M84 178 l0 9 M84 178 l6 8 M116 178 l-6 8 M116 178 l0 9 M116 178 l6 8" stroke="#ff9a3c" stroke-width="3.2" stroke-linecap="round"/><path d="M97 74 C90 58 100 52 102 66 C107 54 117 60 106 76 Z" fill="#f5c21b"/><ellipse cx="100" cy="126" rx="56" ry="54" fill="#ffd84a"/><ellipse cx="100" cy="146" rx="36" ry="28" fill="#ffe88a"/><ellipse cx="48" cy="134" rx="11" ry="22" transform="rotate(25 48 134)" fill="#f5c21b"/><ellipse cx="152" cy="134" rx="11" ry="22" transform="rotate(-25 152 134)" fill="#f5c21b"/>${A_EYE(82, 110)}${A_EYE(118, 110)}${A_BLUSH(68, 126)}${A_BLUSH(132, 126)}<path d="M91 119 L109 119 L100 130 Z" fill="#ff9a3c"/>` },
     { n: "다람쥐", fi: 3, svg: `<path d="M118 178 C178 176 190 112 170 78 C155 52 120 56 126 86 C142 86 152 102 147 124 C142 148 120 152 118 178 Z" fill="#c26f33"/><path d="M132 160 C165 150 172 112 160 88" fill="none" stroke="#e5a26a" stroke-width="7" stroke-linecap="round" opacity=".7"/><ellipse cx="95" cy="146" rx="40" ry="36" fill="#d98a4a"/><ellipse cx="95" cy="154" rx="25" ry="24" fill="#f8dfbd"/><ellipse cx="74" cy="181" rx="14" ry="8" fill="#c26f33"/><ellipse cx="116" cy="181" rx="14" ry="8" fill="#c26f33"/><path d="M63 82 L58 50 L86 70 Z" fill="#c26f33"/><path d="M127 82 L132 50 L104 70 Z" fill="#c26f33"/><path d="M66 76 L64 60 L79 70 Z" fill="#f5b3b3"/><path d="M124 76 L126 60 L111 70 Z" fill="#f5b3b3"/><ellipse cx="95" cy="102" rx="41" ry="37" fill="#d98a4a"/><ellipse cx="95" cy="115" rx="22" ry="14" fill="#f8dfbd"/>${A_EYE(79, 98)}${A_EYE(111, 98)}${A_BLUSH(64, 113)}${A_BLUSH(126, 113)}<ellipse cx="95" cy="108" rx="4.5" ry="3.2" fill="#5a3426"/>${A_SMILE(88, 112)}<ellipse cx="76" cy="158" rx="8" ry="6.5" fill="#d98a4a"/><ellipse cx="114" cy="158" rx="8" ry="6.5" fill="#d98a4a"/>` },
-    { n: "양", fi: 4, svg: `<rect x="78" y="160" width="10" height="24" rx="5" fill="#6b5249"/><rect x="112" y="160" width="10" height="24" rx="5" fill="#6b5249"/><g fill="#ebe4d8">${[[58, 140], [74, 166], [100, 172], [126, 166], [142, 140], [134, 116], [66, 116]].map(([x, y]) => `<circle cx="${x}" cy="${y}" r="22"/>`).join("")}</g><g fill="#fdfaf4">${[[60, 136], [76, 160], [100, 166], [124, 160], [140, 136], [132, 114], [68, 114], [100, 140], [100, 120]].map(([x, y]) => `<circle cx="${x}" cy="${y}" r="20"/>`).join("")}</g><ellipse cx="64" cy="96" rx="15" ry="7" transform="rotate(20 64 96)" fill="#e7c9ab"/><ellipse cx="136" cy="96" rx="15" ry="7" transform="rotate(-20 136 96)" fill="#e7c9ab"/><ellipse cx="100" cy="102" rx="31" ry="33" fill="#f7e5d1"/><g fill="#fdfaf4">${[[82, 74], [100, 68], [118, 74], [90, 62], [110, 62]].map(([x, y]) => `<circle cx="${x}" cy="${y}" r="12"/>`).join("")}</g>${A_EYE(88, 102)}${A_EYE(112, 102)}${A_BLUSH(80, 115)}${A_BLUSH(120, 115)}${A_SMILE(93, 113)}` },
+    { n: "양", fi: 4, sheep: true, svg: SH_G(SH_ORDER.map(k => SHEEP_PARTS[k]).join("")) },
   ];
   ANIMALS.forEach(a => { a.img = new Image(); a.img.src = "data:image/svg+xml;charset=utf-8," + encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 200 200" width="200" height="200">${a.svg}</svg>`); });
   const RB_IMG = {}; // 토끼 부위 그림 (모두 같은 200x200 칸이라 겹쳐 그리면 원래 모양)
@@ -1387,6 +1416,70 @@ details.fold > div { padding: 2px 0 14px; display: flex; flex-direction: column;
     r.hearts.forEach(h => { if (h.t < 0) return; const a = Math.min(1, (1.4 - h.t) / .5), hy = y - (ANIMAL_H + 6 + h.t * 34) * k;
       g.save(); g.globalAlpha = a; heartPath(g, x + h.dx * k, hy, 5 * h.s * k); g.fillStyle = "#f28c9c"; g.fill(); g.lineWidth = 1.2 * k; g.strokeStyle = "#c95b70"; g.stroke(); g.restore(); });
   }
+  // 양 움직임: 쉬다가 풀 뜯기(고개 숙이고 오물오물) 또는 터벅터벅 걷기(다리 대각선으로 번갈아). 쉴 때 숨쉬기 + 2~4초마다 귀 털기.
+  // 누르면 기쁨: 제자리에서 두 번 콩콩 뛰고 털이 부풀며 하트 + "메에~"
+  const SH_IMG = {};
+  for (const k in SHEEP_PARTS) { SH_IMG[k] = new Image(); SH_IMG[k].src = "data:image/svg+xml;charset=utf-8," + encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 200 200" width="200" height="200">${SH_G(SHEEP_PARTS[k])}</svg>`); }
+  const SH_PIV = { legA: shBox(311, 772), legB: shBox(444, 792), legC: shBox(567, 772), legD: shBox(669, 752), head: shBox(330, 650), earL: shBox(196, 488), earR: shBox(472, 492) };
+  const SH = { SPEED: 22, GRAZE: [2.2, 3.8], GRAZE_P: .45, HAPPY_T: 1.4, HOP_H: 13, LEG: .32 };
+  function sheepInit(p) { p.sh = { mode: "rest", t: 0, dur: 0, ha: 0, ph: 0, flick: 2 + Math.random() * 2, fl: 0, flEar: "earL", hearts: [], baa: 0 }; p.wait = 1 + Math.random() * 2; }
+  function stepSheep(p, dt) {
+    const s = p.sh; s.t += dt;
+    s.hearts.forEach(h => h.t += dt); s.hearts = s.hearts.filter(h => h.t < 1.4);
+    s.baa = Math.max(0, s.baa - dt); s.fl = Math.max(0, s.fl - dt);
+    if ((s.flick -= dt) <= 0) { s.flick = 2 + Math.random() * 2; s.fl = .35; s.flEar = Math.random() < .5 ? "earL" : "earR"; }
+    const headTo = s.mode === "graze" && s.t < s.dur - .45 ? .5 : s.mode === "happy" ? -.12 : 0; // 풀 뜯을 땐 고개를 숙임
+    s.ha += (headTo - s.ha) * Math.min(1, dt * 5);
+    if (s.mode === "walk" || s.ph % Math.PI > .05) s.ph += dt * 9; // 걸음 멈추면 다리가 모일 때까지만 마저 움직임
+    if (s.mode !== "walk" && s.ph % Math.PI < .25) s.ph -= s.ph % Math.PI;
+    if (s.mode === "happy" || s.mode === "graze") { if (s.t >= (s.mode === "happy" ? SH.HAPPY_T : s.dur)) { s.mode = "rest"; s.t = 0; p.wait = 1 + Math.random() * 2; } return; }
+    if (s.mode === "rest") {
+      if ((p.wait -= dt) > 0) return;
+      s.t = 0;
+      if (Math.random() < SH.GRAZE_P) { s.mode = "graze"; s.dur = SH.GRAZE[0] + Math.random() * (SH.GRAZE[1] - SH.GRAZE[0]); return; }
+      [p.tu, p.tv] = pickSpot(p); s.mode = "walk"; return;
+    }
+    const [x0, y0] = isoP(p.u, p.v), [x1, y1] = isoP(p.tu, p.tv), dx = x1 - x0, d = Math.hypot(dx, y1 - y0), stepPx = SH.SPEED * dt;
+    if (Math.abs(dx) > 2) p.face = dx > 0 ? 1 : -1;
+    if (d <= stepPx) { p.u = p.tu; p.v = p.tv; s.mode = "rest"; s.t = 0; p.wait = 1.5 + Math.random() * 2.5; return; }
+    const f = stepPx / d; p.u += (p.tu - p.u) * f; p.v += (p.tv - p.v) * f;
+  }
+  function sheepHappy(p) {
+    const s = p.sh; if (!s) return; s.mode = "happy"; s.t = 0; s.baa = 1.3;
+    for (let i = 0; i < 4; i++) s.hearts.push({ t: -i * .14, dx: (Math.random() - .5) * 48, s: .8 + Math.random() * .5 });
+  }
+  function drawSheep(g, p, x, y, k, now) {
+    const s = p.sh, sc = ANIMAL_H / 200;
+    let lift = 0, sx = 1, sy = 1, legs = [0, 0, 0, 0], ears = 0;
+    const w = Math.sin(s.ph);
+    if (s.mode === "happy") { // 콩콩: 공중에선 다리를 앞뒤로 벌리고 털이 부풂, 내려앉을 땐 찌그러짐
+      const u = s.t / SH.HAPPY_T * 2.4, f = u % 1, air = u < 2 ? 4 * f * (1 - f) : 0;
+      lift = SH.HOP_H * air; legs = [-.3 * air, -.3 * air, .3 * air, .3 * air]; ears = .25;
+      if (u < 2 && (f < .12 || f > .88)) { sx = 1.07; sy = .92; } else { sx = 1 + .05 * air; sy = 1 + .03 * air; }
+    } else {
+      legs = [w * SH.LEG, -w * SH.LEG, -w * SH.LEG, w * SH.LEG];
+      lift = Math.abs(Math.sin(s.ph)) * 2.2;
+      const b = Math.sin(now / 1700 * Math.PI * 2 + p.phase); sy = 1 + .018 * b; sx = 1 - .008 * b; // 숨쉬기
+    }
+    lift *= k;
+    g.fillStyle = "rgba(40,60,20,.2)"; g.beginPath(); g.ellipse(x, y, Math.max(8, 22 - lift * .4) * k, Math.max(2, 6 - lift * .1) * k, 0, 0, 7); g.fill();
+    g.save(); g.translate(x, y - lift); g.scale(p.face * sx * k, sy * k);
+    const part = (key, a) => { const im = SH_IMG[key]; if (!im.complete) return; g.save();
+      if (a) { const [px, py] = SH_PIV[key], ox = (px - 100) * sc, oy = (py - 184) * sc; g.translate(ox, oy); g.rotate(a); g.translate(-ox, -oy); }
+      g.drawImage(im, -100 * sc, -184 * sc, 200 * sc, 200 * sc); g.restore(); };
+    part("legC", legs[2]); part("legD", legs[3]); part("legA", legs[0]); part("legB", legs[1]);
+    part("body", 0);
+    const chew = s.ha > .35 ? Math.sin(now / 85) * .035 : 0; // 오물오물
+    const fl = s.fl > 0 ? Math.sin((1 - s.fl / .35) * Math.PI * 2) * .3 : 0; // 귀 털기 (파닥)
+    g.save(); { const [px, py] = SH_PIV.head, ox = (px - 100) * sc, oy = (py - 184) * sc; g.translate(ox + s.ha * 6 * sc, oy + s.ha * 26 * sc); g.rotate(s.ha + chew); g.translate(-ox, -oy); } // 숙일 때 머리가 앞·아래로 내려감
+    part("earL", -ears + (s.flEar === "earL" ? fl : 0) + s.ha * .3);
+    part("head", 0);
+    part("earR", ears + (s.flEar === "earR" ? fl : 0));
+    g.restore(); g.restore();
+    drawHearts(g, s, x, y, k);
+    if (s.baa > 0) { const a = Math.min(1, s.baa / .4), ty = y - (ANIMAL_H + 14 + (1.3 - s.baa) * 16) * k;
+      g.save(); g.globalAlpha = a; g.font = `400 ${15 * k}px Jua, sans-serif`; g.textAlign = "center"; g.lineWidth = 4 * k; g.strokeStyle = "#fffdf6"; g.strokeText("메에~", x + 18 * p.face * k, ty); g.fillStyle = "#5b4030"; g.fillText("메에~", x + 18 * p.face * k, ty); g.restore(); }
+  }
   const ANIMAL_H = 58, ANIMAL_SPEED = 34; // 화면 크기(px), 걷는 속도(px/초)
   let pets = null, farmRaf = 0, farmLast = 0;
   // 마당 좌표 (u: 왼→오른 0~1, v: 뒤→앞 0~1) → 화면 좌표. 마당이 비스듬해서 앞쪽일수록 왼쪽으로 밀림
@@ -1409,11 +1502,12 @@ details.fold > div { padding: 2px 0 14px; display: flex; flex-direction: column;
   }
   function initAnimals() {
     if (pets && pets.every(p => walkable(p.u, p.v))) return;
-    pets = ANIMALS.map((a, i) => { const [u, v] = pickSpot(); const p = { a, u, v, tu: u, tv: v, wait: .5 + i * .7, face: i % 2 ? -1 : 1, phase: Math.random() * 6 }; if (a.rabbit) rabbitInit(p); return p; });
+    pets = ANIMALS.map((a, i) => { const [u, v] = pickSpot(); const p = { a, u, v, tu: u, tv: v, wait: .5 + i * .7, face: i % 2 ? -1 : 1, phase: Math.random() * 6 }; if (a.rabbit) rabbitInit(p); if (a.sheep) sheepInit(p); return p; });
   }
   function stepAnimals(dt) {
     pets.forEach(p => {
       if (p.rb) return stepRabbit(p, dt);
+      if (p.sh) return stepSheep(p, dt);
       if (p.wait > 0) { p.wait -= dt; if (p.wait <= 0) [p.tu, p.tv] = pickSpot(p); return; }
       const [x0, y0] = isoP(p.u, p.v), [x1, y1] = isoP(p.tu, p.tv), dx = x1 - x0, dy = y1 - y0, d = Math.hypot(dx, dy), stepPx = ANIMAL_SPEED * dt;
       if (d <= stepPx) { p.u = p.tu; p.v = p.tv; p.wait = 1.2 + Math.random() * 2.8; return; } // 도착하면 잠깐 쉬기
@@ -1428,7 +1522,7 @@ details.fold > div { padding: 2px 0 14px; display: flex; flex-direction: column;
     const g = sc.g; g.clearRect(0, 0, sc.Wd, sc.Hv); g.drawImage(sc.bgC, 0, 0, sc.Wd, sc.Hv);
     const s = ANIMAL_H / 200;
     FARM.pets = pets.map(p => { const [x, y] = yardXY(p.u, p.v); return { p, x, y }; });
-    const petDraws = FARM.pets.map(({ p, x, y }) => ({ y, f: () => { const k = sc.yard.sAt(y); if (p.rb) return drawRabbit(g, p, x, y, k, now);
+    const petDraws = FARM.pets.map(({ p, x, y }) => ({ y, f: () => { const k = sc.yard.sAt(y); if (p.rb) return drawRabbit(g, p, x, y, k, now); if (p.sh) return drawSheep(g, p, x, y, k, now);
       const moving = p.wait <= 0, hop = moving ? Math.abs(Math.sin(p.phase)) * 5 : 0, squish = moving ? 1 - Math.abs(Math.sin(p.phase)) * .04 : 1 + Math.sin(now / 600 + p.phase) * .015;
       g.fillStyle = "rgba(40,60,20,.2)"; g.beginPath(); g.ellipse(x, y, (17 - hop) * k, 5 * k, 0, 0, 7); g.fill();
       g.save(); g.translate(x, y - hop); g.scale(p.face * (2 - squish) * k, squish * k);
@@ -1552,7 +1646,7 @@ details.fold > div { padding: 2px 0 14px; display: flex; flex-direction: column;
     const r = $("farmCanvas").getBoundingClientRect(), x = e.clientX - r.left, y = e.clientY - r.top;
     if (dragged) { dragged = false; return; } // 끌어서 옮긴 거면 누른 걸로 안 봄
     const pet = (FARM.pets || []).find(q => Math.abs(x - q.x) < 24 && y > q.y - ANIMAL_H && y < q.y + 6);
-    if (pet) { if (pet.p.rb) rabbitHappy(pet.p); else pet.p.wait = 1.5; toast(`${pet.p.a.n} · 좋아하는 열매: ${FRUITS[pet.p.a.fi].n}`); return; }
+    if (pet) { if (pet.p.rb) rabbitHappy(pet.p); else if (pet.p.sh) sheepHappy(pet.p); else pet.p.wait = 1.5; toast(`${pet.p.a.n} · 좋아하는 열매: ${FRUITS[pet.p.a.fi].n}`); return; }
     const hit = FARM.plots.find(p => Math.abs(x - p.x) < 70 && y > p.y - FARM.TREE_H && y < p.y + 70);
     if (!hit) return;
     if (hit.it.empty) plantFromFarm(); else if (hit.it.growing) { // 키우는 나무를 누르면 정원에서 그 나무로
