@@ -1344,10 +1344,22 @@ details.fold > div { padding: 2px 0 14px; display: flex; flex-direction: column;
   const SH_ORDER = ["legC", "legD", "legA", "legB", "body", "earL", "head", "earR"]; // 그리는 순서 (뒤 → 앞)
   const SH_G = x => `<g transform="translate(100 184) scale(-.235 .235) translate(-470 -958)">${x}</g>`;
   const shBox = (x, y) => [100 - (x - 470) * .235, 184 + (y - 958) * .235]; // 원본 좌표 → 200x200 칸 좌표
+  // 병아리(제미나이 그림을 따라 그림, 2026-12-07, docs/references/animals/chick-gemini.jpg): 뒷날개·다리 2개·몸·날개 줄을 따로 움직임
+  // 원본(880x1180)은 왼쪽을 봄 → 오른쪽을 보도록 뒤집어 200x200 칸에 넣음(발끝 100,184). 토끼보다 작게(.18)
+  const CHICK_PARTS = {
+    wingBack: `<path d="M222 572 C176 590 160 690 194 734 C208 750 226 748 238 736 Z" fill="#f9df7e" stroke="#5a3a2c" stroke-width="12" stroke-linecap="round" stroke-linejoin="round"/>`,
+    legL: `<path d="M377 850 L377 900 L403 900 L403 850 Z" fill="#f6a04d" stroke="#5a3a2c" stroke-width="10" stroke-linecap="round" stroke-linejoin="round"/><path d="M406 895 C374 898 328 900 312 913 C300 928 322 936 345 927 C334 942 345 952 364 945 C394 937 418 930 420 909 Z" fill="#f6a04d" stroke="#5a3a2c" stroke-width="10" stroke-linecap="round" stroke-linejoin="round"/>`,
+    legR: `<path d="M514 850 L514 908 L540 908 L540 850 Z" fill="#f6a04d" stroke="#5a3a2c" stroke-width="10" stroke-linecap="round" stroke-linejoin="round"/><path d="M546 904 C514 907 468 914 453 928 C443 945 465 951 488 941 C479 958 490 966 510 957 C538 947 560 939 559 917 Z" fill="#f6a04d" stroke="#5a3a2c" stroke-width="10" stroke-linecap="round" stroke-linejoin="round"/>`,
+    body: `<path d="M212 590 C190 470 240 318 410 298 C540 282 625 370 632 518 C650 545 668 582 692 580 C722 572 746 582 746 612 C746 700 682 810 562 850 C470 878 330 872 262 802 C226 765 210 690 212 590 Z" fill="#f9df7e" stroke="#5a3a2c" stroke-width="12" stroke-linecap="round" stroke-linejoin="round"/> <ellipse cx="256" cy="481" rx="14" ry="18" fill="#5a3a2c"/><ellipse cx="414" cy="488" rx="14" ry="18" fill="#5a3a2c"/> <path d="M290 515 C300 498 318 490 330 492 C342 500 348 508 346 516 C330 524 302 524 290 515 Z" fill="#f6a04d" stroke="#5a3a2c" stroke-width="9" stroke-linecap="round" stroke-linejoin="round"/>`,
+    wing: `<path d="M480 636 C482 700 540 742 612 738 C660 735 690 700 670 670 C662 662 648 664 645 666 C665 650 660 620 604 598" fill="none" stroke="#5a3a2c" stroke-width="12" stroke-linecap="round" stroke-linejoin="round"/>`,
+  };
+  const CK_ORDER = ["wingBack", "legL", "legR", "body", "wing"]; // 그리는 순서 (뒤 → 앞)
+  const CK_G = x => `<g transform="translate(100 184) scale(-.18 .18) translate(-440 -962)">${x}</g>`;
+  const ckBox = (x, y) => [100 - (x - 440) * .18, 184 + (y - 962) * .18]; // 원본 좌표 → 200x200 칸 좌표
   const ANIMALS = [
     { n: "토끼", fi: 0, rabbit: true, svg: RB_G(RABBIT_PARTS.tail + RABBIT_PARTS.earA + RABBIT_PARTS.earB + RABBIT_PARTS.body) },
     { n: "아기 돼지", fi: 1, svg: `<ellipse cx="100" cy="144" rx="52" ry="42" fill="#f4a3b1"/><ellipse cx="100" cy="140" rx="48" ry="38" fill="#f9bcc7"/><ellipse cx="72" cy="181" rx="15" ry="8" fill="#e88b9c"/><ellipse cx="128" cy="181" rx="15" ry="8" fill="#e88b9c"/><path d="M60 76 L54 42 Q70 46 88 62 Z" fill="#f08fa1"/><path d="M140 76 L146 42 Q130 46 112 62 Z" fill="#f08fa1"/><ellipse cx="100" cy="100" rx="50" ry="42" fill="#fbc6cf"/>${A_EYE(80, 93)}${A_EYE(120, 93)}${A_BLUSH(66, 110)}${A_BLUSH(134, 110)}<ellipse cx="100" cy="111" rx="17" ry="11.5" fill="#f28ea0"/><ellipse cx="94" cy="111" rx="2.6" ry="3.8" fill="#b65468"/><ellipse cx="106" cy="111" rx="2.6" ry="3.8" fill="#b65468"/>` },
-    { n: "병아리", fi: 2, svg: `<path d="M84 178 l-6 8 M84 178 l0 9 M84 178 l6 8 M116 178 l-6 8 M116 178 l0 9 M116 178 l6 8" stroke="#ff9a3c" stroke-width="3.2" stroke-linecap="round"/><path d="M97 74 C90 58 100 52 102 66 C107 54 117 60 106 76 Z" fill="#f5c21b"/><ellipse cx="100" cy="126" rx="56" ry="54" fill="#ffd84a"/><ellipse cx="100" cy="146" rx="36" ry="28" fill="#ffe88a"/><ellipse cx="48" cy="134" rx="11" ry="22" transform="rotate(25 48 134)" fill="#f5c21b"/><ellipse cx="152" cy="134" rx="11" ry="22" transform="rotate(-25 152 134)" fill="#f5c21b"/>${A_EYE(82, 110)}${A_EYE(118, 110)}${A_BLUSH(68, 126)}${A_BLUSH(132, 126)}<path d="M91 119 L109 119 L100 130 Z" fill="#ff9a3c"/>` },
+    { n: "병아리", fi: 2, chick: true, svg: CK_G(CK_ORDER.map(k => CHICK_PARTS[k]).join("")) },
     { n: "다람쥐", fi: 3, svg: `<path d="M118 178 C178 176 190 112 170 78 C155 52 120 56 126 86 C142 86 152 102 147 124 C142 148 120 152 118 178 Z" fill="#c26f33"/><path d="M132 160 C165 150 172 112 160 88" fill="none" stroke="#e5a26a" stroke-width="7" stroke-linecap="round" opacity=".7"/><ellipse cx="95" cy="146" rx="40" ry="36" fill="#d98a4a"/><ellipse cx="95" cy="154" rx="25" ry="24" fill="#f8dfbd"/><ellipse cx="74" cy="181" rx="14" ry="8" fill="#c26f33"/><ellipse cx="116" cy="181" rx="14" ry="8" fill="#c26f33"/><path d="M63 82 L58 50 L86 70 Z" fill="#c26f33"/><path d="M127 82 L132 50 L104 70 Z" fill="#c26f33"/><path d="M66 76 L64 60 L79 70 Z" fill="#f5b3b3"/><path d="M124 76 L126 60 L111 70 Z" fill="#f5b3b3"/><ellipse cx="95" cy="102" rx="41" ry="37" fill="#d98a4a"/><ellipse cx="95" cy="115" rx="22" ry="14" fill="#f8dfbd"/>${A_EYE(79, 98)}${A_EYE(111, 98)}${A_BLUSH(64, 113)}${A_BLUSH(126, 113)}<ellipse cx="95" cy="108" rx="4.5" ry="3.2" fill="#5a3426"/>${A_SMILE(88, 112)}<ellipse cx="76" cy="158" rx="8" ry="6.5" fill="#d98a4a"/><ellipse cx="114" cy="158" rx="8" ry="6.5" fill="#d98a4a"/>` },
     { n: "양", fi: 4, sheep: true, svg: SH_G(SH_ORDER.map(k => SHEEP_PARTS[k]).join("")) },
   ];
@@ -1418,6 +1430,68 @@ details.fold > div { padding: 2px 0 14px; display: flex; flex-direction: column;
   }
   // 양 움직임: 쉬다가 풀 뜯기(고개 숙이고 오물오물) 또는 터벅터벅 걷기(다리 대각선으로 번갈아). 쉴 때 숨쉬기 + 2~4초마다 귀 털기.
   // 누르면 기쁨: 제자리에서 두 번 콩콩 뛰고 털이 부풀며 하트 + "메에~"
+  // 병아리 움직임: 쉬기(숨쉬기·가끔 고개 갸웃) → 모이 쪼기(몸을 앞으로 콕콕 2~4번) 또는 아장아장 걷기(몸을 좌우로 뒤뚱, 다리 번갈아 들기).
+  // 누르면 기쁨: 날개를 파닥이며 두 번 콩콩 뛰고 하트 + "삐약!"
+  const CK_IMG = {};
+  for (const k in CHICK_PARTS) { CK_IMG[k] = new Image(); CK_IMG[k].src = "data:image/svg+xml;charset=utf-8," + encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 200 200" width="200" height="200">${CK_G(CHICK_PARTS[k])}</svg>`); }
+  const CK_PIV = { body: ckBox(470, 860), wing: ckBox(500, 625), wingBack: ckBox(225, 600), legL: ckBox(390, 860), legR: ckBox(527, 860) };
+  const CK = { SPEED: 26, PECK_P: .5, PECK_T: .32, HAPPY_T: 1.3, HOP_H: 12 };
+  function chickInit(p) { p.ck = { mode: "rest", t: 0, dur: 0, ph: 0, tilt: 0, tiltT: 2 + Math.random() * 2, hearts: [], baa: 0 }; p.wait = 1 + Math.random() * 2; }
+  function stepChick(p, dt) {
+    const c = p.ck; c.t += dt;
+    c.hearts.forEach(h => h.t += dt); c.hearts = c.hearts.filter(h => h.t < 1.4);
+    c.baa = Math.max(0, c.baa - dt);
+    if ((c.tiltT -= dt) <= 0) { c.tiltT = 2.5 + Math.random() * 2.5; c.tilt = .8; } // 고개 갸웃
+    c.tilt = Math.max(0, c.tilt - dt);
+    if (c.mode === "walk") c.ph += dt * 14;
+    if (c.mode === "happy" || c.mode === "peck") { if (c.t >= c.dur) { c.mode = "rest"; c.t = 0; p.wait = 1 + Math.random() * 2; } return; }
+    if (c.mode === "rest") {
+      if ((p.wait -= dt) > 0) return;
+      c.t = 0;
+      if (Math.random() < CK.PECK_P) { c.mode = "peck"; c.dur = CK.PECK_T * (2 + Math.floor(Math.random() * 3)); return; }
+      [p.tu, p.tv] = pickSpot(p); c.mode = "walk"; c.ph = 0; return;
+    }
+    const [x0, y0] = isoP(p.u, p.v), [x1, y1] = isoP(p.tu, p.tv), dx = x1 - x0, d = Math.hypot(dx, y1 - y0), stepPx = CK.SPEED * dt;
+    if (Math.abs(dx) > 2) p.face = dx > 0 ? 1 : -1;
+    if (d <= stepPx) { p.u = p.tu; p.v = p.tv; c.mode = "rest"; c.t = 0; p.wait = 1.2 + Math.random() * 2.3; return; }
+    const f = stepPx / d; p.u += (p.tu - p.u) * f; p.v += (p.tv - p.v) * f;
+  }
+  function chickHappy(p) {
+    const c = p.ck; if (!c) return; c.mode = "happy"; c.t = 0; c.dur = CK.HAPPY_T; c.baa = 1.2;
+    for (let i = 0; i < 4; i++) c.hearts.push({ t: -i * .14, dx: (Math.random() - .5) * 40, s: .7 + Math.random() * .4 });
+  }
+  function drawChick(g, p, x, y, k, now) {
+    const c = p.ck, sc = ANIMAL_H / 200;
+    let lift = 0, sx = 1, sy = 1, lean = 0, legL = 0, legR = 0, wing = 0;
+    if (c.mode === "happy") { // 파닥파닥 콩콩
+      const u = c.t / CK.HAPPY_T * 2.2, f = u % 1, air = u < 2 ? 4 * f * (1 - f) : 0;
+      lift = CK.HOP_H * air; wing = -.55 * Math.abs(Math.sin(now / 55));
+      if (u < 2 && (f < .12 || f > .88)) { sx = 1.08; sy = .9; } else { sx = 1 - .03 * air; sy = 1 + .05 * air; }
+    } else if (c.mode === "peck") { // 콕콕: 몸 전체를 앞으로 숙였다 올리기
+      const f = (c.t % CK.PECK_T) / CK.PECK_T; lean = .42 * Math.sin(Math.PI * f) ** 2;
+    } else if (c.mode === "walk") { // 뒤뚱뒤뚱: 몸을 좌우로 기울이고 다리를 번갈아 듦
+      const w = Math.sin(c.ph); lean = .09 * w; lift = Math.abs(w) * 2.2;
+      legL = Math.max(0, w) * 5; legR = Math.max(0, -w) * 5;
+    } else {
+      const b = Math.sin(now / 1500 * Math.PI * 2 + p.phase); sy = 1 + .02 * b; sx = 1 - .01 * b; // 숨쉬기
+      if (c.tilt > 0) lean = -.12 * Math.sin(Math.PI * c.tilt / .8); // 고개 갸웃 (뒤로 살짝)
+    }
+    lift *= k;
+    g.fillStyle = "rgba(40,60,20,.2)"; g.beginPath(); g.ellipse(x, y, Math.max(6, 15 - lift * .4) * k, Math.max(2, 4.5 - lift * .1) * k, 0, 0, 7); g.fill();
+    g.save(); g.translate(x, y - lift); g.scale(p.face * sx * k, sy * k);
+    const img = (key) => { const im = CK_IMG[key]; if (im.complete) g.drawImage(im, -100 * sc, -184 * sc, 200 * sc, 200 * sc); };
+    const rot = (key, a) => { const [px, py] = CK_PIV[key], ox = (px - 100) * sc, oy = (py - 184) * sc; g.translate(ox, oy); g.rotate(a); g.translate(-ox, -oy); };
+    g.save(); g.translate(0, -legL * sc * 2); img("legL"); g.restore();
+    g.save(); g.translate(0, -legR * sc * 2); img("legR"); g.restore();
+    g.save(); rot("body", lean); // 몸·날개는 엉덩이를 기준으로 함께 기울어짐
+    g.save(); rot("wingBack", -wing * .8); img("wingBack"); g.restore();
+    img("body");
+    g.save(); rot("wing", wing); img("wing"); g.restore();
+    g.restore(); g.restore();
+    drawHearts(g, c, x, y, k);
+    if (c.baa > 0) { const a = Math.min(1, c.baa / .4), ty = y - (ANIMAL_H * .7 + 14 + (1.2 - c.baa) * 16) * k;
+      g.save(); g.globalAlpha = a; g.font = `400 ${14 * k}px Jua, sans-serif`; g.textAlign = "center"; g.lineWidth = 4 * k; g.strokeStyle = "#fffdf6"; g.strokeText("삐약!", x + 16 * p.face * k, ty); g.fillStyle = "#5b4030"; g.fillText("삐약!", x + 16 * p.face * k, ty); g.restore(); }
+  }
   const SH_IMG = {};
   for (const k in SHEEP_PARTS) { SH_IMG[k] = new Image(); SH_IMG[k].src = "data:image/svg+xml;charset=utf-8," + encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 200 200" width="200" height="200">${SH_G(SHEEP_PARTS[k])}</svg>`); }
   const SH_PIV = { legA: shBox(311, 772), legB: shBox(444, 792), legC: shBox(567, 772), legD: shBox(669, 752), head: shBox(330, 650), earL: shBox(196, 488), earR: shBox(472, 492) };
@@ -1502,12 +1576,13 @@ details.fold > div { padding: 2px 0 14px; display: flex; flex-direction: column;
   }
   function initAnimals() {
     if (pets && pets.every(p => walkable(p.u, p.v))) return;
-    pets = ANIMALS.map((a, i) => { const [u, v] = pickSpot(); const p = { a, u, v, tu: u, tv: v, wait: .5 + i * .7, face: i % 2 ? -1 : 1, phase: Math.random() * 6 }; if (a.rabbit) rabbitInit(p); if (a.sheep) sheepInit(p); return p; });
+    pets = ANIMALS.map((a, i) => { const [u, v] = pickSpot(); const p = { a, u, v, tu: u, tv: v, wait: .5 + i * .7, face: i % 2 ? -1 : 1, phase: Math.random() * 6 }; if (a.rabbit) rabbitInit(p); if (a.sheep) sheepInit(p); if (a.chick) chickInit(p); return p; });
   }
   function stepAnimals(dt) {
     pets.forEach(p => {
       if (p.rb) return stepRabbit(p, dt);
       if (p.sh) return stepSheep(p, dt);
+      if (p.ck) return stepChick(p, dt);
       if (p.wait > 0) { p.wait -= dt; if (p.wait <= 0) [p.tu, p.tv] = pickSpot(p); return; }
       const [x0, y0] = isoP(p.u, p.v), [x1, y1] = isoP(p.tu, p.tv), dx = x1 - x0, dy = y1 - y0, d = Math.hypot(dx, dy), stepPx = ANIMAL_SPEED * dt;
       if (d <= stepPx) { p.u = p.tu; p.v = p.tv; p.wait = 1.2 + Math.random() * 2.8; return; } // 도착하면 잠깐 쉬기
@@ -1522,7 +1597,7 @@ details.fold > div { padding: 2px 0 14px; display: flex; flex-direction: column;
     const g = sc.g; g.clearRect(0, 0, sc.Wd, sc.Hv); g.drawImage(sc.bgC, 0, 0, sc.Wd, sc.Hv);
     const s = ANIMAL_H / 200;
     FARM.pets = pets.map(p => { const [x, y] = yardXY(p.u, p.v); return { p, x, y }; });
-    const petDraws = FARM.pets.map(({ p, x, y }) => ({ y, f: () => { const k = sc.yard.sAt(y); if (p.rb) return drawRabbit(g, p, x, y, k, now); if (p.sh) return drawSheep(g, p, x, y, k, now);
+    const petDraws = FARM.pets.map(({ p, x, y }) => ({ y, f: () => { const k = sc.yard.sAt(y); if (p.rb) return drawRabbit(g, p, x, y, k, now); if (p.sh) return drawSheep(g, p, x, y, k, now); if (p.ck) return drawChick(g, p, x, y, k, now);
       const moving = p.wait <= 0, hop = moving ? Math.abs(Math.sin(p.phase)) * 5 : 0, squish = moving ? 1 - Math.abs(Math.sin(p.phase)) * .04 : 1 + Math.sin(now / 600 + p.phase) * .015;
       g.fillStyle = "rgba(40,60,20,.2)"; g.beginPath(); g.ellipse(x, y, (17 - hop) * k, 5 * k, 0, 0, 7); g.fill();
       g.save(); g.translate(x, y - hop); g.scale(p.face * (2 - squish) * k, squish * k);
@@ -1646,7 +1721,7 @@ details.fold > div { padding: 2px 0 14px; display: flex; flex-direction: column;
     const r = $("farmCanvas").getBoundingClientRect(), x = e.clientX - r.left, y = e.clientY - r.top;
     if (dragged) { dragged = false; return; } // 끌어서 옮긴 거면 누른 걸로 안 봄
     const pet = (FARM.pets || []).find(q => Math.abs(x - q.x) < 24 && y > q.y - ANIMAL_H && y < q.y + 6);
-    if (pet) { if (pet.p.rb) rabbitHappy(pet.p); else if (pet.p.sh) sheepHappy(pet.p); else pet.p.wait = 1.5; toast(`${pet.p.a.n} · 좋아하는 열매: ${FRUITS[pet.p.a.fi].n}`); return; }
+    if (pet) { if (pet.p.rb) rabbitHappy(pet.p); else if (pet.p.sh) sheepHappy(pet.p); else if (pet.p.ck) chickHappy(pet.p); else pet.p.wait = 1.5; toast(`${pet.p.a.n} · 좋아하는 열매: ${FRUITS[pet.p.a.fi].n}`); return; }
     const hit = FARM.plots.find(p => Math.abs(x - p.x) < 70 && y > p.y - FARM.TREE_H && y < p.y + 70);
     if (!hit) return;
     if (hit.it.empty) plantFromFarm(); else if (hit.it.growing) { // 키우는 나무를 누르면 정원에서 그 나무로
