@@ -233,6 +233,7 @@ details.fold > div { padding: 2px 0 14px; display: flex; flex-direction: column;
         <button class="btn-line" id="resetAll">처음부터 다시<small>모든 기록 지우기</small></button>
       </div>
       <button class="btn-soft" id="dayAchieve" style="width:100%;margin-top:8px">하루 넘기고 목표 달성<small>다음 날로 넘어가 달성 +100, 물 주기 +20까지 해요</small></button>
+      <button class="btn-soft" id="skyMode" style="width:100%;margin-top:8px"></button>
       <button class="btn-soft" id="readyHarvest" style="width:100%;margin-top:8px">바로 수확 가능 상태로<small>7일 달성, 700 XP로 맞춰요</small></button>
       <p class="note">목표를 안 하고 2번 넘기면 시듦 주의, 3번 이상이면 심각한 시듦이에요. 광고는 가짜이고 기록은 이 브라우저에만 남아요.</p>
       <ul class="log" id="log"></ul>
@@ -409,6 +410,11 @@ details.fold > div { padding: 2px 0 14px; display: flex; flex-direction: column;
   const cv = document.getElementById("scene"); let ctx = cv.getContext("2d");
   const W = 360, H = 450, GROUND = 352;
   const reduce = matchMedia("(prefers-reduced-motion: reduce)").matches;
+  // 밤 화면: 실제 한국 시간 19시~6시 (2026-12-07). 테스트 도구에서 자동/밤/낮을 고를 수 있음(이 브라우저에만 저장)
+  const NIGHT_FROM = 19, NIGHT_TO = 6;
+  const kstHour = () => new Date(Date.now() + 9 * 3600000).getUTCHours();
+  let skyMode = (() => { try { return localStorage.getItem("fh-sky") || "auto"; } catch { return "auto"; } })();
+  const isNight = () => skyMode === "night" || (skyMode === "auto" && (kstHour() >= NIGHT_FROM || kstHour() < NIGHT_TO));
   const isDark = () => { const a = document.documentElement.dataset.theme; return a ? a === "dark" : matchMedia("(prefers-color-scheme: dark)").matches; };
   let scale = 1, time = 0, particles = [], shownGrowth = null, wiltShown = 0, canTilt = 0;
 
@@ -467,9 +473,9 @@ details.fold > div { padding: 2px 0 14px; display: flex; flex-direction: column;
   }
 
   function drawSky(w) {
-    const dark = isDark();
+    const dark = isNight();
     const top = dark ? mix("#1c2a4a", "#2a2b33", w * .6) : mix("#7cc4ec", "#a9b4b8", w * .55);
-    const bot = dark ? mix("#d98a6a", "#5f5a58", w * .6) : mix("#e6f5ff", "#d9dcd6", w * .55);
+    const bot = dark ? mix("#4a4f80", "#3f3f4a", w * .6) : mix("#e6f5ff", "#d9dcd6", w * .55);
     const g = ctx.createLinearGradient(0, 0, 0, GROUND); g.addColorStop(0, top); g.addColorStop(1, bot);
     ctx.fillStyle = g; ctx.fillRect(0, 0, W, H);
     const sx = 292, sy = 92;
@@ -496,7 +502,7 @@ details.fold > div { padding: 2px 0 14px; display: flex; flex-direction: column;
   const flowers = (() => { const r = rng(9), a = []; for (let i = 0; i < 9; i++) a.push({ x: 20 + r() * (W - 40), y: GROUND + 18 + r() * 60, c: ["#ffffff", "#ffd4e5", "#fff2a8", "#cfe3ff"][i % 4] }); return a; })();
 
   function drawLand(w) {
-    const dark = isDark();
+    const dark = isNight();
     ctx.fillStyle = dark ? "#2c3d33" : mix("#a8d79a", "#b9bfa5", w * .6);
     ctx.beginPath(); ctx.moveTo(0, GROUND - 40);
     for (let x = 0; x <= W; x += 10) ctx.lineTo(x, GROUND - 46 + Math.sin(x / 50) * 12 + Math.sin(x / 23) * 4);
@@ -1000,6 +1006,10 @@ details.fold > div { padding: 2px 0 14px; display: flex; flex-direction: column;
 
   window.__fh = { G, S: () => S, refresh, today, render };
   $("openFarm").onclick = () => openFarm();
+  const SKY_LABEL = { auto: ["하늘: 자동 (실제 시간)", `한국 시간 ${NIGHT_FROM}시~${NIGHT_TO}시는 밤이에요. 누르면 '밤으로 보기'`], night: ["하늘: 밤으로 보기", "누르면 '낮으로 보기'"], day: ["하늘: 낮으로 보기", "누르면 '자동'으로 돌아가요"] };
+  const renderSky = () => { const [a, b] = SKY_LABEL[skyMode]; $("skyMode").innerHTML = `${a}<small>${b}</small>`; };
+  $("skyMode").onclick = () => { skyMode = { auto: "night", night: "day", day: "auto" }[skyMode]; try { localStorage.setItem("fh-sky", skyMode); } catch {} renderSky(); if (!$("farmView").hidden) drawFarm(); };
+  renderSky();
   // ───────── 단계 미리보기 ─────────
   const STAGE_DESC = ["흙 속에 씨앗을 심고 목표 팻말을 세워요.", "첫 달성 다음 날부터 새싹이 돋아요. (1~2일차)", "줄기가 굵어지고 잎이 무성해져요. (3~4일차)",
     "꽃봉오리가 맺히고 꽃이 피어요. (5~6일차)", "열매가 익어 수확할 수 있어요. (7일차~)"];
@@ -1254,8 +1264,22 @@ details.fold > div { padding: 2px 0 14px; display: flex; flex-direction: column;
       g.restore();
     } }));
     [...sc.draws, ...petDraws].sort((a, b) => a.y - b.y).forEach(d => d.f());
+    if (isNight()) farmNight(g, sc, now);
     sc.drawTags();
     if (!$("farmView").hidden && !reduce) farmRaf = requestAnimationFrame(farmFrame);
+  }
+  // 농장 밤: 전체를 푸르스름하게 어둡게 + 하늘에 달·별
+  function farmNight(g, sc, now) {
+    g.save(); g.globalCompositeOperation = "multiply"; g.fillStyle = "#5d6aa0"; g.fillRect(0, 0, sc.Wd, sc.Hv);
+    g.globalCompositeOperation = "source-over";
+    const skyH = sc.yard.top - 60, sky = g.createLinearGradient(0, 0, 0, skyH);
+    sky.addColorStop(0, "rgba(16,24,58,.75)"); sky.addColorStop(1, "rgba(16,24,58,0)"); g.fillStyle = sky; g.fillRect(0, 0, sc.Wd, skyH);
+    const r = frng(11); g.fillStyle = "#fff";
+    for (let i = 0; i < sc.Wd / 14; i++) { const x = r() * sc.Wd, y = 70 + r() * (skyH - 80); g.globalAlpha = .35 + .5 * Math.abs(Math.sin(now / 900 + i)); g.fillRect(x, y, 1.8, 1.8); }
+    g.globalAlpha = 1; const mx = sc.Wd / 2 + 110, my = 120;
+    const glow = g.createRadialGradient(mx, my, 8, mx, my, 70); glow.addColorStop(0, "rgba(255,236,190,.5)"); glow.addColorStop(1, "rgba(255,236,190,0)");
+    g.fillStyle = glow; g.fillRect(mx - 70, my - 70, 140, 140); g.fillStyle = "#fff3d2"; g.beginPath(); g.arc(mx, my, 20, 0, 7); g.fill();
+    g.restore();
   }
   function openFarm() {
     peek = null;
