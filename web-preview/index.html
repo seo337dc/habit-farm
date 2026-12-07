@@ -207,6 +207,22 @@ details.fold > div { padding: 2px 0 14px; display: flex; flex-direction: column;
 .farm-arrow.left { left: 8px; } .farm-arrow.right { right: 8px; }
 .farm-arrow[hidden] { display: none; }
 @media (hover: none), (pointer: coarse) { .farm-arrow { display: none !important; } } /* 휴대폰은 손가락으로 밀기만, 화살표는 PC에서만 */
+.farm-shop { position: absolute; right: 12px; bottom: calc(14px + env(safe-area-inset-bottom, 0px)); z-index: 3; background: #fffdf6; color: #b8492f; font-family: var(--font-display); font-weight: 400; font-size: 16px; padding: 7px 14px 7px 9px; border-radius: 999px; gap: 5px; box-shadow: 0 3px 0 rgb(0 0 0 / .12), 0 6px 14px rgb(30 60 30 / .2); }
+.farm-shop svg { width: 28px; height: 28px; flex: none; }
+.shop { position: absolute; left: 0; right: 0; bottom: 0; z-index: 5; max-height: 78%; overflow-y: auto; background: var(--sheet); color: var(--ink); border-radius: 24px 24px 0 0; padding: 16px 16px calc(20px + env(safe-area-inset-bottom, 0px)); box-shadow: 0 -8px 30px rgb(0 0 0 / .25); }
+.shop[hidden] { display: none; }
+.shop-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-bottom: 10px; }
+.shop-head h2 { margin: 0; font-family: var(--font-display); font-weight: 400; font-size: 22px; }
+.shop-head button { background: var(--bg); color: var(--ink); padding: 6px 12px; border-radius: 999px; font-size: 13px; }
+.shop-tabs { display: flex; gap: 6px; margin-bottom: 10px; } .shop-tabs span { font-size: 13px; font-weight: 700; padding: 5px 12px; border-radius: 999px; background: var(--leaf-soft); color: var(--leaf-deep); } .shop-tabs span.off { background: var(--bg); color: var(--muted); }
+.shop-list { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+.shop-item { background: var(--bg); border-radius: 16px; padding: 8px 8px 10px; display: flex; flex-direction: column; gap: 4px; border: 2px solid transparent; }
+.shop-item.on { border-color: var(--leaf); }
+.shop-item img { width: 100%; aspect-ratio: 260 / 210; border-radius: 12px; background: linear-gradient(#bfe6f6, #fdf1cf); }
+.shop-item b { font-family: var(--font-display); font-weight: 400; font-size: 16px; }
+.shop-item small { font-size: 11.5px; color: var(--muted); line-height: 1.35; }
+.shop-item button { margin-top: 4px; font-size: 13.5px; padding: 8px; border-radius: 12px; }
+.shop-item button.buy { background: #fff1c9; color: #8a5a00; } .shop-item button.use { background: var(--leaf); color: #fff; } .shop-item button:disabled { background: var(--line); color: var(--muted); }
 .farm-hint { position: absolute; bottom: calc(14px + env(safe-area-inset-bottom, 0px)); left: 50%; transform: translateX(-50%); margin: 0; background: rgb(255 255 255 / .9); color: #4a5a44; font-size: 12px; padding: 6px 12px; border-radius: 999px; pointer-events: none; white-space: nowrap; }
 .toast { position: fixed; left: 50%; bottom: calc(20px + env(safe-area-inset-bottom, 0px)); transform: translateX(-50%); background: var(--ink); color: var(--bg);
   padding: 11px 16px; border-radius: 14px; font-size: 14px; z-index: 30; max-width: calc(100% - 32px); text-align: center; font-weight: 500; animation: rise .25s ease; }
@@ -277,6 +293,8 @@ details.fold > div { padding: 2px 0 14px; display: flex; flex-direction: column;
   <button class="farm-arrow left" id="farmLeft" aria-label="왼쪽으로">‹</button>
   <button class="farm-arrow right" id="farmRight" aria-label="오른쪽으로">›</button>
   <p class="farm-hint">좌우로 밀어서 농장을 둘러봐요</p>
+  <button class="farm-shop" id="openShop" aria-label="상점 열기"><svg viewBox="0 0 32 32" aria-hidden="true"><path d="M5 13h22v14H5z" fill="#fbf3e4"/><path d="M3 13 6 5h20l3 8z" fill="#e2483d"/><path d="M8 5l-1 8M13 5v8M19 5v8M24 5l1 8" stroke="#fff" stroke-width="2.2"/><path d="M13 19h6v8h-6z" fill="#8a5a3a"/></svg>상점</button>
+  <div class="shop" id="shop" hidden role="dialog" aria-label="상점"></div>
 </div>
 <div id="overlayRoot"></div>
 <div id="toastRoot"></div>
@@ -332,6 +350,7 @@ details.fold > div { padding: 2px 0 14px; display: flex; flex-direction: column;
   function attach(o) {
     if (!Array.isArray(o.trees)) o.trees = o.tree ? [o.tree] : [];
     delete o.tree; o.farm = o.farm || [];
+    o.houses = o.houses || ["windmill"]; o.house = o.house || "windmill"; // 꾸미기: 가진 집, 농장에 세운 집
     o.sel = Math.max(0, Math.min(o.sel || 0, o.trees.length - 1));
     Object.defineProperty(o, "tree", { enumerable: false, configurable: true,
       get() { return ui.adding ? null : (this.trees[this.sel] ?? null); },
@@ -1172,15 +1191,8 @@ details.fold > div { padding: 2px 0 14px; display: flex; flex-direction: column;
     fenceLine(P[1][0], P[1][1], P[2][0], P[2][1]);
     fenceLine(P[3][0], P[3][1], P[2][0], P[2][1], gx);
 
-    // 집 (마당 왼쪽 뒤)
-    draws.push({ y: top - 30, f: () => {
-      const x = xL - 10, y = top - 20;
-      g.fillStyle = "#fbf3e4"; g.fillRect(x - 46, y - 62, 76, 62); g.fillStyle = "#efe1c8"; g.fillRect(x + 30, y - 62, 30, 62);
-      g.fillStyle = "#d9603f"; g.beginPath(); g.moveTo(x - 56, y - 58); g.lineTo(x - 8, y - 108); g.lineTo(x + 40, y - 58); g.fill();
-      g.fillStyle = "#b8492f"; g.beginPath(); g.moveTo(x - 8, y - 108); g.lineTo(x + 50, y - 100); g.lineTo(x + 66, y - 58); g.lineTo(x + 40, y - 58); g.fill();
-      g.fillStyle = "#8a5a3a"; g.beginPath(); g.roundRect(x - 18, y - 36, 22, 36, [11, 11, 0, 0]); g.fill();
-      g.fillStyle = "#9fd2ee"; g.fillRect(x + 36, y - 48, 16, 16); g.fillRect(x - 40, y - 48, 14, 14);
-    } });
+    // 집 (마당 왼쪽 뒤) — 상점에서 고른 집. 풍차 날개는 매 프레임 돌아감
+    draws.push({ y: top - 30, f: () => drawHouse(g, xL - 4, top - 14, performance.now()) });
     // 우물 (첫 두 칸 사이)
     draws.push({ y: top + 44, f: () => {
       const x = xR - 46, y = top + 44;
@@ -1314,6 +1326,52 @@ details.fold > div { padding: 2px 0 14px; display: flex; flex-direction: column;
     g.fillStyle = glow; g.fillRect(mx - 70, my - 70, 140, 140); g.fillStyle = "#fff3d2"; g.beginPath(); g.arc(mx, my, 20, 0, 7); g.fill();
     g.restore();
   }
+  // ───────── 집 (상점 꾸미기 아이템, 시안 docs/references/houses/) ─────────
+  // SVG 좌표: 260x220, 땅(집 밑면) y=196. 풍차 날개는 따로 그려서 돌림.
+  const HS = -20;
+  function hBase(o) {
+    const { w0 = 46, w1 = 150, top = 112, bot = 196, depth = 60, apex = 50, wall, wallSide, roof, roofSide, trim } = o, mx = (w0 + w1) / 2, sx = w1 + depth;
+    return `<polygon points="${w1},${top} ${sx},${top + HS} ${sx},${bot + HS} ${w1},${bot}" fill="${wallSide}"/><rect x="${w0}" y="${top}" width="${w1 - w0}" height="${bot - top}" fill="${wall}"/><polygon points="${w0},${top} ${mx},${apex} ${w1},${top}" fill="${wall}"/><polygon points="${mx},${apex - 6} ${mx + depth},${apex - 6 + HS} ${sx + 8},${top + HS + 4} ${w1 + 8},${top + 4}" fill="${roofSide}"/><polyline points="${w0 - 9},${top + 5} ${mx},${apex - 7} ${w1 + 9},${top + 5}" fill="none" stroke="${roof}" stroke-width="11" stroke-linejoin="round" stroke-linecap="round"/>${trim ? `<polyline points="${w0 - 9},${top + 11} ${mx},${apex - 1} ${w1 + 9},${top + 11}" fill="none" stroke="${trim}" stroke-width="3" stroke-linejoin="round" opacity=".7"/>` : ""}`;
+  }
+  const hWin = (x, y, w, h, f = "#fff8ec") => `<rect x="${x - 3}" y="${y - 3}" width="${w + 6}" height="${h + 6}" rx="3" fill="${f}"/><rect x="${x}" y="${y}" width="${w}" height="${h}" rx="2" fill="#9fd2ee"/><path d="M${x + w / 2} ${y}v${h}M${x} ${y + h / 2}h${w}" stroke="${f}" stroke-width="2.5"/>`;
+  const hSideWin = (x, y) => `<polygon points="${x},${y} ${x + 18},${y - 6} ${x + 18},${y + 16} ${x},${y + 22}" fill="#fff8ec"/><polygon points="${x + 3},${y + 2} ${x + 15},${y - 2} ${x + 15},${y + 13} ${x + 3},${y + 17}" fill="#9fd2ee"/>`;
+  const hDoor = (x, y, w, h, c, k = "#f2c94c") => `<path d="M${x} ${y + h}V${y + w / 2}a${w / 2} ${w / 2} 0 0 1 ${w} 0V${y + h}Z" fill="${c}"/><circle cx="${x + w - 7}" cy="${y + h * .6}" r="2.6" fill="${k}"/>`;
+  const HOUSES = [
+    { id: "windmill", n: "풍차 농가", price: 0, d: "파란 지붕 집과 천천히 도는 풍차. 처음 받는 집이에요.",
+      svg: `${hBase({ w0: 30, w1: 124, top: 118, apex: 58, depth: 44, wall: "#fdf6ea", wallSide: "#ecdfc8", roof: "#3f7fc2", roofSide: "#326aa6", trim: "#d6e8fb" })}${hDoor(64, 148, 24, 48, "#3f7fc2", "#fff")}${hWin(40, 138, 16, 16)}${hWin(98, 138, 16, 16)}${hWin(70, 92, 14, 14)}${hSideWin(134, 128)}<polygon points="180,196 206,196 200,96 186,96" fill="#efe4d0"/><polygon points="183,98 193,76 203,98" fill="#c8583c"/><rect x="187" y="166" width="12" height="30" rx="6" fill="#8a5a3a"/>${hWin(188, 124, 10, 12)}`,
+      sails: { x: 193, y: 90 } },
+    { id: "cottage", n: "빨간 지붕 오두막", price: 200, d: "굴뚝과 화분이 있는 기본 오두막.",
+      svg: `${hBase({ wall: "#fbf3e4", wallSide: "#e9dcc4", roof: "#d9603f", roofSide: "#c24f33", trim: "#fff1e0" })}<rect x="160" y="42" width="14" height="30" fill="#b9775a"/><rect x="157" y="38" width="20" height="7" fill="#9b5e44"/>${hDoor(84, 140, 26, 56, "#8a5a3a")}${hWin(56, 132, 18, 18)}${hWin(120, 132, 18, 18)}${hSideWin(170, 120)}${hWin(88, 84, 14, 14)}<rect x="48" y="186" width="30" height="10" rx="3" fill="#b9775a"/>${[0, 1, 2, 3].map(i => `<circle cx="${52 + i * 9}" cy="${184 - (i % 2) * 4}" r="4" fill="${["#ff8fa8", "#fff", "#ffd84a", "#c9a6ff"][i]}"/>`).join("")}` },
+    { id: "log", n: "통나무 오두막", price: 300, d: "통나무 벽, 초록 지붕, 돌 굴뚝과 장작 더미.",
+      svg: `${hBase({ wall: "#b87a4b", wallSide: "#9c643b", roof: "#4f8f4a", roofSide: "#3f7a3c", trim: "#8fc47a" })}${[0, 1, 2, 3, 4, 5, 6].map(i => `<rect x="44" y="${116 + i * 12}" width="108" height="9" rx="4.5" fill="#c98d5b"/><circle cx="47" cy="${120.5 + i * 12}" r="4.5" fill="#e3b27a"/><polygon points="150,${117 + i * 12} 210,${97 + i * 12} 210,${105 + i * 12} 150,${125 + i * 12}" fill="#a86b40"/>`).join("")}<rect x="22" y="60" width="18" height="136" fill="#9a958c"/>${[0, 1, 2, 3, 4, 5, 6, 7].map(i => `<rect x="${22 + (i % 2) * 4}" y="${64 + i * 16}" width="12" height="8" rx="2" fill="#b3ada3"/>`).join("")}${hDoor(86, 142, 26, 54, "#6e4528")}${hWin(58, 134, 18, 16, "#f3e2c4")}${hWin(122, 134, 18, 16, "#f3e2c4")}${hSideWin(172, 124)}${[0, 1, 2].map(i => `<circle cx="226" cy="${196 - i * 9}" r="5" fill="#c98d5b" stroke="#8a5a3a" stroke-width="1.5"/><circle cx="238" cy="${196 - i * 9}" r="5" fill="#c98d5b" stroke="#8a5a3a" stroke-width="1.5"/>`).join("")}` },
+    { id: "barn", n: "빨간 헛간", price: 400, d: "흰 테두리와 X자 큰 문. 가장 농장다운 집.",
+      svg: `${hBase({ w0: 40, w1: 156, apex: 46, wall: "#c8463a", wallSide: "#a83a30", roof: "#6b5249", roofSide: "#594239", trim: "#fff" })}<rect x="40" y="112" width="116" height="84" fill="none" stroke="#fff" stroke-width="4"/><rect x="74" y="140" width="48" height="56" fill="#a83a30" stroke="#fff" stroke-width="4"/><path d="M74 140L122 196M122 140L74 196" stroke="#fff" stroke-width="4"/><rect x="88" y="78" width="20" height="22" fill="#6b3b2a" stroke="#fff" stroke-width="3"/><path d="M90 92h16" stroke="#f2c94c" stroke-width="3"/>${hSideWin(176, 122)}<rect x="214" y="176" width="26" height="20" rx="4" fill="#f2c94c"/><path d="M216 182h22M216 189h22" stroke="#d9a730" stroke-width="2"/>` },
+    { id: "hanok", n: "초가집", price: 500, d: "둥근 초가지붕과 장독대. 한국 느낌.",
+      svg: `<polygon points="154,124 214,104 214,190 154,196" fill="#dcc49a"/><rect x="44" y="124" width="110" height="72" fill="#efdcb5"/><path d="M30 132 Q40 70 100 64 Q170 58 226 104 Q232 116 214 116 Q170 86 154 130 Q100 118 40 136 Q26 140 30 132Z" fill="#d9b25f"/><path d="M30 132 Q40 70 100 64 Q170 58 226 104" fill="none" stroke="#c49a46" stroke-width="5"/>${[0, 1, 2, 3, 4, 5].map(i => `<path d="M${44 + i * 20} ${128 - i} q4 -16 12 -30" stroke="#c49a46" stroke-width="2" fill="none" opacity=".7"/>`).join("")}<path d="M100 62 Q150 56 200 86" stroke="#8a6a3a" stroke-width="3" fill="none"/>${[44, 94, 150].map(x => `<rect x="${x}" y="130" width="6" height="66" fill="#8a5a3a"/>`).join("")}<rect x="104" y="146" width="36" height="50" fill="#f6ecd6" stroke="#8a5a3a" stroke-width="3"/><path d="M122 146v50M104 162h36M104 178h36" stroke="#8a5a3a" stroke-width="2"/>${hWin(58, 144, 26, 22, "#8a5a3a")}<rect x="40" y="196" width="118" height="6" fill="#b3ada3"/>${[0, 1, 2].map(i => `<ellipse cx="${190 + i * 18}" cy="${190 - i * 2}" rx="${8 - i}" ry="${10 - i}" fill="#6b3b2a"/><ellipse cx="${190 + i * 18}" cy="${181 - i * 3}" rx="${6 - i}" ry="2.5" fill="#8a5038"/>`).join("")}` },
+  ];
+  const SAILS_SVG = `${[0, 90, 180, 270].map(a => `<g transform="rotate(${a})"><rect x="-3" y="-58" width="6" height="58" fill="#8a5a3a"/><rect x="3" y="-56" width="14" height="44" fill="#fff8ec" stroke="#8a5a3a" stroke-width="1.5"/></g>`).join("")}<circle r="5" fill="#6b3b2a"/>`;
+  const svgImg = (body, vb) => { const im = new Image(); im.src = "data:image/svg+xml;charset=utf-8," + encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="${vb}">${body}</svg>`); return im; };
+  HOUSES.forEach(h => { h.url = "data:image/svg+xml;charset=utf-8," + encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 260 210">${h.svg}${h.sails ? `<g transform="translate(${h.sails.x} ${h.sails.y}) rotate(20)">${SAILS_SVG}</g>` : ""}</svg>`); h.img = svgImg(h.svg, "0 0 260 210"); });
+  const sailsImg = svgImg(SAILS_SVG, "-62 -62 124 124");
+  const HOUSE_SCALE = .66; // 농장에서 집 크기
+  function drawHouse(g, x, y, now) { // x,y = 집 밑면 가운데(대략)
+    const h = HOUSES.find(q => q.id === S.house) || HOUSES[0], k = HOUSE_SCALE, ox = x - 120 * k, oy = y - 196 * k;
+    if (h.img.complete) g.drawImage(h.img, ox, oy, 260 * k, 210 * k);
+    if (h.sails && sailsImg.complete) { g.save(); g.translate(ox + h.sails.x * k, oy + h.sails.y * k); g.rotate(reduce ? .35 : now / 2600); g.drawImage(sailsImg, -62 * k, -62 * k, 124 * k, 124 * k); g.restore(); }
+  }
+  // 상점 (농장 화면 오른쪽 아래). 지금은 집만. 가격은 임시.
+  function renderShop() {
+    $("shop").innerHTML = `<div class="shop-head"><h2>상점</h2><span class="farm-coin" style="padding:6px 12px;border-radius:999px">재화 ${S.decor}</span><button id="closeShop">닫기</button></div>
+      <div class="shop-tabs"><span>집</span><span class="off">꾸미기 (준비 중)</span><span class="off">동물 간식 (준비 중)</span></div>
+      <div class="shop-list">${HOUSES.map(h => { const own = S.houses.includes(h.id), on = S.house === h.id;
+        return `<div class="shop-item ${on ? "on" : ""}"><img src="${h.url}" alt=""><b>${h.n}</b><small>${h.d}</small>${on ? `<button disabled>농장에 있어요</button>` : own ? `<button class="use" data-use="${h.id}">이 집으로 바꾸기</button>` : `<button class="buy" data-buy="${h.id}" ${S.decor < h.price ? "disabled" : ""}>재화 ${h.price}${S.decor < h.price ? " · 부족해요" : "로 사기"}</button>`}</div>`; }).join("")}</div>
+      ${testing() ? `<button class="btn-line" id="shopCoin" style="width:100%;margin-top:12px">테스트: 재화 +500</button>` : ""}<p class="note" style="margin:8px 2px 0">가격은 임시예요. 산 집은 언제든 바꿔 세울 수 있어요.</p>`;
+    on("closeShop", () => { $("shop").hidden = true; });
+    on("shopCoin", () => { S.decor += 500; save(); renderShop(); $("farmCoin").textContent = `재화 ${S.decor}`; });
+    document.querySelectorAll("[data-buy]").forEach(b => b.onclick = () => { const h = HOUSES.find(q => q.id === b.dataset.buy); if (S.decor < h.price) return;
+      S.decor -= h.price; S.houses.push(h.id); S.house = h.id; save(); log(`${h.n} 구입 (재화 -${h.price})`); toast(`${h.n}을(를) 농장에 세웠어요`); renderShop(); $("farmCoin").textContent = `재화 ${S.decor}`; });
+    document.querySelectorAll("[data-use]").forEach(b => b.onclick = () => { S.house = b.dataset.use; save(); toast(`${HOUSES.find(q => q.id === S.house).n}(으)로 바꿨어요`); renderShop(); });
+  }
   function openFarm() {
     peek = null;
     $("farmView").hidden = false; document.body.style.overflow = "hidden";
@@ -1324,7 +1382,8 @@ details.fold > div { padding: 2px 0 14px; display: flex; flex-direction: column;
     const all = [...S.farm, ...S.trees];
     $("farmScroll").setAttribute("aria-label", `내 농장: ${all.length ? all.map(t => `${t.goal}(${FRUITS[t.fruit ?? 0].n} ${t.days}일)`).join(", ") : "아직 나무가 없어요"}`);
   }
-  function closeFarm() { cancelAnimationFrame(farmRaf); farmLast = 0; $("farmView").hidden = true; document.body.style.overflow = ""; render(); }
+  $("openShop").onclick = () => { renderShop(); $("shop").hidden = false; };
+  function closeFarm() { $("shop").hidden = true; cancelAnimationFrame(farmRaf); farmLast = 0; $("farmView").hidden = true; document.body.style.overflow = ""; render(); }
   $("closeFarm").onclick = closeFarm;
   // 좌우 이동: 손가락(기본 스크롤) + 마우스 끌기 + 마우스 휠 + 화살표 버튼
   const fsc = $("farmScroll");
