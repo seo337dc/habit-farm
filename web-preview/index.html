@@ -413,7 +413,7 @@ details.fold > div { padding: 2px 0 14px; display: flex; flex-direction: column;
   // 밤 화면: 실제 한국 시간 19시~6시 (2026-12-07). 테스트 도구에서 자동/밤/낮을 고를 수 있음(이 브라우저에만 저장)
   const NIGHT_FROM = 19, NIGHT_TO = 6;
   const kstHour = () => new Date(Date.now() + 9 * 3600000).getUTCHours();
-  let skyMode = (() => { try { return localStorage.getItem("fh-sky") || "auto"; } catch { return "auto"; } })();
+  let skyMode = (() => { try { return localStorage.getItem("fh-sky") || "night"; } catch { return "night"; } })();
   const isNight = () => skyMode === "night" || (skyMode === "auto" && (kstHour() >= NIGHT_FROM || kstHour() < NIGHT_TO));
   const isDark = () => { const a = document.documentElement.dataset.theme; return a ? a === "dark" : matchMedia("(prefers-color-scheme: dark)").matches; };
   let scale = 1, time = 0, particles = [], shownGrowth = null, wiltShown = 0, canTilt = 0;
@@ -1008,7 +1008,7 @@ details.fold > div { padding: 2px 0 14px; display: flex; flex-direction: column;
   $("openFarm").onclick = () => openFarm();
   const SKY_LABEL = { auto: ["하늘: 자동 (실제 시간)", `한국 시간 ${NIGHT_FROM}시~${NIGHT_TO}시는 밤이에요. 누르면 '밤으로 보기'`], night: ["하늘: 밤으로 보기", "누르면 '낮으로 보기'"], day: ["하늘: 낮으로 보기", "누르면 '자동'으로 돌아가요"] };
   const renderSky = () => { const [a, b] = SKY_LABEL[skyMode]; $("skyMode").innerHTML = `${a}<small>${b}</small>`; };
-  $("skyMode").onclick = () => { skyMode = { auto: "night", night: "day", day: "auto" }[skyMode]; try { localStorage.setItem("fh-sky", skyMode); } catch {} renderSky(); if (!$("farmView").hidden) drawFarm(); };
+  $("skyMode").onclick = () => { skyMode = { auto: "night", night: "day", day: "auto" }[skyMode]; try { localStorage.setItem("fh-sky", skyMode); } catch {}  renderSky(); if (!$("farmView").hidden) drawFarm(); };
   renderSky();
   // ───────── 단계 미리보기 ─────────
   const STAGE_DESC = ["흙 속에 씨앗을 심고 목표 팻말을 세워요.", "첫 달성 다음 날부터 새싹이 돋아요. (1~2일차)", "줄기가 굵어지고 잎이 무성해져요. (3~4일차)",
