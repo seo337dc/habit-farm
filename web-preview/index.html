@@ -642,8 +642,8 @@ details.fold > div { padding: 2px 0 14px; display: flex; flex-direction: column;
     if (!MOUND_IMG.complete || !MOUND_IMG.naturalWidth || !SPROUT_IMG.complete || !SPROUT_IMG.naturalWidth) return;
     const [mx, my] = at(SEED_VB);
     ctx.drawImage(MOUND_IMG, mx, my, SEED_VB[2] * k, SEED_VB[3] * k);
-    // 새싹: 단계 안에서 조금씩 커지고(1.1→1.8배), 바람에 살랑, 시들면 고개 숙이고 누렇게
-    const [bx, by] = at(SPROUT_BASE), s = k * (1.1 + .7 * f);
+    // 새싹: 단계 안에서 조금씩 커지고(0.7→1.15배, 어린 나무보다 작게), 바람에 살랑, 시들면 고개 숙이고 누렇게
+    const [bx, by] = at(SPROUT_BASE), s = k * (.7 + .45 * f);
     const sway = reduce ? 0 : Math.sin(time * 1.4) * .06, droop = w * .18;
     ctx.save(); ctx.translate(bx, by); ctx.rotate(sway + droop);
     if (w) ctx.filter = `sepia(${w * .45}) saturate(${1 - w * .3})`;
