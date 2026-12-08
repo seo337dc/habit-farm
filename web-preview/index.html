@@ -289,6 +289,7 @@ details.fold > div { padding: 2px 0 14px; display: flex; flex-direction: column;
       </div>
       <button class="btn-soft" id="dayAchieve" style="width:100%;margin-top:8px">하루 넘기고 목표 달성<small>다음 날로 넘어가 달성 +100, 물 주기 +20까지 해요</small></button>
       <button class="btn-soft" id="readyHarvest" style="width:100%;margin-top:8px">바로 수확 가능 상태로<small>7일 달성, 700 XP로 맞춰요</small></button>
+      <button class="btn-soft" id="demoFull" style="width:100%;margin-top:8px">농장 시험: 사과 6그루 꽉 찬 밭<small>한 습관을 6번 수확해 밭 하나를 다 채운 상태로 바꿔요(다른 기록은 지워져요)</small></button>
       <button class="btn-soft" id="demoPlot" style="width:100%;margin-top:8px">농장 시험: 사과 3그루 + 씨앗<small>한 습관을 3번 수확하고 새 씨앗을 심은 상태로 바꿔요(다른 기록은 지워져요)</small></button>
       <p class="note">목표를 안 하고 2번 넘기면 시듦 주의, 3번 이상이면 심각한 시듦이에요. 광고는 가짜이고 기록은 이 브라우저에만 남아요.</p>
       <ul class="log" id="log"></ul>
@@ -1284,6 +1285,13 @@ details.fold > div { padding: 2px 0 14px; display: flex; flex-direction: column;
     G.plant(goal, 0); S.tree.seed = 777;
     log("테스트: 사과 3그루 수확 + 새 씨앗"); shownGrowth = null; render(); openFarm();
   };
+  $("demoFull").onclick = () => { // 밭 하나 최대 6그루(2026-12-08 동찬): 같은 목표·사과 나무 6그루를 모두 수확해 농장으로
+    particles = []; ui = { fruit: 0, preset: PRESETS[0][0], custom: "", editing: false, adding: false, taps: 0, err: "" }; S = fresh();
+    const goal = PRESETS[0][0], day = n => keyOf(Date.now() + (S.dayOffset - n) * DAY);
+    [49, 42, 35, 28, 21, 14].forEach((ago, i) => { G.plant(goal, 0); const t = S.tree; t.planted = day(ago); t.xp = MIN_XP[4]; t.days = MIN_DAYS[4]; t.stage = 4; t.seed = 101 + i * 37;
+      G.harvest(); t.harvested = day(ago - 7); G.sowNew(); });
+    log("테스트: 사과 6그루로 밭 하나 다 채움"); shownGrowth = null; render(); openFarm();
+  };
   $("resetAll").onclick = () => { particles = []; ui = { fruit: 0, preset: PRESETS[0][0], custom: "", editing: false, adding: false, taps: 0, err: "" }; S = fresh(); render(); };
 
   window.__fh = { G, S: () => S, refresh, today, render };
@@ -1397,18 +1405,21 @@ details.fold > div { padding: 2px 0 14px; display: flex; flex-direction: column;
     const all = [...S.farm.map(t => ({ t })), ...S.trees.map((t, i) => ({ t, growing: true, idx: i }))]
       .sort((a, b) => (a.t.planted > b.t.planted) - (a.t.planted < b.t.planted));
     const map = new Map(); all.forEach(e => { const k = habitKey(e.t); if (!map.has(k)) map.set(k, { key: k, trees: [] }); map.get(k).trees.push(e); });
-    return [...map.values()];
+    // 밭 하나에 최대 FIELD_MAX(6)그루(2026-12-08 동찬). 넘치면 같은 습관의 다음 밭으로
+    return [...map.values()].flatMap(h => { const out = []; for (let i = 0; i < h.trees.length; i += FIELD_MAX) out.push({ key: h.key, part: i / FIELD_MAX, trees: h.trees.slice(i, i + FIELD_MAX) }); return out; });
   }
   // 밭 한 변 길이: 나무 1그루 3칸, 2~4그루 2x2, 5~9그루 3x3 … (나무 사이 PLOT_GAP칸)
-  const PLOT_GAP = 2.8, plotCols = n => Math.max(1, Math.ceil(Math.sqrt(n))), plotSize = n => 3 + PLOT_GAP * (plotCols(n) - 1);
+  // 밭 모양(2026-12-08 동찬: 밭 하나 최대 6그루): 1그루 1x1, 2~4그루 2x2, 5~6그루 3x2(가로 3 · 세로 2)
+  const FIELD_MAX = 6, PLOT_GAP = 2.8, plotCols = n => n <= 1 ? 1 : n <= 4 ? 2 : 3, plotRows = n => Math.max(1, Math.ceil(n / plotCols(n)));
+  const plotSize = n => 3 + PLOT_GAP * (plotCols(n) - 1), plotDepth = n => 3 + PLOT_GAP * (plotRows(n) - 1);
   // 밭 자리: 0번은 왼쪽 위(위 꼭짓점 고정, 커지면 아래로 넓어지고 우물·우편함이 비켜남), 그다음은 오솔길 양쪽에 번갈아 아래로. 큰 밭은 그만큼 다음 밭을 밀어냄.
   function farmZones(items) {
     const cur = { 1: 28, "-1": 33.5 }; // 쪽마다 다음 밭이 들어갈 s(=x+y) 위치
-    return items.map((it, i) => { const L = plotSize(Math.max(1, it.trees.length));
-      if (i === 0) { const z = isoZ(3.5, 6, L, L); /* 위 꼭짓점 고정, 오른쪽·왼쪽 아래로 커짐 */ cur[1] = Math.max(cur[1], z.x1 + z.y1 + 10); cur[-1] = Math.max(cur[-1], z.x1 + z.y1 + 15.5); return z; }
+    return items.map((it, i) => { const n = Math.max(1, it.trees.length), Lx = plotSize(n), Ly = plotDepth(n), L = Math.max(Lx, Ly);
+      if (i === 0) { const z = isoZ(3.5, 6, Lx, Ly); /* 위 꼭짓점 고정, 오른쪽·왼쪽 아래로 커짐 */ cur[1] = Math.max(cur[1], z.x1 + z.y1 + 10); cur[-1] = Math.max(cur[-1], z.x1 + z.y1 + 15.5); return z; }
       const side = (i - 1) % 2 === 0 ? 1 : -1, d = side * (L / 2 + 1), sc = cur[side] + L;
       cur[side] = sc + L + 3; cur[-side] = Math.max(cur[-side], sc - L + 2.5);
-      const cx = (sc + d) / 2, cy = (sc - d) / 2; return isoZ(cx - L / 2, cy - L / 2, L, L); });
+      const cx = (sc + d) / 2, cy = (sc - d) / 2; return isoZ(cx - Lx / 2, cy - Ly / 2, Lx, Ly); });
   }
   function drawFarm() {
     const sc = $("farmScroll"), c = $("farmCanvas");
@@ -1507,8 +1518,9 @@ details.fold > div { padding: 2px 0 14px; display: flex; flex-direction: column;
             g.restore(); g.globalAlpha = 1; }); }
         // 밭 위 작은 표시: 수확 가능 > 시듦 > 오늘 아직 안 함 (오늘 했으면 표시 없음)
         const icon = ripe.length ? "fruit" : !growing ? null : t.stage >= 4 ? "fruit" : t.wilting ? "wilt" : t.lastAch !== today() ? "drop" : null;
+        const fullTxt = n >= FIELD_MAX && done >= FIELD_MAX ? " · 밭 완성!" : ""; // 6그루를 다 채운 밭 → 나중에 등급·레벨이 오르는 조건(레벨 디자인 미정)
         const regrowTxt = done && !(last.growing && t.harvested) && S.farm.some(o => habitKey(o) === it.key) ? ` · 열매 ${ripe.length ? "다 열렸어요(눌러서 따기)" : `${most}/${FARM_FRUIT_MAX}`}` : "";
-        tags.push({ zi: i, go: growing ? last : null, icon, fruit: t.fruit ?? 0, x: tx, y: ty - 14, kind: "tree", a: t.goal, b: growing ? `· ${done ? `${fr} ${done}그루 · ` : ""}${STAGES[t.stage]} ${t.days}일째${regrowTxt}` : `· ${fr} ${done}그루${last.growing ? " 수확 완료" : ""}${regrowTxt}` });
+        tags.push({ zi: i, go: growing ? last : null, icon, fruit: t.fruit ?? 0, x: tx, y: ty - 14, kind: "tree", a: t.goal, b: growing ? `· ${done ? `${fr} ${done}그루 · ` : ""}${STAGES[t.stage]} ${t.days}일째${regrowTxt}` : `· ${fr} ${done}${n >= FIELD_MAX ? `/${FIELD_MAX}` : ""}그루${last.growing ? " 수확 완료" : ""}${fullTxt}${regrowTxt}` });
       }
     });
     // 우물 (앞 왼쪽이 트인 울타리 안)
