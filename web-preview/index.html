@@ -1356,7 +1356,7 @@ details.fold > div { padding: 2px 0 14px; display: flex; flex-direction: column;
     };
     scene.drawTags = () => { const op = FARM.openTag; if (op && performance.now() > op.until) FARM.openTag = null; FARM.tagRect = null;
       tags.forEach(tg => { if (tg.kind === "empty" || tg.icon) if (!(FARM.openTag && FARM.openTag.zi === tg.zi)) badge(tg); });
-      tags.filter(tg => FARM.openTag && FARM.openTag.zi === tg.zi && tg.kind === "tree").forEach(tg => {
+      tags.filter(tg => FARM.openTag && FARM.openTag.zi === tg.zi).forEach(tg => {
       const tree = tg.kind === "tree";
       g.font = `700 ${tree ? 14 : 15}px 'Noto Sans KR', sans-serif`; const w1 = g.measureText(tg.a).width;
       g.font = `500 ${tree ? 13 : 12}px 'Noto Sans KR', sans-serif`; const w2 = g.measureText(tg.b).width;
@@ -1963,15 +1963,14 @@ details.fold > div { padding: 2px 0 14px; display: flex; flex-direction: column;
     const pet = (FARM.pets || []).find(q => Math.abs(x - q.x) < 24 && y > q.y - ANIMAL_H && y < q.y + 6);
     if (pet) { if (pet.p.rb) rabbitHappy(pet.p); else if (pet.p.sh) sheepHappy(pet.p); else if (pet.p.ck) chickHappy(pet.p); else if (pet.p.pg) pigHappy(pet.p); else if (pet.p.sq) squirrelHappy(pet.p); else pet.p.wait = 1.5; toast(`${pet.p.a.n} · 좋아하는 열매: ${FRUITS[pet.p.a.fi].n}`); return; }
     const goTree = e => { ui.adding = false; S.sel = e.idx; ui.taps = 0; shownGrowth = null; closeFarm(); scrollTo({ top: 0, behavior: reduce ? "auto" : "smooth" }); };
-    // 떠 있는 말풍선을 누르면: 키우는 나무면 정원에서 그 나무로
+    // 떠 있는 말풍선을 누르면: 키우는 나무면 정원에서 그 나무로, 빈 밭이면 씨앗 심기
     const tr = FARM.tagRect;
-    if (tr && x > tr.l && x < tr.r && y > tr.t && y < tr.b) { if (tr.tg.go) goTree(tr.tg.go); else FARM.openTag = null; return; }
+    if (tr && x > tr.l && x < tr.r && y > tr.t && y < tr.b) { if (tr.tg.kind === "empty") { FARM.openTag = null; plantFromFarm(); } else if (tr.tg.go) goTree(tr.tg.go); else FARM.openTag = null; return; }
     // 밭 위 작은 표시(+, 물방울 등)를 눌러도 그 밭을 누른 것으로
     const tg = (FARM.scene?.tags || []).find(t => Math.hypot(x - t.x, y - (t.y - 18)) < 20);
     const hit = tg ? { zi: tg.zi, it: { empty: tg.kind === "empty" } } : FARM.plots.find(p => Math.abs(x - p.x) < 70 && y > p.y - FARM.TREE_H && y < p.y + 70);
     if (!hit) { if (FARM.openTag) { FARM.openTag = null; if (reduce) farmFrame(performance.now()); } return; }
-    if (hit.it.empty) return plantFromFarm();
-    // 나무 밭을 누르면 그 밭 말풍선을 3초 동안 띄움 (한 번 더 누르면 닫힘)
+    // 밭(빈 밭 포함)을 누르면 그 밭 말풍선을 3초 동안 띄움 (한 번 더 누르면 닫힘). 빈 밭 말풍선을 누르면 씨앗 심기
     FARM.openTag = FARM.openTag && FARM.openTag.zi === hit.zi ? null : { zi: hit.zi, until: performance.now() + 3000 };
     if (reduce) { farmFrame(performance.now()); setTimeout(() => farmFrame(performance.now()), 3050); }
   };
