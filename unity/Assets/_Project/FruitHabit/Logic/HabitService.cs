@@ -86,18 +86,6 @@ namespace MiniGarden.FruitHabit.Logic
         {
             Data.lastOpenedDate = Today;
             foreach (var t in Data.growingTrees) RefreshTree(t);
-            GrowAutoFruits();
-        }
-
-        /// 완성된 밭(6그루)의 농장 나무: 지난 날 수만큼 열매가 저절로 열림 (하루 1개, 최대 FarmFruitMax)
-        void GrowAutoFruits()
-        {
-            if (Data.lastAutoFruitDate == null) { Data.lastAutoFruitDate = Today; return; }
-            int days = Kst.DaysBetween(Data.lastAutoFruitDate, Today);
-            if (days <= 0) return;
-            Data.lastAutoFruitDate = Today;
-            foreach (var t in Data.farmTrees)
-                if (t.completedField) t.farmFruits = Math.Min(GrowthRules.FarmFruitMax, t.farmFruits + days);
         }
 
         /// 같은 습관으로 수확한 나무가 (아직 완성 안 된 것만) 6그루 모이면 밭 완성 → 레벨 +1, 잠긴 집 하나 해제.
@@ -111,7 +99,6 @@ namespace MiniGarden.FruitHabit.Logic
             same.Sort((a, b) => string.CompareOrdinal(a.plantedDate, b.plantedDate));
             for (int i = 0; i < GrowthRules.FieldMaxTrees; i++) same[i].completedField = true;
             Data.level++;
-            if (Data.lastAutoFruitDate == null) Data.lastAutoFruitDate = Today;
             foreach (var id in GrowthRules.LockedHouseOrder)
                 if (!Data.unlockedHouses.Contains(id)) { Data.unlockedHouses.Add(id); return id; }
             return "";

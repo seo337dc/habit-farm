@@ -171,7 +171,7 @@ namespace MiniGarden.Tests
             Assert.AreEqual(3, svc.FruitCount(fruit));
         }
 
-        [Test] public void SixTreeField_LevelsUp_UnlocksHouse_AndAutoFruits()
+        [Test] public void SixTreeField_LevelsUp_UnlocksHouse_NoAutoFruits()
         {
             var (svc, clock) = NewGame();
             var fruit = svc.Current.fruitType;
@@ -189,10 +189,8 @@ namespace MiniGarden.Tests
             var first = svc.Data.farmTrees[0];
             Assert.AreEqual(ActionResult.Ok, svc.PickFarmFruits(first.treeId, out _)); // 같은 습관을 하며 이미 3개 열림
             Assert.AreEqual(0, first.farmFruits);
-            NextDay(clock); svc.RefreshDailyState();
-            Assert.AreEqual(1, svc.Data.farmTrees[0].farmFruits); // 습관을 안 해도 하루 1개씩
-            NextDay(clock); NextDay(clock); NextDay(clock); svc.RefreshDailyState();
-            Assert.AreEqual(GrowthRules.FarmFruitMax, svc.Data.farmTrees[5].farmFruits);
+            NextDay(clock); NextDay(clock); svc.RefreshDailyState();
+            Assert.AreEqual(0, first.farmFruits);               // 완성된 밭도 습관을 안 하면 안 열림
         }
 
         [Test] public void ChosenFruitIsKept_AndRecordedOnHarvest()
