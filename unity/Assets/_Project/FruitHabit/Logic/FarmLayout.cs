@@ -10,7 +10,7 @@ namespace MiniGarden.FruitHabit.Logic
     public static class FarmLayout
     {
         public const float TileW = 64f, TileH = 32f;  // 화면 픽셀 기준 (미리보기 390px 폭)
-        public const float OriginY = 100f;             // 위쪽 HUD 자리
+        public const float OriginY = 150f;             // 위쪽 HUD 자리 + 과일 창고 자리(2026-12-08, 미리보기 ISO.OY와 같게)
         public const float PlotSize = 3f;              // 밭 한 칸 = 격자 3x3
 
         /// 격자 위의 사각형 구역 (화면에서는 마름모)
@@ -33,6 +33,7 @@ namespace MiniGarden.FruitHabit.Logic
         /// 고정 구역: 우물(앞 왼쪽 울타리가 트임), 집 자리. 동물은 목장 없이 농장 땅을 돌아다니며 이 구역과 밭을 피함.
         public static readonly Zone Well = new Zone(8f, 5.5f, 3f, 3f);
         public static readonly Zone House = new Zone(2.5f, -1f, 5f, 4f);
+        public static readonly Zone FruitStore = new Zone(-1.6f, 1.2f, 3.4f, 3.2f); // 과일 창고(2026-12-08, 미리보기 ISO_STORE)
 
         /// 화면 폭 양옆으로 더 있는 땅(픽셀). 월드 폭 = 화면 폭 + SideMargin * 2, 좌우로도 밀어 봄.
         public const float SideMargin = 160f;
