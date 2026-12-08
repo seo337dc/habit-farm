@@ -608,13 +608,25 @@ details.fold > div { padding: 2px 0 14px; display: flex; flex-direction: column;
 
   function star(x, y, r) { ctx.beginPath(); for (let i = 0; i < 8; i++) { const rr = i % 2 ? r * .35 : r, a = i * Math.PI / 4; ctx.lineTo(x + Math.cos(a) * rr, y + Math.sin(a) * rr); } ctx.fill(); }
 
+  // 씨앗: 제미나이 씨앗 그림(흙 둔덕 + 씨앗)을 따라 그림 (원본 docs/references/trees/seed-gemini.png, tools/animal/parts/seed.js)
+  const SEED_SVG = `<g transform="scale(1.0667)"><path d="M478 878 C520 790 580 772 625 758 C680 740 700 700 790 698 C830 698 840 704 880 690 C930 672 1000 668 1060 688 C1100 702 1110 706 1140 706 C1220 704 1260 730 1300 762 C1330 784 1400 790 1435 862 C1470 900 1505 950 1505 1010 C1505 1180 1260 1310 962 1310 C665 1310 425 1180 425 1010 C425 950 450 912 478 878 Z" fill="#8c5e38"/><path d="M478 880 C520 790 580 772 625 758 C680 740 700 700 790 698 C830 698 840 704 880 690 C930 672 1000 668 1060 688 C1100 702 1110 706 1140 706 C1220 704 1260 730 1300 762 C1330 784 1400 790 1435 862 C1455 900 1460 990 1410 1030 C1370 1070 1360 1100 1280 1125 C1200 1150 1140 1185 1080 1185 C1020 1185 990 1205 930 1205 C840 1205 790 1175 740 1160 C640 1150 590 1110 560 1070 C530 1030 470 1030 465 950 C463 920 468 900 478 880 Z" fill="#a87a4b"/><path d="M478 878 C520 790 580 772 625 758 C680 740 700 700 790 698 C830 698 840 704 880 690 C930 672 1000 668 1060 688 C1100 702 1110 706 1140 706 C1220 704 1260 730 1300 762 C1330 784 1400 790 1435 862 C1470 900 1505 950 1505 1010 C1505 1180 1260 1310 962 1310 C665 1310 425 1180 425 1010 C425 950 450 912 478 878 Z" fill="none" stroke="#5e3b2c" stroke-width="14" stroke-linejoin="round" stroke-linecap="round"/><g fill="none" stroke="#8a5a34" stroke-width="12" stroke-linecap="round"><path d="M598 890 Q625 860 656 886 Q672 862 696 876"/><path d="M1158 1068 Q1185 1035 1222 1056 Q1240 1028 1276 1046"/><path d="M752 797 Q765 790 776 796"/><path d="M1206 835 Q1215 828 1226 834"/><path d="M714 1068 Q724 1063 734 1068"/><path d="M1295 855 L1304 857"/></g><ellipse cx="962" cy="960" rx="132" ry="52" fill="#93633c"/><path d="M870 975 C845 935 860 870 935 840 C985 818 1040 820 1045 848 C1070 850 1080 865 1072 900 C1062 950 1020 995 960 1000 C920 1003 888 995 870 975 Z" fill="#935d38" stroke="#5e3b2c" stroke-width="12" stroke-linejoin="round" stroke-linecap="round"/><path d="M876 945 C905 970 975 975 1030 930 C1050 905 1058 880 1058 862 C1072 880 1068 940 1020 980 C990 1000 930 1005 895 985 C882 975 876 960 876 945 Z" fill="#7a4528"/><path d="M972 873 C990 852 1005 840 1030 838 C1040 840 1043 852 1045 855 C1020 856 995 862 972 873 Z" fill="#ecc98c" stroke="#5e3b2c" stroke-width="10" stroke-linejoin="round" stroke-linecap="round"/><path d="M900 905 C895 885 915 872 930 875 C942 880 930 895 915 908 C908 913 902 912 900 905 Z" fill="#c48a5e"/><ellipse cx="948" cy="864" rx="8" ry="6" fill="#c48a5e"/><g fill="none" stroke="#5e3b2c" stroke-width="13" stroke-linejoin="round" stroke-linecap="round"><path d="M803 967 C840 960 880 966 915 985 C930 995 940 1008 945 1020"/><path d="M970 1000 C1010 970 1060 962 1105 976"/></g></g>`;
+  const SEED_VB = [440, 700, 1180, 710], SEED_C = [1026, 1067], SEED_TIP = [1109, 907], SEED_K = .095;
+  const SEED_IMG = new Image();
+  SEED_IMG.onload = () => { try { for (const k in spriteCache) delete spriteCache[k]; } catch {} };
+  SEED_IMG.src = "data:image/svg+xml;charset=utf-8," + encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="${SEED_VB.join(" ")}" width="${SEED_VB[2]}" height="${SEED_VB[3]}">${SEED_SVG}</svg>`);
   function drawSeed(g) {
-    const cx = W / 2, cy = GROUND - 9;
-    ctx.fillStyle = "#6b4227"; ctx.beginPath(); ctx.ellipse(cx, cy, 11, 7.5, -.3, 0, 7); ctx.fill();
-    ctx.fillStyle = "#8c5a36"; ctx.beginPath(); ctx.ellipse(cx - 3, cy - 2, 5, 3, -.3, 0, 7); ctx.fill();
-    if (g > .3) { ctx.strokeStyle = "#7fd36b"; ctx.lineWidth = 3; ctx.lineCap = "round"; ctx.beginPath(); ctx.moveTo(cx + 2, cy - 5); ctx.quadraticCurveTo(cx + 4, cy - 10 - g * 6, cx + 1, cy - 13 - g * 8); ctx.stroke(); }
+    const cx = W / 2, cy = GROUND - 2, k = SEED_K;
+    const at = ([x, y]) => [cx + (x - SEED_C[0]) * k, cy + (y - SEED_C[1]) * k];
+    if (SEED_IMG.complete && SEED_IMG.naturalWidth) {
+      const [x0, y0] = at(SEED_VB);
+      ctx.drawImage(SEED_IMG, x0, y0, SEED_VB[2] * k, SEED_VB[3] * k);
+    } else {
+      ctx.fillStyle = "#6b4227"; ctx.beginPath(); ctx.ellipse(cx, cy - 7, 11, 7.5, -.3, 0, 7); ctx.fill();
+    }
+    const [tx, ty] = at(SEED_TIP);
+    if (g > .3) { ctx.strokeStyle = "#7fd36b"; ctx.lineWidth = 3; ctx.lineCap = "round"; ctx.beginPath(); ctx.moveTo(tx, ty + 2); ctx.quadraticCurveTo(tx + 2, ty - 4 - g * 6, tx - 1, ty - 7 - g * 8); ctx.stroke(); }
     const a = .5 + .5 * Math.sin(time * 3);
-    ctx.fillStyle = `rgba(255,240,170,${a})`; star(cx + 18, cy - 22, 4); star(cx - 20, cy - 14, 3);
+    ctx.fillStyle = `rgba(255,240,170,${a})`; star(cx + 24, cy - 26, 4); star(cx - 26, cy - 18, 3);
   }
 
   function drawSprout(g, w) {
