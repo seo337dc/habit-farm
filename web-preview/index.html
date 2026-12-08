@@ -472,14 +472,14 @@ details.fold > div { padding: 2px 0 14px; display: flex; flex-direction: column;
   ];
   const FRUIT_INK = { g: "#4caf50", b: "#6e4528" };
   const fruitColor = (fr, k) => fr[k] || FRUIT_INK[k];
-  const DAY = 86400000, KST = 9 * 3600000, TAPS_NEEDED = 5;
+  const DAY = 86400000, KST = 9 * 3600000, TAPS_NEEDED = 5, FARM_FRUIT_MAX = 3; // 농장 나무에 다시 열리는 열매 최대 수
 
   // 여러 습관: S.trees(정원 나무들) + S.sel(고른 나무). S.tree는 고른 나무를 가리키는 바로가기(저장 안 됨).
   // S.tree = 새 나무 → 추가하고 고름, S.tree = null → 고른 나무를 정원에서 뺌.
   const fresh = () => attach({ trees: [], sel: 0, farm: [], book: [], decor: 0, dayOffset: 0, log: [] });
   function attach(o) {
     if (!Array.isArray(o.trees)) o.trees = o.tree ? [o.tree] : [];
-    delete o.tree; o.farm = o.farm || [];
+    delete o.tree; o.farm = o.farm || []; o.bag = o.bag || []; // bag[열매번호] = 농장 나무에서 딴 열매 수
     o.houses = o.houses || ["cottage"]; o.house = o.house || "cottage"; // 꾸미기: 가진 집, 농장에 세운 집. 처음 집은 평범한 빨간 지붕 집(2026-12-08 동찬: 초가집은 아닌 듯)
     o.houses = o.houses.filter(h => h !== "hanok"); if (o.house === "hanok" || !o.houses.includes(o.house)) o.house = "cottage"; // 초가집은 없앰(2026-12-08 동찬) → 가진 집에서 빼고 세운 집이면 빨간 지붕 집으로
     if (!o.houses.includes("cottage")) o.houses.unshift("cottage");
@@ -541,7 +541,15 @@ details.fold > div { padding: 2px 0 14px; display: flex; flex-direction: column;
       const continued = (t.lastAch || t.rescuedUntil) && daysBetween(anchor(t), today()) === 1;
       t.streak = continued ? t.streak + 1 : 1;
       t.lastAch = today(); t.days++; t.wilting = 0;
-      addXp(GOAL_XP); log(`목표 달성 +${GOAL_XP} XP`); return true;
+      addXp(GOAL_XP); log(`목표 달성 +${GOAL_XP} XP`);
+      // 농장 나무 열매 다시 열리기(2026-12-08 동찬): 같은 습관(목표 + 열매)의 농장 나무에만 +1, 최대 FARM_FRUIT_MAX
+      S.farm.forEach(o => { if (o.goal === t.goal && (o.fruit ?? 0) === (t.fruit ?? 0) && (o.regrow || 0) < FARM_FRUIT_MAX) o.regrow = (o.regrow || 0) + 1; });
+      return true;
+    },
+    pick(o) { // 농장 나무 열매 따기: 다 찼을 때만, 보관함(S.bag)으로
+      if (!o || (o.regrow || 0) < FARM_FRUIT_MAX) return 0;
+      const n = o.regrow, f = o.fruit ?? 0; o.regrow = 0; S.bag[f] = (S.bag[f] || 0) + n;
+      log(`농장 ${FRUITS[f].n} ${n}개 따기`); return n;
     },
     bonus() {
       const t = S.tree; if (!t || t.harvested || t.lastAch !== today() || t.lastBonus === today()) return false;
@@ -1343,17 +1351,22 @@ details.fold > div { padding: 2px 0 14px; display: flex; flex-direction: column;
   // full: 다 자란 모습(크기 기준용). 아니면 지금 단계 모습 그대로 (씨앗·새싹·어린 나무…)
   function treeSprite(t, full) {
     const g = full || t.harvested ? 4.99 : growthOf(t), w = full || t.harvested ? 0 : (t.wilting || 0) / 2;
-    const k = `${t.seed}-${t.fruit ?? 0}-${t.harvested ? 1 : 0}-${full ? "F" : g.toFixed(2)}-${w}`;
+    const rg = !full && t.harvested ? Math.min(FARM_FRUIT_MAX, t.regrow || 0) : 0; // 농장 나무에 다시 열린 열매 수
+    const k = `${t.seed}-${t.fruit ?? 0}-${t.harvested ? 1 : 0}-${full ? "F" : g.toFixed(2)}-${w}-${rg}`;
     if (spriteCache[k]) return spriteCache[k];
     const c = document.createElement("canvas"); c.width = 720; c.height = 900;
     const keep = ctx, ks = curStyle, kc = treeCache; ctx = c.getContext("2d"); ctx.setTransform(2, 0, 0, 2, 0, 0);
     curStyle = styleOf(t); treeCache = { seed: null };
-    const tt = full ? { ...t, stage: 4, harvested: true } : t;
+    const tt = full ? { ...t, stage: 4, harvested: true } : rg >= FARM_FRUIT_MAX ? { ...t, stage: 4, harvested: null } : t; // 다 차면 수확 가능 그림
     if (g < 1) drawSeed(g); else if (g < 2) drawSprout(g, w); else drawTree(tt, g, w);
     ctx = keep; curStyle = ks; treeCache = kc;
     const d = c.getContext("2d").getImageData(0, 0, c.width, c.height).data;
     let top = c.height, l = c.width, r = 0;
     for (let y = 0; y < c.height; y += 2) for (let x = 0; x < c.width; x += 2) if (d[(y * c.width + x) * 4 + 3] > 20) { if (y < top) top = y; if (x < l) l = x; if (x > r) r = x; }
+    if (rg > 0 && rg < FARM_FRUIT_MAX) { // 1~2개: 수확 후 나무 잎 위에 열매를 하나씩 (자리는 나무 크기 비율로 고정)
+      const keep2 = ctx; ctx = c.getContext("2d"); ctx.setTransform(1, 0, 0, 1, 0, 0); const h = (GROUND - 6) * 2 - top, wd = r - l;
+      [[.36, .3], [.64, .38]].slice(0, rg).forEach(([fx, fy]) => fruit(l + wd * fx, top + h * fy, Math.max(22, wd * .07), FRUITS[t.fruit ?? 0], 0));
+      ctx = keep2; }
     return spriteCache[k] = { c, top, l, r, bx: 360, by: (GROUND - 6) * 2 };
   }
   // 칸 순서: 첫 칸 주위로 하나씩 (뒤/앞 두 줄, 좌우로 번갈아 넓어짐)
@@ -1456,7 +1469,7 @@ details.fold > div { padding: 2px 0 14px; display: flex; flex-direction: column;
     zones.forEach(z => fenceZone(z)); // 우물은 울타리 없음(2026-12-07 동찬)
 
     // 밭: 나무(지금 단계 모습) 또는 빈 밭(흙더미 2개 + 팻말)
-    FARM.plots = [];
+    FARM.plots = []; FARM.ripe = {};
     const tags = [];
     items.forEach((it, i) => {
       const z = zones[i], [x, y] = isoP((z.x0 + z.x1) / 2, (z.y0 + z.y1) / 2), [tx, ty] = isoP(z.x0, z.y0);
@@ -1480,6 +1493,8 @@ details.fold > div { padding: 2px 0 14px; display: flex; flex-direction: column;
           add(py + 6, () => { shadow(px, py + 7, 38, 12, .22); g.drawImage(sp.c, px - sp.bx * s, py + 6 - sp.by * s, 720 * s, 900 * s); });
         });
         const last = it.trees[n - 1], t = last.t, growing = last.growing && !t.harvested, done = it.trees.filter(e => e.t.harvested).length;
+        const ripe = it.trees.filter(e => !e.growing && (e.t.regrow || 0) >= FARM_FRUIT_MAX).map(e => e.t); FARM.ripe[i] = ripe; // 딸 수 있는 농장 나무
+        const most = Math.max(0, ...it.trees.filter(e => !e.growing).map(e => e.t.regrow || 0));
         const fr = FRUITS[t.fruit ?? 0].n;
         // 과일 팻말(2026-12-08 동찬): 밭 앞 오른쪽(빈 밭 팻말 자리)에 그 습관의 과일 아이콘
         { const [sx, sy] = isoP(z.x1 + .4, z.y1 - .6), FR = FRUITS[t.fruit ?? 0];
@@ -1491,8 +1506,9 @@ details.fold > div { padding: 2px 0 14px; display: flex; flex-direction: column;
               if (pt.fill) { g.fillStyle = col; g.fill(P2(pt.d)); } else { g.strokeStyle = col; g.lineWidth = pt.w || 1.5; g.lineCap = "round"; g.stroke(P2(pt.d)); } });
             g.restore(); g.globalAlpha = 1; }); }
         // 밭 위 작은 표시: 수확 가능 > 시듦 > 오늘 아직 안 함 (오늘 했으면 표시 없음)
-        const icon = !growing ? null : t.stage >= 4 ? "fruit" : t.wilting ? "wilt" : t.lastAch !== today() ? "drop" : null;
-        tags.push({ zi: i, go: growing ? last : null, icon, fruit: t.fruit ?? 0, x: tx, y: ty - 14, kind: "tree", a: t.goal, b: growing ? `· ${done ? `${fr} ${done}그루 · ` : ""}${STAGES[t.stage]} ${t.days}일째` : `· ${fr} ${done}그루${last.growing ? " 수확 완료" : ""}` });
+        const icon = ripe.length ? "fruit" : !growing ? null : t.stage >= 4 ? "fruit" : t.wilting ? "wilt" : t.lastAch !== today() ? "drop" : null;
+        const regrowTxt = done && !(last.growing && t.harvested) && S.farm.some(o => habitKey(o) === it.key) ? ` · 열매 ${ripe.length ? "다 열렸어요(눌러서 따기)" : `${most}/${FARM_FRUIT_MAX}`}` : "";
+        tags.push({ zi: i, go: growing ? last : null, icon, fruit: t.fruit ?? 0, x: tx, y: ty - 14, kind: "tree", a: t.goal, b: growing ? `· ${done ? `${fr} ${done}그루 · ` : ""}${STAGES[t.stage]} ${t.days}일째${regrowTxt}` : `· ${fr} ${done}그루${last.growing ? " 수확 완료" : ""}${regrowTxt}` });
       }
     });
     // 우물 (앞 왼쪽이 트인 울타리 안)
@@ -2173,13 +2189,17 @@ details.fold > div { padding: 2px 0 14px; display: flex; flex-direction: column;
     const tg = (FARM.scene?.tags || []).find(t => Math.hypot(x - t.x, y - (t.y - 18)) < 20);
     const hit = tg ? { zi: tg.zi, it: { empty: tg.kind === "empty" } } : FARM.plots.find(p => Math.abs(x - p.x) < 70 && y > p.y - FARM.TREE_H && y < p.y + 70);
     if (!hit) { if (FARM.openTag) { FARM.openTag = null; if (reduce) farmFrame(performance.now()); } return; }
+    // 열매가 다 열린 농장 나무가 있는 밭을 누르면 열매 따기(2026-12-08 동찬)
+    const ripe = FARM.ripe?.[hit.zi] || [];
+    if (ripe.length) { const f = ripe[0].fruit ?? 0, n = ripe.reduce((a, o) => a + G.pick(o), 0); save(); FARM.openTag = null;
+      toast(`${FRUITS[f].n} ${n}개를 땄어요 · 보관함 ${S.bag[f]}개`); drawFarm(); return; }
     // 밭(빈 밭 포함)을 누르면 그 밭 말풍선을 3초 동안 띄움 (한 번 더 누르면 닫힘). 빈 밭 말풍선을 누르면 씨앗 심기
     FARM.openTag = FARM.openTag && FARM.openTag.zi === hit.zi ? null : { zi: hit.zi, until: performance.now() + 3000 };
     if (reduce) { farmFrame(performance.now()); setTimeout(() => farmFrame(performance.now()), 3050); }
   };
   addEventListener("resize", () => { if (!$("farmView").hidden) drawFarm(); });
   addEventListener("keydown", e => { if (e.key === "Escape" && !$("farmView").hidden) closeFarm(); });
-  window.__fh.openFarm = openFarm;
+  window.__fh.openFarm = openFarm; window.__fh.FARM = FARM;
 
   resize(); render(); requestAnimationFrame(frame);
   if (document.fonts) document.fonts.ready.then(resize);

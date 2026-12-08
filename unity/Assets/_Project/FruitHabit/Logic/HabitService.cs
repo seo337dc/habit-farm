@@ -126,8 +126,37 @@ namespace MiniGarden.FruitHabit.Logic
             Tree.achievedDays++;
             Tree.wilting = WiltingState.Healthy;      // 달성하면 시듦 해제
             AddXp(GrowthRules.GoalXp);
+            GrowFarmFruits(Tree);
             return ActionResult.Ok;
         }
+
+        /// 같은 습관(목표 문구 + 열매)의 농장 나무마다 열매 +1 (최대 FarmFruitMax).
+        /// 그 습관을 한 날에만 열림 (2026-12-08 동찬: 다른 습관을 해도 안 열림)
+        void GrowFarmFruits(TreeProgress done)
+        {
+            foreach (var t in Data.farmTrees)
+                if (IsSameHabit(t, done) && t.farmFruits < GrowthRules.FarmFruitMax) t.farmFruits++;
+        }
+
+        public static bool IsSameHabit(TreeProgress a, TreeProgress b) =>
+            a.fruitType == b.fruitType && (a.goal?.text ?? "") == (b.goal?.text ?? "");
+
+        /// 농장 나무 열매 따기: 다 찼을 때만. 딴 열매는 보관함으로.
+        public ActionResult PickFarmFruits(string treeId, out int picked)
+        {
+            picked = 0;
+            var t = Data.farmTrees.Find(x => x.treeId == treeId);
+            if (t == null) return ActionResult.NoTree;
+            if (t.farmFruits < GrowthRules.FarmFruitMax) return ActionResult.NotReady;
+            picked = t.farmFruits;
+            t.farmFruits = 0;
+            var stock = Data.fruitBag.Find(x => x.fruitType == t.fruitType);
+            if (stock == null) Data.fruitBag.Add(stock = new FruitStock { fruitType = t.fruitType });
+            stock.count += picked;
+            return ActionResult.Ok;
+        }
+
+        public int FruitCount(string fruitType) => Data.fruitBag.Find(x => x.fruitType == fruitType)?.count ?? 0;
 
         /// 미니 터치 액션 보너스: 오늘 목표 달성 후 하루 1회
         public ActionResult ClaimTouchBonus()

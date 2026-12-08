@@ -150,6 +150,27 @@ namespace MiniGarden.Tests
             Assert.AreEqual(GrowthStage.Seed, svc.Current.stage);
         }
 
+        [Test] public void FarmTree_RegrowsFruit_OnlyWhenSameHabitAchieved()
+        {
+            var (svc, clock) = NewGame();                       // 물 1L 마시기 · 기본 열매
+            var fruit = svc.Current.fruitType;
+            for (int d = 1; d <= 7; d++) { NextDay(clock); svc.AchieveToday(); }
+            svc.Harvest(out _); svc.SowNewSeed();
+            var old = svc.Data.farmTrees[0];
+            Assert.AreEqual(0, old.farmFruits);
+            svc.PlantSeed("영단어 10개 외우기", FruitTypes.Grape);   // 다른 습관
+            NextDay(clock); svc.AchieveToday();
+            Assert.AreEqual(0, old.farmFruits);                 // 다른 습관을 해도 안 열림
+            svc.PlantSeed("물 1L 마시기", fruit);                  // 같은 습관 다시 심기
+            Assert.AreEqual(ActionResult.NotReady, svc.PickFarmFruits(old.treeId, out _));
+            for (int d = 1; d <= 4; d++) { svc.AchieveToday(); NextDay(clock); }
+            Assert.AreEqual(GrowthRules.FarmFruitMax, old.farmFruits); // 하루 1개, 3개까지
+            Assert.AreEqual(ActionResult.Ok, svc.PickFarmFruits(old.treeId, out var n));
+            Assert.AreEqual(3, n);
+            Assert.AreEqual(0, old.farmFruits);
+            Assert.AreEqual(3, svc.FruitCount(fruit));
+        }
+
         [Test] public void ChosenFruitIsKept_AndRecordedOnHarvest()
         {
             var clock = ClockAt(1);
