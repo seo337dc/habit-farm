@@ -629,22 +629,26 @@ details.fold > div { padding: 2px 0 14px; display: flex; flex-direction: column;
     ctx.fillStyle = `rgba(255,240,170,${a})`; star(cx + 24, cy - 26, 4); star(cx - 26, cy - 18, 3);
   }
 
+  // 새싹: 제미나이 새싹 그림(같은 흙 둔덕 + 떡잎 두 장)을 따라 그림 (원본 docs/references/trees/sprout-gemini.png, tools/animal/parts/sprout.js)
+  // 둔덕(구멍 포함)과 새싹을 따로 그려서 새싹만 자라고 흔들리게 함
+  const MOUND_SVG = `<g transform="scale(1.0667)"><path d="M478 878 C520 790 580 772 625 758 C680 740 700 700 790 698 C830 698 840 704 880 690 C930 672 1000 668 1060 688 C1100 702 1110 706 1140 706 C1220 704 1260 730 1300 762 C1330 784 1400 790 1435 862 C1470 900 1505 950 1505 1010 C1505 1180 1260 1310 962 1310 C665 1310 425 1180 425 1010 C425 950 450 912 478 878 Z" fill="#8c5e38"/><path d="M478 880 C520 790 580 772 625 758 C680 740 700 700 790 698 C830 698 840 704 880 690 C930 672 1000 668 1060 688 C1100 702 1110 706 1140 706 C1220 704 1260 730 1300 762 C1330 784 1400 790 1435 862 C1455 900 1460 990 1410 1030 C1370 1070 1360 1100 1280 1125 C1200 1150 1140 1185 1080 1185 C1020 1185 990 1205 930 1205 C840 1205 790 1175 740 1160 C640 1150 590 1110 560 1070 C530 1030 470 1030 465 950 C463 920 468 900 478 880 Z" fill="#a87a4b"/><path d="M478 878 C520 790 580 772 625 758 C680 740 700 700 790 698 C830 698 840 704 880 690 C930 672 1000 668 1060 688 C1100 702 1110 706 1140 706 C1220 704 1260 730 1300 762 C1330 784 1400 790 1435 862 C1470 900 1505 950 1505 1010 C1505 1180 1260 1310 962 1310 C665 1310 425 1180 425 1010 C425 950 450 912 478 878 Z" fill="none" stroke="#5e3b2c" stroke-width="14" stroke-linejoin="round" stroke-linecap="round"/><g fill="none" stroke="#8a5a34" stroke-width="12" stroke-linecap="round"><path d="M598 890 Q625 860 656 886 Q672 862 696 876"/><path d="M1158 1068 Q1185 1035 1222 1056 Q1240 1028 1276 1046"/><path d="M752 797 Q765 790 776 796"/><path d="M1206 835 Q1215 828 1226 834"/><path d="M714 1068 Q724 1063 734 1068"/><path d="M1295 855 L1304 857"/></g><path d="M838 935 C830 900 900 890 965 893 C1030 890 1100 900 1095 935 C1092 960 1060 963 1030 958 C1000 955 980 962 965 965 C930 962 890 960 860 958 C845 955 840 945 838 935 Z" fill="#93633c"/></g>`, SPROUT_SVG = `<g transform="scale(1.0667)"><path d="M940 812 C952 850 952 905 943 945 L985 945 C978 905 985 850 992 810 Z" fill="#95c05a" stroke="#5e3b2c" stroke-width="13" stroke-linejoin="round" stroke-linecap="round"/><path d="M960 815 C965 860 963 905 955 935 L975 940 C970 900 973 860 978 815 Z" fill="#77a64b" opacity=".5"/><path d="M965 782 C955 720 900 668 830 660 C795 657 768 665 765 685 C768 730 800 790 860 815 C890 825 920 822 943 815 C955 808 962 795 965 782 Z" fill="#95c05a" stroke="#5e3b2c" stroke-width="13" stroke-linejoin="round" stroke-linecap="round"/><path d="M775 700 C800 770 860 805 940 803 C900 815 830 805 795 760 C783 740 777 720 775 700 Z" fill="#77a64b"/><path d="M850 712 C890 728 920 755 942 788" fill="none" stroke="#6f9a45" stroke-width="9" stroke-linecap="round"/><ellipse cx="828" cy="680" rx="20" ry="10" fill="#bcdc86"/><path d="M965 782 C970 715 1010 660 1070 633 C1105 620 1145 618 1158 632 C1170 650 1160 700 1140 735 C1110 785 1050 812 990 810 C975 805 967 795 965 782 Z" fill="#95c05a" stroke="#5e3b2c" stroke-width="13" stroke-linejoin="round" stroke-linecap="round"/><path d="M1150 650 C1150 700 1120 760 1060 790 C1035 802 1010 806 990 808 C1060 815 1130 770 1150 700 Z" fill="#77a64b"/><path d="M1075 686 C1030 715 1005 742 990 775" fill="none" stroke="#6f9a45" stroke-width="9" stroke-linecap="round"/><ellipse cx="1043" cy="672" rx="20" ry="10" transform="rotate(-30 1043 672)" fill="#bcdc86"/><g fill="none" stroke="#5e3b2c" stroke-width="13" stroke-linejoin="round" stroke-linecap="round"><path d="M878 945 C905 930 940 930 960 950 C970 958 975 965 980 975"/><path d="M978 965 C1000 935 1035 935 1058 946"/></g></g>`;
+  const SPROUT_VB = [780, 640, 480, 420], SPROUT_BASE = [1029, 1013];
+  const svgSized = (body, vb) => { const im = new Image(); im.onload = () => { try { for (const k in spriteCache) delete spriteCache[k]; } catch {} };
+    im.src = "data:image/svg+xml;charset=utf-8," + encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="${vb.join(" ")}" width="${vb[2]}" height="${vb[3]}">${body}</svg>`); return im; };
+  const MOUND_IMG = svgSized(MOUND_SVG, SEED_VB), SPROUT_IMG = svgSized(SPROUT_SVG, SPROUT_VB);
   function drawSprout(g, w) {
-    const f = g - 1, cx = W / 2, base = GROUND - 6, h = 36 + f * 56, sway = reduce ? 0 : Math.sin(time * 1.4) * 4;
-    const droop = w * 10, lc = leafColors(w);
-    const tipX = cx + sway + droop * .3, tipY = base - h + droop * 1.2;
-    ctx.strokeStyle = mix("#5aa64a", "#9a8a4a", w * .4); ctx.lineWidth = 5; ctx.lineCap = "round";
-    ctx.beginPath(); ctx.moveTo(cx, base); ctx.quadraticCurveTo(cx - 4, base - h * .5, tipX, tipY); ctx.stroke();
-    const leaf = (x, y, ang, len, col, hi) => {
-      ctx.save(); ctx.translate(x, y); ctx.rotate(ang);
-      ctx.fillStyle = col; ctx.beginPath(); ctx.moveTo(0, 0); ctx.bezierCurveTo(len * .3, -len * .45, len * .85, -len * .35, len, 0); ctx.bezierCurveTo(len * .8, len * .3, len * .3, len * .25, 0, 0); ctx.fill();
-      ctx.strokeStyle = hi; ctx.lineWidth = 1.2; ctx.beginPath(); ctx.moveTo(2, 0); ctx.lineTo(len * .85, -1); ctx.stroke();
-      ctx.restore();
-    };
-    const L = 22 + f * 14;
-    leaf(tipX, tipY + 2, Math.PI + .35 - droop * .05 + sway * .02, L, lc.base, lc.hi);
-    leaf(tipX, tipY + 2, -.35 + droop * .05 + sway * .02, L, lc.base, lc.hi);
-    if (f > .45) leaf(tipX - 1, tipY - 1, -Math.PI / 2 - .15 + sway * .03, 14 + f * 8, lc.hi, lc.base);
+    const f = g - 1, cx = W / 2, cy = GROUND - 2, k = SEED_K;
+    const at = ([x, y]) => [cx + (x - SEED_C[0]) * k, cy + (y - SEED_C[1]) * k];
+    if (!MOUND_IMG.complete || !MOUND_IMG.naturalWidth || !SPROUT_IMG.complete || !SPROUT_IMG.naturalWidth) return;
+    const [mx, my] = at(SEED_VB);
+    ctx.drawImage(MOUND_IMG, mx, my, SEED_VB[2] * k, SEED_VB[3] * k);
+    // 새싹: 단계 안에서 조금씩 커지고(1.1→1.8배), 바람에 살랑, 시들면 고개 숙이고 누렇게
+    const [bx, by] = at(SPROUT_BASE), s = k * (1.1 + .7 * f);
+    const sway = reduce ? 0 : Math.sin(time * 1.4) * .06, droop = w * .18;
+    ctx.save(); ctx.translate(bx, by); ctx.rotate(sway + droop);
+    if (w) ctx.filter = `sepia(${w * .45}) saturate(${1 - w * .3})`;
+    ctx.drawImage(SPROUT_IMG, (SPROUT_VB[0] - SPROUT_BASE[0]) * s, (SPROUT_VB[1] - SPROUT_BASE[1]) * s, SPROUT_VB[2] * s, SPROUT_VB[3] * s);
+    ctx.restore();
   }
 
   function drawTrellis(g) {
