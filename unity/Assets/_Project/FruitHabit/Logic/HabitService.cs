@@ -1,3 +1,4 @@
+using System.Collections.Generic;
 using System;
 using MiniGarden.Core.Time;
 using MiniGarden.FruitHabit.Domain;
@@ -85,7 +86,39 @@ namespace MiniGarden.FruitHabit.Logic
         {
             Data.lastOpenedDate = Today;
             foreach (var t in Data.growingTrees) RefreshTree(t);
+            GrowAutoFruits();
         }
+
+        /// 완성된 밭(6그루)의 농장 나무: 지난 날 수만큼 열매가 저절로 열림 (하루 1개, 최대 FarmFruitMax)
+        void GrowAutoFruits()
+        {
+            if (Data.lastAutoFruitDate == null) { Data.lastAutoFruitDate = Today; return; }
+            int days = Kst.DaysBetween(Data.lastAutoFruitDate, Today);
+            if (days <= 0) return;
+            Data.lastAutoFruitDate = Today;
+            foreach (var t in Data.farmTrees)
+                if (t.completedField) t.farmFruits = Math.Min(GrowthRules.FarmFruitMax, t.farmFruits + days);
+        }
+
+        /// 같은 습관으로 수확한 나무가 (아직 완성 안 된 것만) 6그루 모이면 밭 완성 → 레벨 +1, 잠긴 집 하나 해제.
+        /// 열린 집 id를 돌려줌 (완성 안 됐으면 null, 더 열 집이 없으면 "")
+        string CheckFieldComplete(TreeProgress done)
+        {
+            var same = new List<TreeProgress>();
+            foreach (var t in Data.farmTrees) if (t.harvestedDate != null && !t.completedField && IsSameHabit(t, done)) same.Add(t);
+            foreach (var t in Data.growingTrees) if (t.harvestedDate != null && !t.completedField && IsSameHabit(t, done)) same.Add(t);
+            if (same.Count < GrowthRules.FieldMaxTrees) return null;
+            same.Sort((a, b) => string.CompareOrdinal(a.plantedDate, b.plantedDate));
+            for (int i = 0; i < GrowthRules.FieldMaxTrees; i++) same[i].completedField = true;
+            Data.level++;
+            if (Data.lastAutoFruitDate == null) Data.lastAutoFruitDate = Today;
+            foreach (var id in GrowthRules.LockedHouseOrder)
+                if (!Data.unlockedHouses.Contains(id)) { Data.unlockedHouses.Add(id); return id; }
+            return "";
+        }
+
+        /// 마지막 수확으로 밭이 완성됐으면 열린 집 id ("" = 더 열 집 없음), 아니면 null. 화면이 축하 메시지를 띄울 때 씀
+        public string LastFieldUnlock { get; private set; }
 
         void RefreshTree(TreeProgress Tree)
         {
@@ -223,6 +256,7 @@ namespace MiniGarden.FruitHabit.Logic
             Data.decorCurrency += GrowthRules.HarvestDecorReward;
             Tree.harvestedDate = Today;              // 열매만 따고 나무는 정원에 남음
             Tree.wilting = WiltingState.Healthy;
+            LastFieldUnlock = CheckFieldComplete(Tree);
             return ActionResult.Ok;
         }
 

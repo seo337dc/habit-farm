@@ -41,6 +41,7 @@ Domain/Logic은 UnityEngine을 쓰지 않음 → Unity 없이 테스트 가능�
 - XP: 목표 달성 +100 (하루 1회), 물 주기 미니 액션(나무 5번 탭) +20 (그날 달성 후 하루 1회).
 - 단계: 씨앗 → 새싹(100XP·1일) → 어린 나무(300·3일) → 꽃봉오리(500·5일) → 수확 가능(700·7일). **XP와 달성 일수 둘 다** 채워야 진입. (하루 120XP여도 7일 전엔 수확 불가, 달성만 해도 7일째 수확). 2026-12-04 동찬 결정: 캐주얼 게임이라 12일 → 7일(일주일)로 줄임. 긴 꾸준함은 연속 기록 보상(예: 21일 황금 열매)으로 따로 채울 예정.
 - **농장 나무 열매 다시 열리기**(2026-12-08 동찬): 농장에 옮긴(수확한) 나무는 **그 습관(목표 문구 + 열매)을 달성한 날에만** 열매 +1, 최대 3개(`GrowthRules.FarmFruitMax`, 미리보기 `FARM_FRUIT_MAX`). 다른 습관을 해도 안 열림 → 같은 습관을 다시 심어 키워야 열림. 3개가 다 차면 농장에서 그 밭을 눌러 따기(`PickFarmFruits`, 미리보기 `G.pick`) → 열매 보관함(`SaveData.fruitBag`, 미리보기 `S.bag[열매번호]`). 나무 저장값 `farmFruits`(미리보기 `regrow`). 미리보기 그림: 1~2개는 수확 후 나무에 열매 아이콘을 얹고, 3개면 수확 가능 그림("열매-4") + 밭 위 열매 표시, 말풍선에 "열매 n/3". 보관함 열매 쓰임(동물 먹이·팔기)은 아직.
+- **밭 완성 → 레벨 업**(2026-12-08 동찬): 같은 습관으로 수확한 나무가(아직 완성 안 된 것만, 심은 날 순서) **6그루** 모이면 밭 완성 → **축하 메시지**(`showLevelUp`, "밭 완성!" + 레벨 n→n+1 + 열린 집) + **레벨 +1**(`SaveData.level`, 미리보기 `S.level`, 농장 HUD "Lv n") + **잠긴 집 하나 해제**(순서 `GrowthRules.LockedHouseOrder` = 나무 위 오두막 → 양봉 → 돌담 → 사일로 → 온실 → 과일 가게 → 버섯, `SaveData.unlockedHouses`, 미리보기 `S.unlocked`). 열린 집은 상점에서 재화로 살 수 있음(가격 600~1200 임시, 농장엔 제미나이 그림을 줄인 webp로 그림 → 나중에 SVG로). 완성된 밭의 나무(`completedField`, 미리보기 `done6`)는 **습관을 안 해도 매일 열매 1개씩 저절로**(최대 3, `lastAutoFruitDate`/`S.autoDay`, `RefreshDailyState`/`refresh`). 판정은 수확할 때(`Harvest` → `LastFieldUnlock`, 미리보기 `checkField`).
 - 날짜: KST(Asia/Seoul) 00:00 기준. 날짜는 `"yyyy-MM-dd"` 문자열로 저장(JsonUtility가 DateTime 저장 못 함).
 - 시듦: 1일 누락 → 시듦 주의, 2일+ 누락 → 심각한 시듦. 스트릭만 0, **XP·단계는 깎지 않음**(당분간). 목표 달성하면 시듦 해제, 스트릭 1부터.
 - 보상형 광고 (보상은 `userEarnedReward` = 끝까지 봤을 때만):
@@ -72,7 +73,7 @@ Domain/Logic은 UnityEngine을 쓰지 않음 → Unity 없이 테스트 가능�
 - 정원 화면 배치: 왼쪽 위 목표 팻말 → 바로 아래 "농장 가기" 버튼(아이콘은 제미나이 "떠 있는 섬 위 빨간 헛간" 그림을 따라 그린 `FARM_ICON_SVG`, 원본 `tools/animal/parts/farm-icon.js`, 참고 `docs/references/farm-icon-gemini.png`, 2026-12-08)(`placeOverlays`가 팻말 높이에 맞춰 위치), 나무 위쪽 여백 `TOP = 118`. "나무를 눌러 물 주기" 안내는 정원 그림 아래쪽.
 
 ## 테스트
-- Unity 없이: `dotnet test tools/logic-tests` (.NET 8 SDK 필요). 현재 35개 통과.
+- Unity 없이: `dotnet test tools/logic-tests` (.NET 8 SDK 필요). 현재 36개 통과.
 - Unity: Window → General → Test Runner → EditMode → Run All.
 - 미리보기: `web-preview/index.html`을 브라우저로 열기. 정원 화면 왼쪽 위(목표 팻말 아래) "농장 가기" 버튼 → 농장 화면(좌우 스크롤). 아래 "테스트 도구": "하루 넘기기"(날짜만), "하루 넘기고 목표 달성"(모든 습관 달성+물 주기, 7번 누르면 수확), "바로 수확 가능 상태로".
 

@@ -16,6 +16,8 @@ namespace MiniGarden.FruitHabit.Logic
         // 밭 하나에 같은 습관 나무 최대 6그루(2026-12-08 동찬). 6그루를 다 채운 밭 = 나중에 등급·레벨이 오르는 조건(레벨 디자인 미정).
         // 아직 미리보기(farmHabits/plotCols)만 반영, FarmLayout은 예전(나무 하나 = 밭 하나).
         public const int FieldMaxTrees = 6;
+        // 밭을 다 채우면(2026-12-08 동찬): 축하 + 레벨 +1 + 잠긴 집 하나 해제(이 순서대로), 그 밭 나무는 매일 열매 1개씩 저절로 열림
+        public static readonly string[] LockedHouseOrder = { "treehouse", "beehive", "stone", "silo", "greenhouse", "fruitshop", "mushroom" };
 
         // 여러 습관: 열매 하나 = 습관 하나 (2026-12-04 동찬 결정). 같은 열매로 두 습관을 동시에 못 키움.
         // 최대 습관 수 = 열매 종류 수 → 나중에 열매를 추가하면 습관도 같이 늘어남.

@@ -171,6 +171,30 @@ namespace MiniGarden.Tests
             Assert.AreEqual(3, svc.FruitCount(fruit));
         }
 
+        [Test] public void SixTreeField_LevelsUp_UnlocksHouse_AndAutoFruits()
+        {
+            var (svc, clock) = NewGame();
+            var fruit = svc.Current.fruitType;
+            for (int k = 0; k < 6; k++)
+            {
+                if (k > 0) svc.PlantSeed("물 1L 마시기", fruit);
+                for (int d = 1; d <= 7; d++) { NextDay(clock); svc.AchieveToday(); }
+                Assert.AreEqual(ActionResult.Ok, svc.Harvest(out _));
+                if (k < 5) { Assert.IsNull(svc.LastFieldUnlock); svc.SowNewSeed(); }
+            }
+            Assert.AreEqual("treehouse", svc.LastFieldUnlock);   // 6그루째 수확 → 밭 완성
+            Assert.AreEqual(2, svc.Data.level);
+            svc.SowNewSeed();
+            Assert.IsTrue(svc.Data.farmTrees.TrueForAll(t => t.completedField));
+            var first = svc.Data.farmTrees[0];
+            Assert.AreEqual(ActionResult.Ok, svc.PickFarmFruits(first.treeId, out _)); // 같은 습관을 하며 이미 3개 열림
+            Assert.AreEqual(0, first.farmFruits);
+            NextDay(clock); svc.RefreshDailyState();
+            Assert.AreEqual(1, svc.Data.farmTrees[0].farmFruits); // 습관을 안 해도 하루 1개씩
+            NextDay(clock); NextDay(clock); NextDay(clock); svc.RefreshDailyState();
+            Assert.AreEqual(GrowthRules.FarmFruitMax, svc.Data.farmTrees[5].farmFruits);
+        }
+
         [Test] public void ChosenFruitIsKept_AndRecordedOnHarvest()
         {
             var clock = ClockAt(1);

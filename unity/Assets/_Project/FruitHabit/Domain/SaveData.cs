@@ -29,6 +29,7 @@ namespace MiniGarden.FruitHabit.Domain
         public string lastBonusDate;            // 미니 터치 보너스 받은 날 (하루 1회)
         public string harvestedDate;             // 수확한 날 (농장에 남은 나무만, 키우는 중이면 null)
         public int farmFruits;                   // 농장 나무에 다시 열린 열매 수 (0~FarmFruitMax). 같은 습관을 달성한 날 +1
+        public bool completedField;              // 6그루를 다 채운 밭의 나무 → 매일 열매가 저절로 1개씩 열림
     }
 
     /// 열매 보관함 한 칸 (JsonUtility가 Dictionary를 저장 못 해서 목록으로)
@@ -50,6 +51,9 @@ namespace MiniGarden.FruitHabit.Domain
         public List<GardenBookEntry> gardenBook = new List<GardenBookEntry>();
         public int decorCurrency;                // 정원 꾸미기 재화
         public List<FruitStock> fruitBag = new List<FruitStock>(); // 농장 나무에서 딴 열매 (동물 먹이·팔기용)
+        public int level = 1;                    // 농장 레벨: 밭 하나(같은 습관 6그루)를 다 채울 때마다 +1
+        public List<string> unlockedHouses = new List<string>(); // 레벨이 올라 상점에서 살 수 있게 된 집
+        public string lastAutoFruitDate;         // 완성된 밭 나무에 자동 열매를 마지막으로 채운 날
         public string lastOpenedDate;            // 시듦 판정용 마지막 접속일
     }
 }
