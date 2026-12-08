@@ -579,7 +579,7 @@ details.fold > div { padding: 2px 0 14px; display: flex; flex-direction: column;
   const curHour = () => !testing() || testHour === "" ? kstHour() : +testHour;
   const isNight = () => curHour() >= NIGHT_FROM || curHour() < NIGHT_TO;
   const isDark = () => { const a = document.documentElement.dataset.theme; return a ? a === "dark" : matchMedia("(prefers-color-scheme: dark)").matches; };
-  let scale = 1, time = 0, particles = [], shownGrowth = null, wiltShown = 0, canTilt = 0;
+  let scale = 1, time = 0, particles = [], shownGrowth = null, wiltShown = 0, canTilt = 0, plantTop = 118; // plantTop = 지금 그린 나무(씨앗·새싹) 꼭대기 y → 물뿌리개 높이
 
   function resize() {
     const r = cv.getBoundingClientRect(), dpr = Math.min(2.5, devicePixelRatio || 1);
@@ -835,6 +835,7 @@ details.fold > div { padding: 2px 0 14px; display: flex; flex-direction: column;
     ctx.save(); ctx.translate(cx, by); ctx.rotate(sway + droop);
     if (w) ctx.filter = `sepia(${w * .45}) saturate(${1 - w * .3})`;
     ctx.drawImage(A.tImg, (A.tvb[0] - A.base[0]) * s, (A.tvb[1] - A.base[1]) * s, A.tvb[2] * s, A.tvb[3] * s);
+    plantTop = Math.min(by + (A.tvb[1] - A.base[1]) * s, by + (A.mvb[1] - A.base[1]) * k + 10); // 포도 시렁(둔덕 쪽)도 포함
     ctx.restore();
     // 잎 자리(물방울·잎 떨어짐 효과용): 나무 윗부분 몇 점
     return [-.35, -.15, 0, .15, .35].map(q => ({ x: cx + q * A.tvb[2] * s, y: by + (A.tvb[1] + A.tvb[3] * .3 - A.base[1]) * s }));
@@ -954,9 +955,10 @@ details.fold > div { padding: 2px 0 14px; display: flex; flex-direction: column;
     ctx.restore(); ctx.globalAlpha = 1;
   }
 
+  const canY = () => Math.max(100, Math.min(GROUND - 125, plantTop - 50)); // 나무 바로 위(2026-12-08 동찬: 너무 위에 있었음)
   function drawCan() {
     if (canTilt <= 0) return;
-    const x = W / 2 + 64, y = 108, a = -.8 * Math.min(1, canTilt * 2); // 주둥이(샤워 꼭지)가 물방울 나오는 자리(W/2+15, 125 근처)로 오게
+    const x = W / 2 + 64, y = canY(), a = -.8 * Math.min(1, canTilt * 2); // 샤워 꼭지가 물방울 나오는 자리(W/2+15, y+20 근처)로 오게
     ctx.save(); ctx.translate(x, y); ctx.rotate(a); ctx.globalAlpha = Math.min(1, canTilt * 3);
     if (CAN_IMG.complete && CAN_IMG.naturalWidth) ctx.drawImage(CAN_IMG, (CAN_VB[0] - CAN_C[0]) * CAN_K, (CAN_VB[1] - CAN_C[1]) * CAN_K, CAN_VB[2] * CAN_K, CAN_VB[3] * CAN_K);
     ctx.restore(); ctx.globalAlpha = 1;
@@ -1006,7 +1008,8 @@ details.fold > div { padding: 2px 0 14px; display: flex; flex-direction: column;
     drawSky(wiltShown / 2);
     drawLand(wiltShown / 2);
     let blobs = null;
-    if (t) { const g = shownGrowth; if (g < 1) drawSeed(g); else if (g < 2) drawSprout(g, w); else blobs = drawTree(t, g, w); }
+    plantTop = GROUND - 30;
+    if (t) { const g = shownGrowth; if (g < 1) drawSeed(g); else if (g < 2) { plantTop = GROUND - 55; drawSprout(g, w); } else blobs = drawTree(t, g, w); }
     drawCan();
     stepParticles(dt, blobs, w);
     drawParticles();
@@ -1018,7 +1021,7 @@ details.fold > div { padding: 2px 0 14px; display: flex; flex-direction: column;
     if (peek) return;
     const t = S.tree; if (!t || t.harvested || t.lastAch !== today() || t.lastBonus === today()) return;
     ui.taps++; canTilt = 1.2;
-    for (let i = 0; i < 6; i++) spawn("drop", W / 2 + 30 - Math.random() * 30, 120 + Math.random() * 20, { vx: -40 - Math.random() * 30, vy: 30 });
+    for (let i = 0; i < 6; i++) spawn("drop", W / 2 + 30 - Math.random() * 30, canY() + 12 + Math.random() * 20, { vx: -40 - Math.random() * 30, vy: 30 });
     if (ui.taps >= TAPS_NEEDED) {
       const lv = t.stage; G.bonus(); ui.taps = 0;
       floatText(`+${BONUS_XP} XP`, W / 2, 200, "#bfe6ff");
