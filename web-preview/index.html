@@ -299,7 +299,7 @@ body.on-farm .app { display: none; }
 .fh-coin { display: inline-block; margin-top: 3px; padding: 0 9px; height: 17px; line-height: 15px; border-radius: 9px; background: #6b4a35; border: 1.5px solid #5b4030; color: #ffe7a3; font-size: 12px; white-space: nowrap; }
 .fh-friend { left: 16px; top: calc(66px + env(safe-area-inset-top, 0px)); display: flex; flex-direction: column; align-items: flex-start; }
 .fh-friend .fh-row { display: flex; align-items: center; gap: 6px; margin-left: 14px; }
-.fh-friend .pill { height: 24px; padding: 0 12px; display: flex; align-items: center; background: #fff8ea; border: 2px solid #5b4030; border-radius: 14px; font-size: 13px; }
+.fh-friend .pill { pointer-events: auto; cursor: pointer; min-height: 0; color: #5b4030; font-family: var(--font-display); font-weight: 400; box-shadow: 0 2px 0 rgb(91 64 48 / .25); height: 24px; padding: 0 12px; display: flex; align-items: center; background: #fff8ea; border: 2px solid #5b4030; border-radius: 14px; font-size: 13px; }
 .fh-friend small { font-size: 11.5px; margin-top: 2px; margin-left: 14px; text-shadow: 0 0 3px #fff8ea, 0 0 3px #fff8ea; }
 .fh-date { right: 12px; pointer-events: auto; top: calc(20px + env(safe-area-inset-top, 0px)); } /* 모양은 정원 날짜와 같은 .g-pill */
 .fh-date.testing { border-color: #3182f6; color: #1b64da; }
@@ -475,13 +475,13 @@ body:has(#farmView:not([hidden])) .toast { background: #fff8ea; color: #5b4030; 
   <!-- 농장 HUD (시안 farm-iso-gemini.jpg): 왼쪽 위 농장 카드 + 습관 칸, 오른쪽 위 날짜, 아래 버튼 3개. 메뉴는 같은 기능뿐이라 없앰(2026-12-09 동찬) -->
   <div class="fhud fh-card"><svg width="28" height="28" viewBox="0 0 26 26" aria-hidden="true"><path d="M4 22 C4 10 12 3 23 3 C23 14 16 22 4 22 Z" fill="#8dbb4f" stroke="#5b4030" stroke-width="1.6"/><path d="M5 21 L17 9" stroke="#5b4030" stroke-width="1.4" stroke-linecap="round"/></svg>
     <div><b id="farmTitle"></b><span class="fh-coin" id="farmCoin"></span></div></div>
-  <div class="fhud fh-friend"><div class="fh-row"><span class="pill" id="fhHabits"></span><button class="fh-back" id="fhBack" aria-label="습관 화면으로 이동">습관 이동</button></div><small>키우는 습관</small></div>
+  <div class="fhud fh-friend"><div class="fh-row"><button class="pill" id="fhHabits" aria-label="나의 습관 목록 열기"></button></div><small>키우는 습관</small></div>
   <label class="fhud fh-date g-pill time-pick" id="fhDate" title="테스트용: 시간을 골라 낮/밤을 확인해요"><span id="fhDateTxt"></span><select id="fhHour" aria-label="테스트 시간 고르기"></select></label>
   <div class="farm-scroll" id="farmScroll" tabindex="0"><canvas id="farmCanvas"></canvas></div>
   <button class="farm-arrow left" id="farmLeft" aria-label="왼쪽으로" hidden>‹</button>
   <button class="farm-arrow right" id="farmRight" aria-label="오른쪽으로" hidden>›</button>
   <div class="fhud fh-actions">
-    <button class="fh-round" id="fhMine"><span class="disc"><img id="fhMineIc" alt=""></span><span class="lbl">나의 습관</span></button>
+    <button class="fh-round" id="fhMine"><span class="disc"><svg viewBox="0 0 40 40" width="40" height="40" aria-hidden="true"><ellipse cx="20" cy="33" rx="14" ry="4.5" fill="#a9754a" stroke="#5b4030" stroke-width="1.6"/><path d="M19 33 C19 27 18.5 23 18 20 M20.5 33 C21 27 21.5 24 22 21" stroke="#5b4030" stroke-width="2.6" fill="none" stroke-linecap="round"/><path d="M8 18 C6 10 14 4 20 6 C26 3 35 9 32 17 C35 23 27 27 21 24 C15 28 6 25 8 18 Z" fill="#8dbb4f" stroke="#5b4030" stroke-width="1.8" stroke-linejoin="round"/><path d="M13 14 C16 11 19 11 21 12" stroke="#b9dc84" stroke-width="2" fill="none" stroke-linecap="round"/><circle cx="14" cy="19" r="2.3" fill="#e2483d" stroke="#5b4030" stroke-width="1"/><circle cx="25" cy="14" r="2.3" fill="#e2483d" stroke="#5b4030" stroke-width="1"/><circle cx="27" cy="21" r="2.3" fill="#e2483d" stroke="#5b4030" stroke-width="1"/></svg></span><span class="lbl">정원</span></button>
     <button class="fh-round" id="openShop"><span class="disc"><svg width="40" height="40" viewBox="0 0 40 40" aria-hidden="true"><path d="M10 12 C8 22 8 30 11 34 H29 C32 30 32 22 30 12 Z" fill="#f0c45a" stroke="#5b4030" stroke-width="1.8" stroke-linejoin="round"/><path d="M9 12 H31 L28 7 H12 Z" fill="#e2a93e" stroke="#5b4030" stroke-width="1.8" stroke-linejoin="round"/><ellipse cx="17" cy="24" rx="3" ry="4.5" fill="#8a5a36" transform="rotate(-25 17 24)"/><ellipse cx="23.5" cy="24" rx="3" ry="4.5" fill="#8a5a36" transform="rotate(25 23.5 24)"/><path d="M20 15 v5" stroke="#6f9a3e" stroke-width="1.8" stroke-linecap="round"/></svg></span><span class="lbl">상점</span></button>
   </div>
   <button class="fhud fh-plant" id="fhPlant">씨앗 심기</button>
@@ -1363,8 +1363,8 @@ body:has(#farmView:not([hidden])) .toast { background: #fff8ea; color: #5b4030; 
       <div class="gm-foot"><button class="gm-add" id="menuAdd" ${can ? "" : "disabled"}>${can ? `+ 습관 추가 (${S.trees.length}/${habitSlots()})` : `습관은 최대 ${MAX_HABITS}개까지`}</button></div></div>`;
     m.querySelector(".gm-list").scrollTop = keep;
     $("menuClose").onclick = () => { ui.menu = false; render(); };
-    m.querySelectorAll("[data-mtree]").forEach(b => b.onclick = () => { ui.menu = false; ui.adding = false; ui.editing = false; S.sel = +b.dataset.mtree; ui.taps = 0; shownGrowth = null; peek = null; render(); });
-    $("menuAdd").onclick = () => { ui.menu = false; ui.adding = true; ui.editing = false; ui.fruit = firstFreeFruit(); ui.err = ""; shownGrowth = null; peek = null; render(); $("sheet").scrollIntoView({ behavior: reduce ? "auto" : "smooth" }); };
+    m.querySelectorAll("[data-mtree]").forEach(b => b.onclick = () => { ui.menu = false; ui.adding = false; ui.editing = false; S.sel = +b.dataset.mtree; ui.taps = 0; shownGrowth = null; peek = null; render(); if (!$("farmView").hidden) { closeFarm(); scrollTo(0, 0); } });
+    $("menuAdd").onclick = () => { if (!$("farmView").hidden) { ui.menu = false; render(); plantFromFarm(); return; } ui.menu = false; ui.adding = true; ui.editing = false; ui.fruit = firstFreeFruit(); ui.err = ""; shownGrowth = null; peek = null; render(); $("sheet").scrollIntoView({ behavior: reduce ? "auto" : "smooth" }); };
   }
 
   function renderHabits() {
@@ -2477,7 +2477,7 @@ body:has(#farmView:not([hidden])) .toast { background: #fff8ea; color: #5b4030; 
     $("farmTitle").textContent = `내 농장 · Lv ${S.level} · ${S.farm.length + S.trees.length}그루`; $("farmCoin").textContent = `재화 ${S.decor}`;
     $("fhHabits").textContent = `${S.trees.length}/${MAX_HABITS}`;
     $("fhDateTxt").textContent = dateLabel(); $("fhDate").classList.toggle("testing", testing() && testHour !== ""); $("fhDate").classList.toggle("real", !testing()); $("fhHour").value = testHour; // 정원 날짜와 같은 글자·모양
-    $("fhMineIc").src = HABIT_ICON_SRC; // 습관 아이콘 = 체크리스트 클립보드(2026-12-08 동찬)
+    // 아래 "정원" 버튼(2026-12-09 동찬: "습관 이동"과 같은 일이라 하나로, 이름은 정원)
     $("fhPlant").classList.toggle("full", !canAddHabit());
   }
   let shopTimer = 0;
@@ -2485,7 +2485,8 @@ body:has(#farmView:not([hidden])) .toast { background: #fff8ea; color: #5b4030; 
     el.getBoundingClientRect(); el.classList.add("open"); } // 한 번 그린 뒤 open → 아래에서 슬라이드
   function closeShop() { const el = $("shop"); el.classList.remove("open"); clearTimeout(shopTimer); shopTimer = setTimeout(() => { el.hidden = true; }, 360); }
   $("openShop").onclick = openShop;
-  $("fhBack").onclick = () => closeFarm();
+  // "키우는 습관 n/5"를 누르면 정원과 같은 "나의 습관" 팝업 → 고르면 그 나무의 정원으로(2026-12-09 동찬)
+  $("fhHabits").onclick = () => { if (!S.trees.length) { toast("아직 키우는 습관이 없어요. 씨앗을 심어 보세요!"); return; } ui.menu = true; render(); };
   $("fhMine").onclick = () => { closeFarm(); scrollTo({ top: 0, behavior: reduce ? "auto" : "smooth" }); };
   // 씨앗 심기: 칸이 남으면 새 습관 씨앗 심기로, 다 찼으면 안내만
   const plantFromFarm = () => {
