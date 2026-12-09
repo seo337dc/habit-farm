@@ -217,8 +217,19 @@ body.menu-open { overflow: hidden; }
 .ghud .habit-bar { margin: 0; }
 .ghud .habit-bar button { background: #fff8ea; color: #5b4030; border: 2px solid #e4d3b4; box-shadow: 0 2px 4px rgb(60 40 20 / .12); }
 .ghud .habit-bar button[aria-pressed="true"] { border-color: #5b4030 !important; background: #fff !important; color: #5b4030 !important; }
-.garden .mood { top: calc(122px + env(safe-area-inset-top, 0px)); }
-.garden .peek-bar { top: calc(122px + env(safe-area-inset-top, 0px)); }
+.garden .mood { top: calc(136px + env(safe-area-inset-top, 0px)); }
+.garden .peek-bar { top: calc(136px + env(safe-area-inset-top, 0px)); }
+/* 진행 표시 카드("다" 단계, 2026-12-09): 목표 카드 아래 작은 카드. 그림 아래 막대(.meter)는 정원에서 숨김 */
+.garden .meter { display: none; }
+.g-prog { align-self: flex-start; width: min(220px, 62%); padding: 6px 10px 7px; background: rgb(255 248 234 / .94); border: 2px solid #5b4030; border-radius: 10px; box-shadow: 0 2px 0 rgb(91 64 48 / .25); color: #5b4030; display: flex; flex-direction: column; gap: 4px; }
+.g-prog[hidden] { display: none; }
+.g-prog .gp-row { display: flex; justify-content: space-between; align-items: baseline; gap: 6px; font-size: 12px; font-weight: 700; color: #8a6a55; white-space: nowrap; }
+.g-prog .gp-row b { font-family: var(--font-display); font-weight: 400; font-size: 14.5px; color: #5b4030; }
+.g-prog .gp-row em { font-style: normal; font-family: var(--font-display); font-size: 14px; color: #3e6b2c; }
+.g-prog .track { height: 9px; background: #e9dcc4; border: 1.5px solid #5b4030; }
+.g-prog .track i { background: linear-gradient(90deg, #a8d97a, #5f9e3c); }
+.g-prog.gold .track i { background: linear-gradient(90deg, #ffd866, #f0ae2a); }
+.g-prog .gp-sub { font-size: 11px; font-weight: 700; color: #8a6a55; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 /* 농장 버튼: 오른쪽 아래 동그란 버튼(농장 화면 아래 버튼과 같은 모양) */
 .garden .btn-farm { top: auto; left: auto; right: 12px; bottom: calc(66px + env(safe-area-inset-bottom, 0px)); display: flex; flex-direction: column; align-items: center; padding: 0; background: none; box-shadow: none; color: #5b4030; }
 .garden .btn-farm .disc { position: relative; width: 62px; height: 62px; border-radius: 50%; display: grid; place-items: center; background: #d9c6a6; border: 2px solid #5b4030; box-shadow: inset 0 0 0 4px #f3e2c0, 0 3px 0 rgb(91 64 48 / .25); }
@@ -403,6 +414,7 @@ body:has(#farmView:not([hidden])) .toast { background: #fff8ea; color: #5b4030; 
         <div class="g-pill g-streak" id="streakPill" hidden></div>
       </div>
     </div>
+    <div class="g-prog" id="gProg" hidden></div>
     <div class="g-menu" id="habitMenu" hidden></div>
     <div class="habit-bar" id="habitBar" hidden>
       <div class="habits" id="habits" role="group" aria-label="내 습관 나무"></div>
@@ -1290,6 +1302,7 @@ body:has(#farmView:not([hidden])) .toast { background: #fff8ea; color: #5b4030; 
     const sp = $("streakPill");
     sp.hidden = !pill; if (pill) { sp.className = `g-pill g-streak ${pill[0]}`; sp[html ? "innerHTML" : "textContent"] = pill[1]; }
   }
+  function setProg(html, gold) { const g = $("gProg"); g.hidden = !html; g.classList.toggle("gold", !!gold); if (html) g.innerHTML = html; }
   function renderHudInner() {
     const hud = $("hud");
     if (peek) {
@@ -1299,12 +1312,13 @@ body:has(#farmView:not([hidden])) .toast { background: #fff8ea; color: #5b4030; 
       hud.innerHTML = `
         <div class="peek-bar"><button id="peekBack">내 나무로 돌아가기</button>${peek.stage === 4 ? `<button id="peekHarvest" style="margin-left:8px">이 상태로 수확해 보기</button>` : ""}</div>
         <div class="meter"><div class="row"><span class="stg">${STAGES[peek.stage]}</span><span class="xp">${cond}</span></div><div class="sub">${STAGE_DESC[peek.stage]}</div></div>`;
+      setProg(`<div class="gp-row"><b>${STAGES[peek.stage]}</b><span>미리보기</span></div><div class="gp-sub">${cond}</div>`);
       on("peekBack", () => { peek = null; shownGrowth = null; render(); });
       on("peekHarvest", () => $("readyHarvest").click());
       return;
     }
     const t = S.tree;
-    if (!t) { setTop(`<div><small>빈 자리</small><b>목표를 정하고 씨앗을 심어요</b></div>`, null); hud.innerHTML = ""; return; }
+    if (!t) { setTop(`<div><small>빈 자리</small><b>목표를 정하고 씨앗을 심어요</b></div>`, null); setProg(null); hud.innerHTML = ""; return; }
     const next = t.stage < 4 && !t.harvested ? t.stage + 1 : null;
     let pct = 100, sub = t.harvested ? "열매를 모두 땄어요. 새로 씨앗을 뿌려 보세요." : "열매가 다 익었어요! 수확해 보세요.";
     if (next) {
@@ -1312,6 +1326,13 @@ body:has(#farmView:not([hidden])) .toast { background: #fff8ea; color: #5b4030; 
       sub = `다음 '${STAGES[next]}'까지 XP ${t.xp}/${MIN_XP[next]} · 달성 ${t.days}/${MIN_DAYS[next]}일`;
     }
     const doneToday = t.lastAch === today(), bonusDone = t.lastBonus === today();
+    const ready = !next && !t.harvested;
+    setProg(next ? `<div class="gp-row"><b>${STAGES[t.stage]} → ${STAGES[next]}</b><em>${pct}%</em></div>
+        <div class="track" role="progressbar" aria-label="다음 단계까지" aria-valuenow="${pct}" aria-valuemin="0" aria-valuemax="100"><i style="width:${pct}%"></i></div>
+        <div class="gp-sub">XP ${t.xp}/${MIN_XP[next]} · 달성 ${t.days}/${MIN_DAYS[next]}일</div>`
+      : `<div class="gp-row"><b>${t.harvested ? "수확 완료" : "수확 가능!"}</b><em>${t.days}일</em></div>
+        <div class="track"><i style="width:100%"></i></div>
+        <div class="gp-sub">${t.harvested ? "새로 씨앗을 뿌려 보세요" : "열매가 다 익었어요"}</div>`, ready);
     setTop(`${fruitIcon(FRUITS[t.fruit ?? 0])}<div><small>${FRUITS[t.fruit ?? 0].n} 나무 · ${t.harvested ? "수확 완료" : STAGES[t.stage]}</small><b>${esc(t.goal)}</b></div>`,
       [t.streak ? "" : "broken", `${t.streak ? "🔥" : "🌱"} <b>${t.streak}</b>일 연속`], true);
     hud.innerHTML = `
