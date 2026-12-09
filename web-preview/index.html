@@ -192,11 +192,27 @@ details.fold > div { padding: 2px 0 14px; display: flex; flex-direction: column;
 .garden .mood { top: calc(122px + env(safe-area-inset-top, 0px)); }
 .garden .peek-bar { top: calc(122px + env(safe-area-inset-top, 0px)); }
 /* 농장 버튼: 오른쪽 아래 동그란 버튼(농장 화면 아래 버튼과 같은 모양) */
-.garden .btn-farm { top: auto; left: auto; right: 12px; bottom: 12px; display: flex; flex-direction: column; align-items: center; padding: 0; background: none; box-shadow: none; color: #5b4030; }
+.garden .btn-farm { top: auto; left: auto; right: 12px; bottom: calc(66px + env(safe-area-inset-bottom, 0px)); display: flex; flex-direction: column; align-items: center; padding: 0; background: none; box-shadow: none; color: #5b4030; }
 .garden .btn-farm .disc { position: relative; width: 62px; height: 62px; border-radius: 50%; display: grid; place-items: center; background: #d9c6a6; border: 2px solid #5b4030; box-shadow: inset 0 0 0 4px #f3e2c0, 0 3px 0 rgb(91 64 48 / .25); }
 .garden .btn-farm .disc svg { width: 46px; height: 45px; margin: 0; }
 .garden .btn-farm .disc b { position: absolute; top: -4px; right: -6px; margin: 0; background: #e2483d; border: 2px solid #fff8ea; }
 .garden .btn-farm .lbl { margin-top: -7px; font-size: 15px; color: #fff; -webkit-text-stroke: 3px #5b4030; paint-order: stroke fill; }
+/* 아래쪽 버튼("라" 단계, 2026-12-09 동찬): 농장 화면처럼 동그란 버튼 줄(왼쪽 광고 2개, 오른쪽 농장) + 가운데 아래 큰 버튼 하나 */
+.gacts { position: absolute; left: 0; right: 0; bottom: 0; z-index: 3; pointer-events: none; }
+.g-ads { position: absolute; left: 12px; bottom: calc(66px + env(safe-area-inset-bottom, 0px)); display: flex; gap: 10px; }
+.g-ads .fh-round .disc { position: relative; width: 56px; height: 56px; }
+.g-ads .fh-round .disc svg { width: 32px; height: 32px; }
+.g-ads #adSun .disc { color: #f2a51a; } .g-ads #adDecor .disc { color: #e0a42e; }
+.g-ads .fh-round .disc i { position: absolute; top: -5px; left: -7px; font-style: normal; font-family: var(--font-body); font-size: 9.5px; font-weight: 800; line-height: 1; padding: 3px 5px; border-radius: 6px; background: #5b4030; color: #fff8ea; } /* 광고 표시 */
+.g-ads .fh-round .lbl { font-size: 13.5px; }
+.g-ads .fh-round small { margin-top: -1px; font-size: 11px; color: #fff; -webkit-text-stroke: 2.5px #5b4030; paint-order: stroke fill; }
+.g-main { position: absolute; left: 0; right: 0; margin: 0 auto; bottom: calc(12px + env(safe-area-inset-bottom, 0px)); width: min(250px, calc(100% - 24px)); height: 50px; pointer-events: auto; border-radius: 15px; background: linear-gradient(#93c36a, #6fa64a); border: 2px solid #3f6a2a; box-shadow: 0 3px 0 #3f6a2a; color: #fff; font-family: var(--font-display); font-weight: 400; font-size: 19px; -webkit-text-stroke: 3px #3f6a2a; paint-order: stroke fill; display: flex; align-items: center; justify-content: center; gap: 6px; }
+.g-main small { font-size: 13px; -webkit-text-stroke: 2.5px #3f6a2a; opacity: .95; }
+.g-main svg { width: 20px; height: 20px; flex: none; }
+.g-main.done { background: #fff8ea; border-color: #5b4030; box-shadow: 0 3px 0 rgb(91 64 48 / .3); color: #5b4030; -webkit-text-stroke: 0; font-size: 17px; }
+.g-main.done:disabled { opacity: 1; cursor: default; }
+.g-main.gold { background: linear-gradient(#ffd866, #f0ae2a); border-color: #9a6a10; box-shadow: 0 3px 0 #9a6a10; -webkit-text-stroke-color: #8a5a00; }
+.g-main.gold small { -webkit-text-stroke-color: #8a5a00; }
 .pv-mode { display: flex; align-items: center; justify-content: space-between; gap: 8px; font-size: 13px; font-weight: 700; color: var(--muted); padding: 0 4px; }
 .garden .stage { position: absolute; inset: 0; border-radius: 0; box-shadow: none; display: flex; flex-direction: column; }
 .garden .scene-wrap { flex: 1; min-height: 0; }
@@ -364,6 +380,7 @@ body:has(#farmView:not([hidden])) .toast { background: #fff8ea; color: #5b4030; 
   <div class="stage" id="stage">
     <div class="scene-wrap">
       <canvas id="scene" aria-label="정원"></canvas>
+      <div class="gacts" id="gacts"></div>
       <button class="btn-farm" id="openFarm"></button>
     </div>
     <div id="hud"></div>
@@ -1277,6 +1294,7 @@ body:has(#farmView:not([hidden])) .toast { background: #fff8ea; color: #5b4030; 
     $("today").textContent = dateLabel(); $("today").parentElement.classList.toggle("testing", testing() && testHour !== ""); $("today").parentElement.classList.toggle("real", !testing());
     renderHud();
     $("sheet").innerHTML = S.tree ? growSheet(S.tree) : plantSheet();
+    $("gacts").innerHTML = gardenActs(S.tree);
     renderHabits();
     $("log").innerHTML = S.log.map(l => `<li>${esc(l)}</li>`).join("") || `<li>아직 기록이 없어요.</li>`;
     $("decor").textContent = `꾸미기 재화 ${S.decor}`;
@@ -1302,6 +1320,21 @@ body:has(#farmView:not([hidden])) .toast { background: #fff8ea; color: #5b4030; 
       <p class="note">습관 하나에 나무 한 그루. 매일 달성하면 일주일(7일) 뒤 열매를 맺어요. 습관은 최대 ${MAX_HABITS}개까지 키울 수 있어요.</p>`;
   }
 
+  // 정원 아래쪽 버튼("라" 단계): 큰 버튼은 그때 할 일 하나만(수확 > 새 씨앗 > 달성), 광고는 동그란 버튼
+  function gardenActs(t) {
+    if (!t) return "";
+    const fr = FRUITS[t.fruit ?? 0].n, doneToday = t.lastAch === today();
+    const main = t.harvested ? `<button class="g-main" id="sowNew">새로 씨앗 뿌리기</button>`
+      : t.stage === 4 ? `<button class="g-main gold" id="harvest">${fr} 수확하기!</button>`
+      : doneToday ? `<button class="g-main done" id="achieve" disabled>${ICON.check} 오늘 목표 달성 완료</button>`
+      : `<button class="g-main" id="achieve">오늘 목표 달성! <small>+${GOAL_XP} XP</small></button>`;
+    const ads = t.harvested ? "" : `<div class="g-ads">
+        <button class="fh-round" id="adSun" aria-label="광고 보고 햇살 받기, +${SUN_MIN}~${SUN_MAX} XP"><span class="disc">${ICON.sun}<i>광고</i></span><span class="lbl">햇살</span><small>+${SUN_MIN}~${SUN_MAX}XP</small></button>
+        <button class="fh-round" id="adDecor" aria-label="광고 보고 꾸미기 재화 +${DECOR_AD}"><span class="disc">${ICON.coin}<i>광고</i></span><span class="lbl">재화</span><small>+${DECOR_AD}</small></button>
+      </div>`;
+    return ads + main;
+  }
+
   function addHabitBtn() {
     const can = canAddHabit(), full = S.trees.length >= MAX_HABITS;
     return `<button class="btn-new" id="addHabit" ${can ? "" : "disabled"}>${can ? `<span class="new">NEW</span>` : ""}습관 추가<small>${can ? `${S.trees.length}/${habitSlots()}칸 사용 중` : full ? `최대 ${MAX_HABITS}개` : ""}</small></button>`;
@@ -1310,7 +1343,7 @@ body:has(#farmView:not([hidden])) .toast { background: #fff8ea; color: #5b4030; 
   function growSheet(t) {
     if (t.harvested) return `<div class="alert done"><strong>${FRUITS[t.fruit ?? 0].n} 수확 완료!</strong>
         <p>'${esc(t.goal)}'을 ${t.days}일 동안 지켜 낸 나무예요. 새로 씨앗을 뿌리면 이 나무는 내 농장으로 옮겨져 계속 남아요.</p></div>
-      <button class="btn-main" id="sowNew">새로 씨앗 뿌리기</button>`;
+`;
     const doneToday = t.lastAch === today(), bonusDone = t.lastBonus === today();
     const wilt = t.wilting ? `<div class="alert ${t.wilting === 2 ? "danger" : "warn"}">
         <strong>${t.wilting === 2 ? "나무가 많이 시들었어요" : "잎이 시들기 시작했어요"}</strong>
@@ -1318,13 +1351,7 @@ body:has(#farmView:not([hidden])) .toast { background: #fff8ea; color: #5b4030; 
         <button class="btn-sun" id="adNutrient">${ICON.bottle} 광고 보고 영양제 주기${t.streakBefore ? ` · ${t.streakBefore}일 연속 되살리기` : ""}</button>
         <p class="note">오늘 목표를 달성해도 시듦은 풀려요. 대신 연속 기록은 1일부터예요.</p></div>` : "";
     return `${wilt}
-      ${t.stage === 4 ? `<button class="btn-fruit" id="harvest">${FRUITS[t.fruit ?? 0].n} 수확하기</button>` : ""}
-      <button class="btn-main" id="achieve" ${doneToday ? "disabled" : ""}>${doneToday ? `${ICON.check} 오늘 목표 달성 완료` : `오늘 목표 달성! +${GOAL_XP} XP`}</button>
       ${doneToday ? `<p class="note">${bonusDone ? "물 주기까지 끝! 내일 또 만나요." : `나무를 ${TAPS_NEEDED}번 톡톡 눌러 물을 주면 +${BONUS_XP} XP`}</p>` : ""}
-      <div class="grid2">
-        <button class="btn-sun" id="adSun">${ICON.sun} 햇살 받기<small>광고 · +${SUN_MIN}~${SUN_MAX} XP</small></button>
-        <button class="btn-soft" id="adDecor">${ICON.coin} 꾸미기 재화<small>광고 · +${DECOR_AD}</small></button>
-      </div>
       ${ui.editing ? `<input id="editGoal" type="text" maxlength="20" value="${esc(t.goal)}" aria-label="목표 문구 수정">
         ${ui.err ? `<p class="err">${esc(ui.err)}</p>` : ""}
         <div class="grid2"><button class="btn-soft" id="saveGoal">문구만 바꾸기</button><button class="btn-line" id="cancelEdit">취소</button></div>
