@@ -1372,7 +1372,7 @@ body:has(#farmView:not([hidden])) .toast { background: #fff8ea; color: #5b4030; 
     m.querySelector(".gm-list").scrollTop = keep;
     $("menuClose").onclick = () => { ui.menu = false; render(); };
     m.querySelectorAll("[data-mtree]").forEach(b => b.onclick = () => { ui.menu = false; ui.adding = false; ui.editing = false; S.sel = +b.dataset.mtree; ui.taps = 0; shownGrowth = null; peek = null; render(); if (!$("farmView").hidden) { closeFarm(); scrollTo(0, 0); } });
-    $("menuAdd").onclick = () => { if (!$("farmView").hidden) { ui.menu = false; render(); plantFromFarm(); return; } ui.menu = false; ui.adding = true; ui.editing = false; ui.fruit = firstFreeFruit(); ui.err = ""; shownGrowth = null; peek = null; render(); $("sheet").scrollIntoView({ behavior: reduce ? "auto" : "smooth" }); };
+    $("menuAdd").onclick = () => { ui.menu = false; render(); openAddHabit(); }; // 마-1: 정원·농장 모두 같은 씨앗 심기 창
   }
 
   function renderHabits() {
@@ -1387,14 +1387,14 @@ body:has(#farmView:not([hidden])) .toast { background: #fff8ea; color: #5b4030; 
     $("habits").innerHTML = S.trees.map(chip).join("");
     $("habits").querySelector('[aria-pressed="true"]')?.scrollIntoView({ block: "nearest", inline: "nearest" });
     document.querySelectorAll("[data-tree]").forEach(b => b.onclick = () => { ui.adding = false; ui.editing = false; S.sel = +b.dataset.tree; ui.taps = 0; shownGrowth = null; peek = null; render(); });
-    on("addHabit", () => { const full = S.trees.length >= MAX_HABITS; if (!canAddHabit()) { toast(full ? `습관은 최대 ${MAX_HABITS}개까지 키울 수 있어요` : "나무를 하나 수확하면 습관을 하나 더 키울 수 있어요"); return; } ui.adding = true; ui.fruit = firstFreeFruit(); ui.err = ""; shownGrowth = null; peek = null; render(); });
+    on("addHabit", openAddHabit);
   }
 
   function render() {
     refresh(); save();
     $("today").textContent = dateLabel(); $("today").parentElement.classList.toggle("testing", testing() && testHour !== ""); $("today").parentElement.classList.toggle("real", !testing());
     renderHud();
-    $("sheet").innerHTML = S.tree ? growSheet(S.tree) : plantSheet();
+    $("sheet").innerHTML = S.tree ? growSheet(S.tree) : "";
     $("gacts").innerHTML = gardenActs(S.tree);
     renderHabits();
     $("log").innerHTML = S.log.map(l => `<li>${esc(l)}</li>`).join("") || `<li>아직 기록이 없어요.</li>`;
@@ -1406,25 +1406,9 @@ body:has(#farmView:not([hidden])) .toast { background: #fff8ea; color: #5b4030; 
     bind();
   }
 
-  function plantSheet() {
-    const custom = !PRESETS.some(p => p[0] === ui.preset);
-    return `<h2>${S.trees.length ? "새 습관을 하나 더 키워 볼까요?" : "어떤 습관을 키워 볼까요?"}</h2>
-      ${kindsNote("kinds-note")}
-      <div class="presets">${PRESETS.map(([p, ic]) => `<button data-preset="${esc(p)}" aria-pressed="${ui.preset === p}">${ICON[ic]}${esc(p)}</button>`).join("")}</div>
-      <button class="btn-line" data-preset="" aria-pressed="${custom}">${ICON.pen} 직접 입력하기</button>
-      ${custom ? `<input id="customGoal" type="text" maxlength="20" value="${esc(ui.custom)}" placeholder="예: 스트레칭 10분 (2~20자)" aria-label="목표 직접 입력">` : ""}
-      ${ui.err ? `<p class="err">${esc(ui.err)}</p>` : ""}
-      <h2 style="margin-top:6px">어떤 열매를 키울까요?</h2>
-      <div class="fruits">${FRUITS.map((f, i) => { const used = fruitInUse(i);
-        return `<button data-fruit="${i}" aria-pressed="${ui.fruit === i}" aria-label="${f.n}${used ? " (키우는 중)" : ""}" ${used ? "disabled" : ""}>${fruitIcon(f)}<span>${used ? "키우는 중" : f.n}</span></button>`; }).join("")}</div>
-      <button class="btn-main" id="plant">${FRUITS[ui.fruit].n} 씨앗 심기</button>
-      ${S.trees.length ? `<button class="btn-line" id="cancelAdd">취소</button>` : ""}
-      <p class="note">습관 하나에 나무 한 그루. 매일 달성하면 일주일(7일) 뒤 열매를 맺어요. 습관은 최대 ${MAX_HABITS}개까지 키울 수 있어요.</p>`;
-  }
-
   // 정원 아래쪽 버튼("라" 단계): 큰 버튼은 그때 할 일 하나만(수확 > 새 씨앗 > 달성), 광고는 동그란 버튼
   function gardenActs(t) {
-    if (!t) return "";
+    if (!t) return canAddHabit() ? `<button class="g-main" id="gPlant">씨앗 심기</button>` : ""; // 마-1: 나무가 없으면 가운데 큰 "씨앗 심기" → 씨앗 심기 창
     const fr = FRUITS[t.fruit ?? 0].n, doneToday = t.lastAch === today();
     const main = t.harvested ? `<button class="g-main" id="sowNew">새로 씨앗 뿌리기</button>`
       : t.stage === 4 ? `<button class="g-main gold" id="harvest">${fr} 수확하기!</button>`
@@ -1464,12 +1448,12 @@ body:has(#farmView:not([hidden])) .toast { background: #fff8ea; color: #5b4030; 
   function on(id, fn) { const el = $(id); if (el) el.onclick = fn; }
   const noReward = what => { log(`${what} 광고: 끝까지 안 봐서 보상 없음`); toast("광고를 끝까지 봐야 보상을 받을 수 있어요."); };
   function bind() {
+    on("gPlant", openAddHabit); // 마-1: 빈 정원 가운데 "씨앗 심기" → 씨앗 심기 창
     document.querySelectorAll("[data-preset]").forEach(b => b.onclick = () => { ui.preset = b.dataset.preset; ui.err = ""; render(); if (!ui.preset) $("customGoal")?.focus(); });
     document.querySelectorAll("[data-fruit]").forEach(b => b.onclick = () => { ui.fruit = +b.dataset.fruit; render(); });
     document.querySelectorAll("#sheet [data-rg]").forEach(b => b.onclick = () => { const g = b.dataset.rg; if (PRESETS.some(p => p[0] === g)) ui.preset = g; else { ui.preset = ""; ui.custom = g; } ui.fruit = +b.dataset.rf; ui.err = ""; render(); });
     const ci = $("customGoal"); if (ci) ci.oninput = () => ui.custom = ci.value;
-    on("sowNew", () => { if (G.sowNew()) { ui.taps = 0; shownGrowth = null; ui.adding = canAddHabit(); ui.fruit = firstFreeFruit(); toast("나무를 농장으로 옮겼어요. 새 씨앗을 골라 주세요!"); } render(); });
-    on("plant", () => { const e = G.plant(ui.preset || ui.custom, ui.fruit); ui.err = e || ""; if (!e) { ui.taps = 0; burst(W / 2, GROUND - 20, 18, ["#ffe08a", "#ffffff"]); toast("씨앗을 심었어요. 오늘부터 하루 한 번!"); } render(); });
+    on("sowNew", () => { if (G.sowNew()) { ui.taps = 0; shownGrowth = null; ui.adding = false; toast("나무를 농장으로 옮겼어요. 새 씨앗을 골라 주세요!"); render(); if (canAddHabit()) openPlant(); return; } render(); });
     on("achieve", () => {
       const lv = S.tree.stage;
       if (G.achieve()) { ui.taps = 0; floatText(`+${GOAL_XP} XP`, W / 2, 190, "#fff6b0"); burst(W / 2, 220, 14, ["#ffe08a", "#9be58a"]); if (S.tree.stage > lv) celebrate(S.tree.stage); }
@@ -1498,7 +1482,6 @@ body:has(#farmView:not([hidden])) .toast { background: #fff8ea; color: #5b4030; 
     on("edit", () => { ui.editing = true; ui.err = ""; render(); $("editGoal")?.focus(); });
     on("cancelEdit", () => { ui.editing = false; ui.err = ""; render(); });
     on("saveGoal", () => { const e = G.editGoal($("editGoal").value); ui.err = e || ""; if (!e) ui.editing = false; render(); });
-    on("cancelAdd", () => { ui.adding = false; ui.err = ""; shownGrowth = null; render(); });
   }
 
   // 가짜 보상형 광고: 끝까지(3초) 봐야 보상. 토스 userEarnedReward와 같은 규칙.
@@ -2502,10 +2485,12 @@ body:has(#farmView:not([hidden])) .toast { background: #fff8ea; color: #5b4030; 
   $("fhHabits").onclick = () => { if (!S.trees.length) { toast("아직 키우는 습관이 없어요. 씨앗을 심어 보세요!"); return; } ui.menu = true; render(); };
   $("fhMine").onclick = () => { closeFarm(); scrollTo({ top: 0, behavior: reduce ? "auto" : "smooth" }); };
   // 씨앗 심기: 칸이 남으면 새 습관 씨앗 심기로, 다 찼으면 안내만
-  const plantFromFarm = () => {
+  // 마-1(2026-12-09 동찬): 정원·농장·나의 습관 팝업 어디서든 이 창 하나로 씨앗을 심음
+  function openAddHabit() {
     if (!canAddHabit()) { toast(`습관은 최대 ${MAX_HABITS}개까지 키울 수 있어요`); return; }
     openPlant();
-  };
+  }
+  const plantFromFarm = openAddHabit;
   // 농장 안에서 바로 씨앗 심기(2026-12-09 동찬: 정원으로 넘어가지 않게). 고르는 내용은 정원의 씨앗 심기와 같음
   function openPlant() {
     const el = document.createElement("div"); el.className = "lvup"; el.setAttribute("role", "dialog"); el.setAttribute("aria-label", "씨앗 심기");
@@ -2529,7 +2514,7 @@ body:has(#farmView:not([hidden])) .toast { background: #fff8ea; color: #5b4030; 
       el.querySelector("#pcCancel").onclick = close;
       el.querySelector("#pcPlant").onclick = () => { const e = G.plant(goal ?? custom, fruit);
         if (e) { err = e; draw(); return; }
-        ui.adding = false; ui.taps = 0; shownGrowth = null; close(); farmHud(); drawFarm(); render(); toast(`${FRUITS[fruit].n} 씨앗을 심었어요. 오늘부터 하루 한 번!`); };
+        ui.adding = false; ui.taps = 0; shownGrowth = null; peek = null; close(); if (!$("farmView").hidden) { farmHud(); drawFarm(); } render(); toast(`${FRUITS[fruit].n} 씨앗을 심었어요. 오늘부터 하루 한 번!`); };
     };
     const close = () => el.remove();
     draw(); document.body.appendChild(el); requestAnimationFrame(() => el.classList.add("on"));
