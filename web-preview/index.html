@@ -178,7 +178,7 @@ details.fold > div { padding: 2px 0 14px; display: flex; flex-direction: column;
 .g-card svg { width: 34px; height: 34px; flex: none; }
 .g-card small { display: block; font-size: 11.5px; font-weight: 700; color: #8a6a55; line-height: 1.3; }
 .g-card b { display: block; font-family: var(--font-display); font-weight: 400; font-size: 16px; line-height: 1.2; overflow-wrap: anywhere; }
-.ghud-right { display: flex; flex-direction: column; align-items: flex-end; gap: 6px; pointer-events: none; }
+.ghud-right { display: flex; flex-direction: column; align-items: flex-end; gap: 6px; margin-top: 10px; pointer-events: none; } /* 날짜가 위에 너무 붙지 않게, 농장 날짜와 같은 높이 */
 .g-pill { display: inline-flex; align-items: center; gap: 3px; height: 28px; padding: 0 12px; background: #fff8ea; border: 2px solid #5b4030; border-radius: 15px; color: #5b4030; font-family: var(--font-display); font-size: 13px; white-space: nowrap; font-variant-numeric: tabular-nums; }
 .g-pill[hidden] { display: none; }
 .g-streak b { font-weight: 400; font-size: 16px; }
@@ -242,7 +242,8 @@ body.on-farm .app { display: none; }
 .fh-friend .fh-row { display: flex; align-items: center; gap: 6px; margin-left: 14px; }
 .fh-friend .pill { height: 24px; padding: 0 12px; display: flex; align-items: center; background: #fff8ea; border: 2px solid #5b4030; border-radius: 14px; font-size: 13px; }
 .fh-friend small { font-size: 11.5px; margin-top: 2px; margin-left: 14px; text-shadow: 0 0 3px #fff8ea, 0 0 3px #fff8ea; }
-.fh-date { right: 10px; top: calc(20px + env(safe-area-inset-top, 0px)); height: 28px; padding: 0 12px; display: grid; place-items: center; background: #fff8ea; border: 2px solid #5b4030; border-radius: 15px; font-size: 13px; letter-spacing: .5px; white-space: nowrap; }
+.fh-date { right: 12px; top: calc(20px + env(safe-area-inset-top, 0px)); } /* 모양은 정원 날짜와 같은 .g-pill */
+.fh-date.testing { border-color: #3182f6; color: #1b64da; }
 .fh-menu { right: 10px; top: calc(12px + env(safe-area-inset-top, 0px)); width: 48px; height: 48px; padding: 0; border-radius: 50%; background: #fff8ea; border: 2px solid #5b4030; box-shadow: inset 0 0 0 3px #e9cf9f; font-size: 13px; }
 .fh-pop { position: absolute; right: 10px; top: calc(66px + env(safe-area-inset-top, 0px)); z-index: 4; display: grid; gap: 4px; padding: 6px; background: #fff8ea; border: 2px solid #5b4030; border-radius: 12px; box-shadow: 0 6px 16px rgb(0 0 0 / .18); }
 .fh-pop[hidden] { display: none; }
@@ -413,7 +414,7 @@ body:has(#farmView:not([hidden])) .toast { background: #fff8ea; color: #5b4030; 
   <div class="fhud fh-card"><svg width="28" height="28" viewBox="0 0 26 26" aria-hidden="true"><path d="M4 22 C4 10 12 3 23 3 C23 14 16 22 4 22 Z" fill="#8dbb4f" stroke="#5b4030" stroke-width="1.6"/><path d="M5 21 L17 9" stroke="#5b4030" stroke-width="1.4" stroke-linecap="round"/></svg>
     <div><b id="farmTitle"></b><span class="fh-coin" id="farmCoin"></span></div></div>
   <div class="fhud fh-friend"><div class="fh-row"><span class="pill" id="fhHabits"></span><button class="fh-back" id="fhBack" aria-label="습관 화면으로 이동">습관 이동</button></div><small>키우는 습관</small></div>
-  <div class="fhud fh-date" id="fhDate"></div>
+  <div class="fhud fh-date g-pill" id="fhDate"></div>
   <div class="farm-scroll" id="farmScroll" tabindex="0"><canvas id="farmCanvas"></canvas></div>
   <button class="farm-arrow left" id="farmLeft" aria-label="왼쪽으로" hidden>‹</button>
   <button class="farm-arrow right" id="farmRight" aria-label="오른쪽으로" hidden>›</button>
@@ -1215,6 +1216,8 @@ body:has(#farmView:not([hidden])) .toast { background: #fff8ea; color: #5b4030; 
 
   function renderHud() { renderHudInner(); placeOverlays(); }
   // 위쪽 HUD 채우기: 목표 카드 + 연속 기록 알약([모양 클래스, 내용])
+  // 날짜 표시: 정원·농장 같은 글자(2026-12-09 동찬: 정원 기준으로 맞춤)
+  const dateLabel = () => `${today().slice(5).replace("-", ".")} ${String(curHour()).padStart(2, "0")}시 ${isNight() ? "🌙" : "☀️"}${S.dayOffset ? ` · +${S.dayOffset}일` : ""}`;
   function setTop(card, pill, html) {
     $("goalCard").innerHTML = card; const sp = $("streakPill");
     sp.hidden = !pill; if (pill) { sp.className = `g-pill g-streak ${pill[0]}`; sp[html ? "innerHTML" : "textContent"] = pill[1]; }
@@ -1270,7 +1273,7 @@ body:has(#farmView:not([hidden])) .toast { background: #fff8ea; color: #5b4030; 
 
   function render() {
     refresh(); save();
-    $("today").textContent = `${today().slice(5).replace("-", ".")} ${String(curHour()).padStart(2, "0")}시 ${isNight() ? "🌙" : "☀️"}`; $("today").parentElement.classList.toggle("testing", testing() && testHour !== ""); $("today").parentElement.classList.toggle("real", !testing()); $("today").textContent += `${S.dayOffset ? ` · +${S.dayOffset}일` : ""}`;
+    $("today").textContent = dateLabel(); $("today").parentElement.classList.toggle("testing", testing() && testHour !== ""); $("today").parentElement.classList.toggle("real", !testing());
     renderHud();
     $("sheet").innerHTML = S.tree ? growSheet(S.tree) : plantSheet();
     renderHabits();
@@ -2343,7 +2346,7 @@ body:has(#farmView:not([hidden])) .toast { background: #fff8ea; color: #5b4030; 
   function farmHud() {
     $("farmTitle").textContent = `내 농장 · Lv ${S.level} · ${S.farm.length + S.trees.length}그루`; $("farmCoin").textContent = `재화 ${S.decor}`;
     $("fhHabits").textContent = `${S.trees.length}/${MAX_HABITS}`;
-    { const [, m, d] = today().split("-"); $("fhDate").textContent = `${+m}월 ${+d}일`; } // 오늘 날짜(테스트로 넘긴 날 포함), 키우는 습관 옆
+    $("fhDate").textContent = dateLabel(); $("fhDate").classList.toggle("testing", testing() && testHour !== ""); // 정원 날짜와 같은 글자·모양
     $("fhMineIc").src = HABIT_ICON_SRC; // 습관 아이콘 = 체크리스트 클립보드(2026-12-08 동찬)
     $("fhPlant").classList.toggle("full", !canAddHabit());
   }
