@@ -227,7 +227,9 @@ details.fold > div { padding: 2px 0 14px; display: flex; flex-direction: column;
   padding: 7px 14px 7px 8px; border-radius: 999px; box-shadow: 0 3px 0 rgb(0 0 0 / .12), 0 6px 14px rgb(30 60 30 / .18); }
 .btn-farm svg { width: 38px; height: 37px; flex: none; margin: -4px 0; }
 .btn-farm b { font-family: var(--font-body); font-size: 11px; font-weight: 700; background: #2a7438; color: #fff; border-radius: 999px; padding: 1px 7px; margin-left: 2px; }
-.farm-view { position: fixed; inset: 0; z-index: 15; background: #8fd0f2; display: flex; flex-direction: column; width: 100%; max-width: 520px; /* 정원 화면 폭(.app 472 + 양옆 24)과 같게. 큰 휴대폰(~520)까지 양옆 빈틈 없이, 2026-12-09 동찬 */ margin: 0 auto; box-shadow: 0 0 0 100vmax rgb(20 30 20 / .55); } /* PC에서도 휴대폰 폭으로 */
+.farm-view { position: fixed; inset: 0; z-index: 15; background: #8fd0f2; display: flex; flex-direction: column; width: 100%; max-width: 520px; /* 정원 화면 폭(.app 472 + 양옆 24)과 같게. 큰 휴대폰(~520)까지 양옆 빈틈 없이, 2026-12-09 동찬 */ margin: 0 auto; } /* PC에서도 휴대폰 폭으로 */
+/* 농장 = 화면 전환(2026-12-09 동찬): 농장에 있는 동안 정원 화면은 숨김, 어둡게 덮는 효과 없음 */
+body.on-farm .app { display: none; }
 .farm-view[hidden] { display: none; }
 /* 농장 HUD — 아이소메트릭 시안 스타일 (갈색 외곽선, 크림색) */
 .fhud { position: absolute; z-index: 3; font-family: var(--font-display); font-weight: 400; color: #5b4030; }
@@ -2321,7 +2323,8 @@ body:has(#farmView:not([hidden])) .toast { background: #fff8ea; color: #5b4030; 
   }
   function openFarm() {
     peek = null;
-    $("farmView").hidden = false; document.body.style.overflow = "hidden";
+    $("farmView").hidden = false; document.body.style.overflow = "hidden"; document.body.classList.add("on-farm");
+    try { if (!history.state?.farm) history.pushState({ farm: 1 }, ""); } catch {} // 휴대폰 뒤로가기 = 정원으로
     farmHud();
     drawFarm(); const sc = $("farmScroll");
     sc.scrollTop = 0; sc.scrollLeft = FARM.side; // 맨 위, 좌우 가운데부터
@@ -2380,7 +2383,10 @@ body:has(#farmView:not([hidden])) .toast { background: #fff8ea; color: #5b4030; 
     el.onclick = e => { if (e.target === el) close(); };
   }
   $("fhPlant").onclick = plantFromFarm;
-  function closeFarm() { clearTimeout(shopTimer); $("shop").classList.remove("open"); $("shop").hidden = true; cancelAnimationFrame(farmRaf); farmLast = 0; $("farmView").hidden = true; document.body.style.overflow = ""; render(); }
+  addEventListener("popstate", () => { if (!$("farmView").hidden) closeFarm(true); });
+  function closeFarm(fromBack) {
+    if (fromBack !== true) { try { if (history.state?.farm) { history.back(); return; } } catch {} } // 뒤로가기로 닫아 기록도 정리 → popstate에서 다시 불림
+    document.body.classList.remove("on-farm"); clearTimeout(shopTimer); $("shop").classList.remove("open"); $("shop").hidden = true; cancelAnimationFrame(farmRaf); farmLast = 0; $("farmView").hidden = true; document.body.style.overflow = ""; render(); }
   // 좌우 이동: 손가락(기본 스크롤) + 마우스 끌기 + 마우스 휠 + 화살표 버튼
   const fsc = $("farmScroll");
   let drag = null, dragged = false;
