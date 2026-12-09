@@ -176,6 +176,24 @@ details.fold > div { padding: 2px 0 14px; display: flex; flex-direction: column;
 .ghud > *, .ghud-row > * { pointer-events: auto; }
 .ghud-row { display: flex; justify-content: space-between; align-items: flex-start; gap: 8px; pointer-events: none; }
 .g-card { display: flex; align-items: center; gap: 8px; min-height: 48px; max-width: 66%; padding: 5px 12px 5px 7px; background: #fff8ea; border: 2px solid #5b4030; border-radius: 12px; box-shadow: 0 2px 0 rgb(91 64 48 / .25); color: #5b4030; }
+.g-card.pick { cursor: pointer; user-select: none; } .g-card.pick:active { transform: translateY(1px); }
+.g-caret { flex: none; align-self: center; margin-left: 2px; display: flex; flex-direction: column; align-items: center; font-size: 10.5px; font-weight: 800; color: #8a6a55; line-height: 1.1; }
+.g-caret::after { content: "▾"; font-size: 13px; color: #5b4030; }
+.g-card.open .g-caret::after { content: "▴"; }
+/* 습관 목록(2026-12-09 동찬: 칩 줄 대신 목표 카드를 눌러 목록) */
+.g-menu { align-self: flex-start; width: min(300px, 100%); max-height: min(360px, 55vh); overflow-y: auto; background: #fff8ea; border: 2px solid #5b4030; border-radius: 12px; box-shadow: 0 4px 0 rgb(91 64 48 / .25); padding: 4px; color: #5b4030; }
+.g-menu[hidden] { display: none; }
+.g-menu button { width: 100%; display: flex; align-items: center; gap: 9px; padding: 7px 8px; border-radius: 9px; background: none; color: #5b4030; text-align: left; font-weight: 400; min-height: 48px; }
+.g-menu button + button { border-top: 1px dashed #e4d3b4; border-radius: 0; }
+.g-menu button[aria-selected="true"] { background: #f3e2c0; border-radius: 9px; }
+.g-menu button svg { width: 30px; height: 30px; flex: none; }
+.g-menu .gm-t { flex: 1; min-width: 0; display: flex; flex-direction: column; }
+.g-menu .gm-t b { font-family: var(--font-display); font-weight: 400; font-size: 15.5px; line-height: 1.2; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.g-menu .gm-t small { font-size: 11.5px; font-weight: 700; color: #8a6a55; }
+.g-menu i { flex: none; font-style: normal; font-size: 11px; font-weight: 800; padding: 2px 7px; border-radius: 99px; background: #efe4cf; color: #7a6252; }
+.g-menu i.ok { background: #dff0cf; color: #3e6b2c; } .g-menu i.warn { background: #fff1cf; color: #8a5a00; } .g-menu i.danger { background: #fde3dd; color: #b6402c; } .g-menu i.done { background: #fff1c9; color: #8a5a00; }
+.g-menu .gm-add { justify-content: center; font-family: var(--font-display); font-size: 15px; color: #3e6b2c; min-height: 42px; }
+.g-menu .gm-add:disabled { color: #a08670; }
 .g-card svg { width: 34px; height: 34px; flex: none; }
 .g-card small { display: block; font-size: 11.5px; font-weight: 700; color: #8a6a55; line-height: 1.3; }
 .g-card b { display: block; font-family: var(--font-display); font-weight: 400; font-size: 16px; line-height: 1.2; overflow-wrap: anywhere; }
@@ -375,7 +393,8 @@ body:has(#farmView:not([hidden])) .toast { background: #fff8ea; color: #5b4030; 
         <div class="g-pill g-streak" id="streakPill" hidden></div>
       </div>
     </div>
-    <div class="habit-bar" id="habitBar">
+    <div class="g-menu" id="habitMenu" role="listbox" aria-label="내 습관 고르기" hidden></div>
+    <div class="habit-bar" id="habitBar" hidden>
       <div class="habits" id="habits" role="group" aria-label="내 습관 나무"></div>
     </div>
   </div>
@@ -1253,7 +1272,12 @@ body:has(#farmView:not([hidden])) .toast { background: #fff8ea; color: #5b4030; 
   // 날짜 표시: 정원·농장 같은 글자(2026-12-09 동찬: 정원 기준으로 맞춤)
   const dateLabel = () => `${today().slice(5).replace("-", ".")} ${String(curHour()).padStart(2, "0")}시 ${isNight() ? "🌙" : "☀️"}${S.dayOffset ? ` · +${S.dayOffset}일` : ""}`;
   function setTop(card, pill, html) {
-    $("goalCard").innerHTML = card; const sp = $("streakPill");
+    const gc = $("goalCard"), pick = S.trees.length > 0;
+    gc.innerHTML = card + (pick ? `<span class="g-caret">${S.trees.length}/${MAX_HABITS}</span>` : "");
+    gc.classList.toggle("pick", pick); gc.classList.toggle("open", pick && !!ui.menu);
+    if (pick) { gc.setAttribute("role", "button"); gc.tabIndex = 0; gc.setAttribute("aria-expanded", !!ui.menu); gc.setAttribute("aria-label", "습관 목록 열기"); }
+    else { gc.removeAttribute("role"); gc.removeAttribute("tabindex"); gc.removeAttribute("aria-expanded"); gc.removeAttribute("aria-label"); }
+    const sp = $("streakPill");
     sp.hidden = !pill; if (pill) { sp.className = `g-pill g-streak ${pill[0]}`; sp[html ? "innerHTML" : "textContent"] = pill[1]; }
   }
   function renderHudInner() {
@@ -1291,8 +1315,23 @@ body:has(#farmView:not([hidden])) .toast { background: #fff8ea; color: #5b4030; 
       </div>`;
   }
 
+  // 습관 목록: 목표 카드를 누르면 내려옴(2026-12-09 동찬, 칩 줄은 숨김)
+  function renderMenu() {
+    const m = $("habitMenu"); if (!S.trees.length) ui.menu = false;
+    m.hidden = !ui.menu; if (!ui.menu) { m.innerHTML = ""; return; }
+    const row = (t, i) => {
+      const st = t.harvested ? ["done", "수확 완료"] : t.wilting ? [t.wilting === 2 ? "danger" : "warn", "시듦"] : t.lastAch === today() ? ["ok", "✓ 오늘 완료"] : ["", "오늘 아직"];
+      return `<button role="option" data-mtree="${i}" aria-selected="${!ui.adding && i === S.sel}">${fruitIcon(FRUITS[t.fruit ?? 0])}<span class="gm-t"><b>${esc(t.goal)}</b><small>${FRUITS[t.fruit ?? 0].n} 나무 · ${t.harvested ? "수확 완료" : STAGES[t.stage]} · ${t.days}일째</small></span><i class="${st[0]}">${st[1]}</i></button>`;
+    };
+    const can = canAddHabit();
+    m.innerHTML = S.trees.map(row).join("") + `<button class="gm-add" id="menuAdd" ${can ? "" : "disabled"}>${can ? `+ 습관 추가 (${S.trees.length}/${habitSlots()})` : `습관은 최대 ${MAX_HABITS}개까지`}</button>`;
+    m.querySelectorAll("[data-mtree]").forEach(b => b.onclick = () => { ui.menu = false; ui.adding = false; ui.editing = false; S.sel = +b.dataset.mtree; ui.taps = 0; shownGrowth = null; peek = null; render(); });
+    $("menuAdd").onclick = () => { ui.menu = false; ui.adding = true; ui.editing = false; ui.fruit = firstFreeFruit(); ui.err = ""; shownGrowth = null; peek = null; render(); $("sheet").scrollIntoView({ behavior: reduce ? "auto" : "smooth" }); };
+  }
+
   function renderHabits() {
-    $("habitBar").hidden = !S.trees.length;
+    renderMenu();
+    $("habitBar").hidden = true; // 칩 줄 대신 목록(위 renderMenu)
     if (!S.trees.length) { $("habits").innerHTML = ""; return; }
     const chip = (t, i) => {
       const st = t.harvested ? ["done", "수확"] : t.wilting ? [t.wilting === 2 ? "danger" : "warn", "시듦"] : t.lastAch === today() ? ["ok", "✓"] : null;
@@ -1483,6 +1522,11 @@ body:has(#farmView:not([hidden])) .toast { background: #fff8ea; color: #5b4030; 
 
   window.__fh = { G, S: () => S, refresh, today, render };
   $("openFarm").onclick = () => openFarm();
+  const toggleMenu = () => { if (!S.trees.length) return; ui.menu = !ui.menu; render(); };
+  $("goalCard").onclick = toggleMenu;
+  $("goalCard").onkeydown = e => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); toggleMenu(); } };
+  document.addEventListener("pointerdown", e => { if (ui.menu && !e.target.closest("#habitMenu, #goalCard")) { ui.menu = false; render(); } });
+  document.addEventListener("keydown", e => { if (e.key === "Escape" && ui.menu) { ui.menu = false; render(); } });
   // 습관 칩 줄: 휴대폰은 손가락으로 밀기(기본), PC는 마우스 끌기 + 휠로 좌우 이동
   (() => {
     const hb = $("habits"); let d = null, moved = false;
