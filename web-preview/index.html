@@ -233,16 +233,17 @@ body.on-farm .app { display: none; }
 .farm-view[hidden] { display: none; }
 /* 농장 HUD — 아이소메트릭 시안 스타일 (갈색 외곽선, 크림색) */
 .fhud { position: absolute; z-index: 3; font-family: var(--font-display); font-weight: 400; color: #5b4030; }
-/* 뒤로 가기(2026-12-09 동찬): 왼쪽 위 동그란 버튼, 농장 카드는 그 오른쪽 */
-.fh-back { left: 10px; top: calc(12px + env(safe-area-inset-top, 0px)); width: 44px; height: 44px; padding: 0; border-radius: 50%; display: grid; place-items: center; background: #fff8ea; border: 2px solid #5b4030; box-shadow: 0 2px 0 rgb(91 64 48 / .25); }
-.fh-back svg { width: 24px; height: 24px; }
-.fh-card { left: 60px; top: calc(10px + env(safe-area-inset-top, 0px)); min-width: 150px; height: 48px; padding: 0 12px 0 9px; display: flex; align-items: center; gap: 7px; background: #fff8ea; border: 2px solid #5b4030; border-radius: 10px; box-shadow: 0 2px 0 rgb(91 64 48 / .25); }
+/* 습관 이동(2026-12-09 동찬): 오른쪽 위, 정원(나의 습관)으로 */
+.fh-back { right: 10px; top: calc(14px + env(safe-area-inset-top, 0px)); height: 40px; padding: 0 14px 0 8px; display: flex; align-items: center; gap: 4px; border-radius: 20px; background: #fff8ea; border: 2px solid #5b4030; box-shadow: 0 2px 0 rgb(91 64 48 / .25); color: #5b4030; font-family: var(--font-display); font-size: 15px; white-space: nowrap; }
+.fh-back img { width: 28px; height: 28px; }
+.fh-card { left: 10px; top: calc(10px + env(safe-area-inset-top, 0px)); min-width: 150px; height: 48px; padding: 0 12px 0 9px; display: flex; align-items: center; gap: 7px; background: #fff8ea; border: 2px solid #5b4030; border-radius: 10px; box-shadow: 0 2px 0 rgb(91 64 48 / .25); }
 .fh-card b { display: block; font-weight: 400; font-size: 15px; line-height: 1.1; white-space: nowrap; }
 .fh-coin { display: inline-block; margin-top: 3px; padding: 0 9px; height: 17px; line-height: 15px; border-radius: 9px; background: #6b4a35; border: 1.5px solid #5b4030; color: #ffe7a3; font-size: 12px; white-space: nowrap; }
-.fh-friend { left: 64px; top: calc(66px + env(safe-area-inset-top, 0px)); display: flex; flex-direction: column; align-items: flex-start; }
-.fh-friend .pill { height: 24px; padding: 0 12px; margin-left: 14px; display: flex; align-items: center; background: #fff8ea; border: 2px solid #5b4030; border-radius: 14px; font-size: 13px; }
+.fh-friend { left: 14px; top: calc(66px + env(safe-area-inset-top, 0px)); display: flex; flex-direction: column; align-items: flex-start; }
+.fh-friend .fh-row { display: flex; align-items: center; gap: 6px; margin-left: 14px; }
+.fh-friend .pill { height: 24px; padding: 0 12px; display: flex; align-items: center; background: #fff8ea; border: 2px solid #5b4030; border-radius: 14px; font-size: 13px; }
 .fh-friend small { font-size: 11.5px; margin-top: 2px; margin-left: 14px; text-shadow: 0 0 3px #fff8ea, 0 0 3px #fff8ea; }
-.fh-date { right: 10px; top: calc(20px + env(safe-area-inset-top, 0px)); height: 28px; padding: 0 12px; display: grid; place-items: center; background: #fff8ea; border: 2px solid #5b4030; border-radius: 15px; font-size: 13px; letter-spacing: .5px; white-space: nowrap; }
+.fh-date { height: 24px; padding: 0 12px; display: grid; place-items: center; background: #fff8ea; border: 2px solid #5b4030; border-radius: 15px; font-size: 13px; letter-spacing: .5px; white-space: nowrap; }
 .fh-menu { right: 10px; top: calc(12px + env(safe-area-inset-top, 0px)); width: 48px; height: 48px; padding: 0; border-radius: 50%; background: #fff8ea; border: 2px solid #5b4030; box-shadow: inset 0 0 0 3px #e9cf9f; font-size: 13px; }
 .fh-pop { position: absolute; right: 10px; top: calc(66px + env(safe-area-inset-top, 0px)); z-index: 4; display: grid; gap: 4px; padding: 6px; background: #fff8ea; border: 2px solid #5b4030; border-radius: 12px; box-shadow: 0 6px 16px rgb(0 0 0 / .18); }
 .fh-pop[hidden] { display: none; }
@@ -410,11 +411,10 @@ body:has(#farmView:not([hidden])) .toast { background: #fff8ea; color: #5b4030; 
 </div>
 <div class="farm-view" id="farmView" hidden>
   <!-- 농장 HUD (시안 farm-iso-gemini.jpg): 왼쪽 위 농장 카드 + 습관 칸, 오른쪽 위 날짜, 아래 버튼 3개. 메뉴는 같은 기능뿐이라 없앰(2026-12-09 동찬) -->
-  <button class="fhud fh-back" id="fhBack" aria-label="정원으로 돌아가기"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5 L8 12 L15 19" fill="none" stroke="#5b4030" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
+  <button class="fhud fh-back" id="fhBack" aria-label="습관 화면으로 이동"><img id="fhBackIc" alt="">습관 이동</button>
   <div class="fhud fh-card"><svg width="28" height="28" viewBox="0 0 26 26" aria-hidden="true"><path d="M4 22 C4 10 12 3 23 3 C23 14 16 22 4 22 Z" fill="#8dbb4f" stroke="#5b4030" stroke-width="1.6"/><path d="M5 21 L17 9" stroke="#5b4030" stroke-width="1.4" stroke-linecap="round"/></svg>
     <div><b id="farmTitle"></b><span class="fh-coin" id="farmCoin"></span></div></div>
-  <div class="fhud fh-friend"><span class="pill" id="fhHabits"></span><small>키우는 습관</small></div>
-  <div class="fhud fh-date" id="fhDate"></div>
+  <div class="fhud fh-friend"><div class="fh-row"><span class="pill" id="fhHabits"></span><span class="fh-date" id="fhDate"></span></div><small>키우는 습관</small></div>
   <div class="farm-scroll" id="farmScroll" tabindex="0"><canvas id="farmCanvas"></canvas></div>
   <button class="farm-arrow left" id="farmLeft" aria-label="왼쪽으로" hidden>‹</button>
   <button class="farm-arrow right" id="farmRight" aria-label="오른쪽으로" hidden>›</button>
@@ -2344,8 +2344,8 @@ body:has(#farmView:not([hidden])) .toast { background: #fff8ea; color: #5b4030; 
   function farmHud() {
     $("farmTitle").textContent = `내 농장 · Lv ${S.level} · ${S.farm.length + S.trees.length}그루`; $("farmCoin").textContent = `재화 ${S.decor}`;
     $("fhHabits").textContent = `${S.trees.length}/${MAX_HABITS}`;
-    $("fhDate").textContent = today().slice(5).replace("-", " / "); // 월 / 일만(뒤로 가기 버튼이 생겨 좁은 휴대폰에서 카드와 겹치지 않게)
-    $("fhMineIc").src = HABIT_ICON_SRC; // 습관 아이콘 = 체크리스트 클립보드(2026-12-08 동찬)
+    { const [, m, d] = today().split("-"); $("fhDate").textContent = `${+m}월 ${+d}일`; } // 오늘 날짜(테스트로 넘긴 날 포함), 키우는 습관 옆
+    $("fhMineIc").src = $("fhBackIc").src = HABIT_ICON_SRC; // 습관 아이콘 = 체크리스트 클립보드(2026-12-08 동찬)
     $("fhPlant").classList.toggle("full", !canAddHabit());
   }
   let shopTimer = 0;
