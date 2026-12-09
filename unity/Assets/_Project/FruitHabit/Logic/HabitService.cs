@@ -5,7 +5,7 @@ using MiniGarden.FruitHabit.Domain;
 
 namespace MiniGarden.FruitHabit.Logic
 {
-    public enum ActionResult { Ok, NoTree, AlreadyDoneToday, NotAchievedToday, NotReady, InvalidGoal, NotWilting, InvalidFruit, Harvested, NoSlot, FruitInUse }
+    public enum ActionResult { Ok, NoTree, AlreadyDoneToday, NotAchievedToday, NotReady, InvalidGoal, NotWilting, InvalidFruit, Harvested, NoSlot, FruitInUse, HabitKindLimit }
 
     /// 게임 규칙 전부. Unity 의존 없음 → EditMode 테스트로 검증.
     public sealed class HabitService
@@ -29,6 +29,29 @@ namespace MiniGarden.FruitHabit.Logic
         public bool CanAddHabit => Data.growingTrees.Count < HabitSlots;
 
         /// 지금 키우는 중인 열매인지 (수확을 끝낸 나무는 제외 → 같은 열매로 새 습관 가능)
+        /// 지금까지 등록한 습관 종류(목표 문구 + 열매, 농장 나무 포함)
+        public int HabitKindCount
+        {
+            get
+            {
+                var keys = new HashSet<string>();
+                foreach (var t in Data.farmTrees) keys.Add(HabitKey(t.goal?.text, t.fruitType));
+                foreach (var t in Data.growingTrees) keys.Add(HabitKey(t.goal?.text, t.fruitType));
+                return keys.Count;
+            }
+        }
+        public int HabitKindLimit => GrowthRules.HabitKindLimit(Data.level);
+        /// 이 목표+열매가 이미 등록한 습관인지 (다시 심기는 종류 수 제한과 상관없음)
+        public bool IsKnownHabit(string goalText, string fruitType)
+        {
+            var k = HabitKey(goalText?.Trim(), fruitType);
+            return Data.farmTrees.Exists(t => HabitKey(t.goal?.text, t.fruitType) == k)
+                || Data.growingTrees.Exists(t => HabitKey(t.goal?.text, t.fruitType) == k);
+        }
+        /// 새 습관 종류를 더 등록할 수 있는지
+        public bool CanRegisterNewHabit => HabitKindCount < HabitKindLimit;
+        static string HabitKey(string goal, string fruit) => (goal ?? "") + "|" + fruit;
+
         public bool IsFruitInUse(string fruitType) =>
             Data.growingTrees.Exists(t => t.fruitType == fruitType && t.harvestedDate == null);
 
@@ -50,6 +73,7 @@ namespace MiniGarden.FruitHabit.Logic
             if (!FruitTypes.IsValid(fruitType)) return ActionResult.InvalidFruit;
             if (!CanAddHabit) return ActionResult.NoSlot;   // 교체가 아니라 추가 (최대 HabitSlots)
             if (IsFruitInUse(fruitType)) return ActionResult.FruitInUse; // 열매 하나 = 습관 하나
+            if (!IsKnownHabit(goalText, fruitType) && !CanRegisterNewHabit) return ActionResult.HabitKindLimit; // 새 습관은 레벨 업 전까지 금지
             var tree = new TreeProgress
             {
                 treeId = Guid.NewGuid().ToString("N"),

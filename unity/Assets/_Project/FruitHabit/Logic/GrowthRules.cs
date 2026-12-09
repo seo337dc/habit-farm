@@ -27,6 +27,13 @@ namespace MiniGarden.FruitHabit.Logic
         public static int HabitSlots(int harvestCount) =>
             HabitSlotsGrowWithHarvest ? Math.Min(MaxHabits, 1 + harvestCount) : MaxHabits;
 
+        // 등록할 수 있는 습관 종류(목표 문구 + 열매) 수 (2026-12-09 동찬): 처음 5가지, 다 차면 레벨 업 전까지 새 습관 금지.
+        // 이미 등록한 습관을 다시 심는 건 언제나 가능(같은 습관 6그루로 밭을 채워야 레벨이 오르니까).
+        // 레벨 업마다 +1 (Claude가 정한 임시 규칙, 동찬 확인 전).
+        public const int HabitKindsStart = 5;
+        public const int HabitKindsPerLevel = 1;
+        public static int HabitKindLimit(int level) => HabitKindsStart + Math.Max(0, level - 1) * HabitKindsPerLevel;
+
         // 단계별 하한선: XP와 달성 일수를 "둘 다" 넘어야 진입
         // 2026-12-04 동찬 결정: 수확까지 12일 → 7일(일주일). 캐주얼 게임이라 첫 수확을 빨리 맛보게.
         static readonly int[] MinXp   = { 0, 100, 300, 500, 700 };

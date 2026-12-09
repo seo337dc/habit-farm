@@ -232,7 +232,31 @@ namespace MiniGarden.Tests
             svc.Harvest(out _);
             Assert.AreEqual(ActionResult.NoSlot, svc.PlantSeed("일기 쓰기", FruitTypes.Apple)); // 수확한 나무도 칸 차지
             Assert.AreEqual(ActionResult.Ok, svc.SowNewSeed());                     // 농장으로 옮기면 칸이 빔
+            Assert.AreEqual(ActionResult.HabitKindLimit, svc.PlantSeed("일기 쓰기", FruitTypes.Apple)); // 6번째 새 습관은 레벨 업 전까지 금지
+            Assert.AreEqual(ActionResult.Ok, svc.PlantSeed("물 1L 마시기", FruitTypes.Apple));        // 같은 습관 다시 심기는 됨
+        }
+
+        [Test] public void NewHabitKinds_Limit5_UntilLevelUp()
+        {
+            var (svc, clock) = NewGame();                                          // 물 1L 마시기 + 사과
+            svc.PlantSeed("영단어 10개", FruitTypes.Grape);
+            svc.PlantSeed("30분 걷기", FruitTypes.Plum);
+            svc.PlantSeed("독서 15분", FruitTypes.Peach);
+            svc.PlantSeed("스트레칭", FruitTypes.Tangerine);
+            Assert.AreEqual(5, svc.HabitKindCount);
+            Assert.IsFalse(svc.CanRegisterNewHabit);
+            // 사과 나무를 수확해 농장으로 옮겨도 등록한 습관 종류는 그대로 5
+            var apple = svc.Data.growingTrees.Find(t => t.fruitType == FruitTypes.Apple).treeId;
+            svc.Select(apple);
+            for (int d = 1; d <= 7; d++) { NextDay(clock); svc.AchieveToday(); }
+            svc.Harvest(out _); svc.SowNewSeed();
+            Assert.AreEqual(5, svc.HabitKindCount);
+            Assert.AreEqual(ActionResult.HabitKindLimit, svc.PlantSeed("일기 쓰기", FruitTypes.Apple));
+            // 레벨 업하면 새 습관 하나 더
+            svc.Data.level = 2;
+            Assert.AreEqual(6, svc.HabitKindLimit);
             Assert.AreEqual(ActionResult.Ok, svc.PlantSeed("일기 쓰기", FruitTypes.Apple));
+            Assert.AreEqual(6, svc.HabitKindCount);
         }
 
         [Test] public void OneHabitPerFruit()

@@ -213,6 +213,9 @@ details.fold > div { padding: 2px 0 14px; display: flex; flex-direction: column;
 .g-main.done:disabled { opacity: 1; cursor: default; }
 .g-main.gold { background: linear-gradient(#ffd866, #f0ae2a); border-color: #9a6a10; box-shadow: 0 3px 0 #9a6a10; -webkit-text-stroke-color: #8a5a00; }
 .g-main.gold small { -webkit-text-stroke-color: #8a5a00; }
+.kinds-note { margin: -4px 0 6px; font-size: 12.5px; font-weight: 700; color: #7a6252; }
+.kinds-note.full { color: #a0522d; }
+.presets.replant { margin-bottom: 8px; } .presets.replant button svg { width: 22px; height: 22px; } .presets.replant .none { font-size: 12.5px; color: #7a6252; }
 .pv-mode { display: flex; align-items: center; justify-content: space-between; gap: 8px; font-size: 13px; font-weight: 700; color: var(--muted); padding: 0 4px; }
 .garden .stage { position: absolute; inset: 0; border-radius: 0; box-shadow: none; display: flex; flex-direction: column; }
 .garden .scene-wrap { flex: 1; min-height: 0; }
@@ -610,6 +613,18 @@ body:has(#farmView:not([hidden])) .toast { background: #fff8ea; color: #5b4030; 
   const firstFreeFruit = () => { const i = FRUITS.findIndex((_, f) => !fruitInUse(f)); return i < 0 ? 0 : i; };
   const habitSlots = () => MAX_HABITS; // 처음부터 최대(열매 수)까지 자유롭게 추가 (2026-12-04 동찬 결정)
   const canAddHabit = () => S.trees.length < habitSlots();
+  // 등록할 수 있는 습관 종류(목표+열매) 수 (2026-12-09 동찬): 처음 5가지, 다 차면 레벨 업 전까지 새 습관 금지. 예전 습관 다시 심기는 됨. 레벨 업마다 +1(임시). C# GrowthRules.HabitKindLimit
+  const HABIT_KINDS_START = 5, HABIT_KINDS_PER_LEVEL = 1;
+  const hKey = (goal, fruit) => `${(goal || "").trim()}|${fruit ?? 0}`;
+  const habitKinds = () => new Set([...S.farm, ...S.trees].map(t => hKey(t.goal, t.fruit))).size;
+  const habitKindLimit = () => HABIT_KINDS_START + Math.max(0, (S.level || 1) - 1) * HABIT_KINDS_PER_LEVEL;
+  const knownHabit = (goal, fruit) => [...S.farm, ...S.trees].some(t => hKey(t.goal, t.fruit) === hKey(goal, fruit));
+  const canNewHabitKind = () => habitKinds() < habitKindLimit();
+  // 다시 심을 수 있는 예전 습관(지금 키우는 열매와 안 겹치는 것) + 씨앗 심기 창 위 안내 한 줄
+  const replantable = () => { const seen = new Set(); return [...S.farm, ...S.trees].filter(t => { const k = hKey(t.goal, t.fruit); if (seen.has(k) || fruitInUse(t.fruit ?? 0)) return false; seen.add(k); return true; }); };
+  const kindsNote = cls => canNewHabitKind() ? `<p class="${cls}">등록한 습관 ${habitKinds()}/${habitKindLimit()}가지</p>`
+    : `<p class="${cls} full">등록한 습관 ${habitKinds()}/${habitKindLimit()}가지 · 새 습관은 레벨이 오르면 더 등록할 수 있어요. 지금은 예전 습관을 다시 심어요.</p>
+       <div class="presets replant">${replantable().map(t => `<button data-rg="${esc(t.goal)}" data-rf="${t.fruit ?? 0}">${fruitIcon(FRUITS[t.fruit ?? 0])}${esc(t.goal)}</button>`).join("") || `<span class="none">다시 심을 수 있는 습관이 없어요(모두 키우는 중).</span>`}</div>`;
   let ui = { fruit: 0, preset: PRESETS[0][0], custom: "", editing: false, adding: false, taps: 0, err: "" };
   let S = attach(load() || fresh());
   function load() { try { const r = localStorage.getItem("fh-preview-2"); return r ? JSON.parse(r) : null; } catch { return null; } }
@@ -654,6 +669,7 @@ body:has(#farmView:not([hidden])) .toast { background: #fff8ea; color: #5b4030; 
       if (!validGoal(goal)) return "목표는 2~20자로 적어 주세요.";
       if (!canAddHabit()) return S.trees.length >= MAX_HABITS ? `습관은 최대 ${MAX_HABITS}개까지 키울 수 있어요.` : "나무를 하나 수확하면 습관을 하나 더 키울 수 있어요.";
       if (fruitInUse(fruit ?? 0)) return `${FRUITS[fruit ?? 0].n} 나무는 이미 키우고 있어요. 다른 열매를 골라 주세요.`;
+      if (!knownHabit(goal, fruit) && !canNewHabitKind()) return `새 습관은 레벨이 오르면 더 등록할 수 있어요(${habitKinds()}/${habitKindLimit()}). 지금은 예전 습관(목표+열매)만 다시 심을 수 있어요.`;
       ui.adding = false;
       S.tree = { goal: goal.trim(), planted: today(), xp: 0, stage: 0, days: 0, streak: 0, streakBefore: 0, wilting: 0,
         lastAch: null, rescuedUntil: null, lastBonus: null, seed: Math.floor(Math.random() * 1e9), fruit: fruit ?? 0 };
@@ -1308,6 +1324,7 @@ body:has(#farmView:not([hidden])) .toast { background: #fff8ea; color: #5b4030; 
   function plantSheet() {
     const custom = !PRESETS.some(p => p[0] === ui.preset);
     return `<h2>${S.trees.length ? "새 습관을 하나 더 키워 볼까요?" : "어떤 습관을 키워 볼까요?"}</h2>
+      ${kindsNote("kinds-note")}
       <div class="presets">${PRESETS.map(([p, ic]) => `<button data-preset="${esc(p)}" aria-pressed="${ui.preset === p}">${ICON[ic]}${esc(p)}</button>`).join("")}</div>
       <button class="btn-line" data-preset="" aria-pressed="${custom}">${ICON.pen} 직접 입력하기</button>
       ${custom ? `<input id="customGoal" type="text" maxlength="20" value="${esc(ui.custom)}" placeholder="예: 스트레칭 10분 (2~20자)" aria-label="목표 직접 입력">` : ""}
@@ -1364,6 +1381,7 @@ body:has(#farmView:not([hidden])) .toast { background: #fff8ea; color: #5b4030; 
   function bind() {
     document.querySelectorAll("[data-preset]").forEach(b => b.onclick = () => { ui.preset = b.dataset.preset; ui.err = ""; render(); if (!ui.preset) $("customGoal")?.focus(); });
     document.querySelectorAll("[data-fruit]").forEach(b => b.onclick = () => { ui.fruit = +b.dataset.fruit; render(); });
+    document.querySelectorAll("#sheet [data-rg]").forEach(b => b.onclick = () => { const g = b.dataset.rg; if (PRESETS.some(p => p[0] === g)) ui.preset = g; else { ui.preset = ""; ui.custom = g; } ui.fruit = +b.dataset.rf; ui.err = ""; render(); });
     const ci = $("customGoal"); if (ci) ci.oninput = () => ui.custom = ci.value;
     on("sowNew", () => { if (G.sowNew()) { ui.taps = 0; shownGrowth = null; ui.adding = canAddHabit(); ui.fruit = firstFreeFruit(); toast("나무를 농장으로 옮겼어요. 새 씨앗을 골라 주세요!"); } render(); });
     on("plant", () => { const e = G.plant(ui.preset || ui.custom, ui.fruit); ui.err = e || ""; if (!e) { ui.taps = 0; burst(W / 2, GROUND - 20, 18, ["#ffe08a", "#ffffff"]); toast("씨앗을 심었어요. 오늘부터 하루 한 번!"); } render(); });
@@ -2397,6 +2415,7 @@ body:has(#farmView:not([hidden])) .toast { background: #fff8ea; color: #5b4030; 
     let goal = PRESETS[0][0], custom = "", fruit = firstFreeFruit(), err = "";
     const draw = () => { const isCustom = goal === null;
       el.innerHTML = `<div class="lvup-card plant-card"><b>${S.trees.length ? "새 습관을 하나 더 키워 볼까요?" : "어떤 습관을 키워 볼까요?"}</b>
+        ${kindsNote("kinds-note")}
         <div class="presets">${PRESETS.map(([p, ic]) => `<button data-pg="${esc(p)}" aria-pressed="${goal === p}">${ICON[ic]}${esc(p)}</button>`).join("")}</div>
         <button class="btn-line pc-custom" data-pg="" aria-pressed="${isCustom}">${ICON.pen} 직접 입력하기</button>
         ${isCustom ? `<input id="pcGoal" type="text" maxlength="20" value="${esc(custom)}" placeholder="예: 스트레칭 10분 (2~20자)" aria-label="목표 직접 입력">` : ""}
@@ -2408,6 +2427,7 @@ body:has(#farmView:not([hidden])) .toast { background: #fff8ea; color: #5b4030; 
         <button class="fh-btn ghost" id="pcCancel">취소</button></div>`;
       el.querySelectorAll("[data-pg]").forEach(b => b.onclick = () => { goal = b.dataset.pg || null; err = ""; draw(); if (goal === null) el.querySelector("#pcGoal")?.focus(); });
       el.querySelectorAll("[data-pf]").forEach(b => b.onclick = () => { fruit = +b.dataset.pf; draw(); });
+      el.querySelectorAll("[data-rg]").forEach(b => b.onclick = () => { const g = b.dataset.rg; if (PRESETS.some(p => p[0] === g)) goal = g; else { goal = null; custom = g; } fruit = +b.dataset.rf; err = ""; draw(); });
       const inp = el.querySelector("#pcGoal"); if (inp) inp.oninput = () => custom = inp.value;
       el.querySelector("#pcCancel").onclick = close;
       el.querySelector("#pcPlant").onclick = () => { const e = G.plant(goal ?? custom, fruit);
