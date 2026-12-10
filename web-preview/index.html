@@ -40,7 +40,7 @@
 * { box-sizing: border-box; }
 body { background: var(--bg); color: var(--ink); font-family: var(--font-body); font-size: 15px; line-height: 1.5;
   margin: 0; /* 브라우저 기본 여백(8px)에 기대지 않음: 아티팩트 화면처럼 0으로 바뀌면 정원이 8px 위·왼쪽으로 밀렸음(2026-12-09) */
-  padding-left: max(24px, env(safe-area-inset-left, 0px)); padding-right: max(24px, env(safe-area-inset-right, 0px)); padding-block: 20px 48px; }
+  padding-left: max(24px, env(safe-area-inset-left, 0px)); padding-right: max(24px, env(safe-area-inset-right, 0px)); padding-block: 20px 0; } /* 바(2026-12-10): 정원 아래에 아무것도 없으니 아래 여백 0 → 정원이 딱 한 화면 */
 .app { max-width: 472px; margin: 0 auto; display: flex; flex-direction: column; gap: 12px; }
 .top { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
 .brand { font-family: var(--font-display); font-size: 24px; color: var(--leaf); line-height: 1; }
@@ -305,6 +305,14 @@ body.menu-open { overflow: hidden; }
 .kinds-note { margin: -4px 0 6px; font-size: 12.5px; font-weight: 700; color: #7a6252; }
 .kinds-note.full { color: #a0522d; }
 .presets.replant { margin-bottom: 8px; } .presets.replant button svg { width: 22px; height: 22px; } .presets.replant .none { font-size: 12.5px; color: #7a6252; }
+#sheet { display: none !important; }
+.dev-btn { pointer-events: auto; cursor: pointer; font-size: 12px; height: 26px; padding: 0 10px; opacity: .92; }
+.dev-panel { position: fixed; z-index: 30; left: 50%; bottom: 0; transform: translateX(-50%); width: 100%; max-width: 520px; max-height: 58dvh; overflow-y: auto; overscroll-behavior: contain; background: var(--bg); border-radius: 18px 18px 0 0; box-shadow: 0 -6px 24px rgb(0 0 0 / .25); padding: 0 12px calc(14px + env(safe-area-inset-bottom, 0px)); display: flex; flex-direction: column; gap: 10px; animation: devUp .25s ease; }
+.dev-panel[hidden] { display: none; }
+@keyframes devUp { from { transform: translate(-50%, 40px); opacity: 0; } }
+.dev-head { position: sticky; top: 0; z-index: 1; display: flex; align-items: center; justify-content: space-between; padding: 12px 2px 8px; background: var(--bg); }
+.dev-head b { font-size: 15px; }
+.dev-head .gm-close { position: static; }
 .pv-mode { display: flex; align-items: center; justify-content: space-between; gap: 8px; font-size: 13px; font-weight: 700; color: var(--muted); padding: 0 4px; }
 .garden .stage { position: absolute; inset: 0; border-radius: 0; box-shadow: none; display: flex; flex-direction: column; }
 .garden .scene-wrap { flex: 1; min-height: 0; }
@@ -462,6 +470,7 @@ body:has(#farmView:not([hidden])) .toast { background: #fff8ea; color: #5b4030; 
       <div class="ghud-right">
         <label class="g-pill time-pick" title="테스트용: 시간을 골라 낮/밤을 확인해요"><span id="today"></span><select id="testHour" aria-label="테스트 시간 고르기"></select></label>
         <div class="g-pill g-streak" id="streakPill" hidden></div>
+        <button class="g-pill dev-btn" id="devOpen" aria-label="미리보기 테스트 도구 열기">🛠 테스트</button>
       </div>
     </div>
     <div class="g-prog" id="gProg" role="button" tabindex="0" aria-label="성장 단계 보기" hidden></div>
@@ -485,6 +494,9 @@ body:has(#farmView:not([hidden])) .toast { background: #fff8ea; color: #5b4030; 
 
   <section class="sheet" id="sheet"></section>
 
+  <!-- 바(2026-12-10): 미리보기 도구(모드 스위치·테스트 도구·성장 단계 한눈에 보기)는 오른쪽 위 "🛠 테스트" 버튼 → 아래 패널 하나로. 앱에는 없는 것 -->
+  <div class="dev-panel" id="devPanel" hidden role="dialog" aria-label="미리보기 테스트 도구">
+  <div class="dev-head"><b>미리보기 테스트 도구</b><button class="gm-close" id="devClose" aria-label="닫기">✕</button></div>
   <div class="pv-mode">미리보기 모드
     <div class="mode-switch" role="group" aria-label="미리보기 모드" title="테스트: 시간 고르기·테스트 도구 사용 / 실제: 앱처럼 실제 시간만">
       <button id="modeTest" aria-pressed="true">테스트</button><button id="modeReal" aria-pressed="false">실제</button>
@@ -517,6 +529,7 @@ body:has(#farmView:not([hidden])) .toast { background: #fff8ea; color: #5b4030; 
     </div>
     <p class="note">단계를 누르면 위 정원에서 크게 볼 수 있어요. 내 나무는 그대로예요.</p>
   </section>
+  </div>
 
 </div>
 <div class="farm-view" id="farmView" hidden>
@@ -1404,7 +1417,7 @@ body:has(#farmView:not([hidden])) .toast { background: #fff8ea; color: #5b4030; 
         <div class="gp-sub">XP ${t.xp}/${MIN_XP[next]} · 달성 ${t.days}/${MIN_DAYS[next]}일</div>`
       : `<div class="gp-row"><b>${t.harvested ? "수확 완료" : "수확 가능!"}</b><em>${t.days}일</em></div>
         <div class="track"><i style="width:100%"></i></div>
-        <div class="gp-sub">${t.harvested ? "새로 씨앗을 뿌려 보세요" : "열매가 다 익었어요"}</div>`, ready);
+        <div class="gp-sub">${t.harvested ? "새로 씨앗을 뿌리면 이 나무는 농장으로 가요" : "열매가 다 익었어요"}</div>`, ready);
     setTop(`${fruitIcon(FRUITS[t.fruit ?? 0])}<div><small>${FRUITS[t.fruit ?? 0].n} 나무 · ${t.harvested ? "수확 완료" : STAGES[t.stage]}</small><b>${esc(t.goal)}</b></div>`,
       [t.streak ? "" : "broken", `${t.streak ? "🔥" : "🌱"} <b>${t.streak}</b>일 연속`], true);
     setWilt(t);
@@ -1461,7 +1474,7 @@ body:has(#farmView:not([hidden])) .toast { background: #fff8ea; color: #5b4030; 
     refresh(); save();
     $("today").textContent = dateLabel(); $("today").parentElement.classList.toggle("testing", testing() && testHour !== ""); $("today").parentElement.classList.toggle("real", !testing());
     renderHud();
-    $("sheet").innerHTML = S.tree ? growSheet(S.tree) : "";
+    $("sheet").innerHTML = ""; $("sheet").hidden = true; // 바(2026-12-10): 정원 아래 시트는 비움 → 습관 추가는 "나의 습관" 팝업, 물 주기 안내는 그림 위, 수확 안내는 진행 카드(growSheet는 안 씀)
     $("gacts").innerHTML = gardenActs(S.tree);
     renderHabits();
     $("log").innerHTML = S.log.map(l => `<li>${esc(l)}</li>`).join("") || `<li>아직 기록이 없어요.</li>`;
@@ -1709,6 +1722,8 @@ body:has(#farmView:not([hidden])) .toast { background: #fff8ea; color: #5b4030; 
   $("testHour").innerHTML = `<option value="">실제 시간</option>` + Array.from({ length: 24 }, (_, h) => `<option value="${h}">${String(h).padStart(2, "0")}시 ${h >= NIGHT_FROM || h < NIGHT_TO ? "🌙 밤" : "☀️ 낮"}</option>`).join("");
   $("testHour").value = testHour;
   $("fhHour").innerHTML = $("testHour").innerHTML; $("fhHour").value = testHour; // 농장 날짜도 정원과 같은 시간 고르기
+  $("devOpen").onclick = () => { const p = $("devPanel"); p.hidden = !p.hidden; };
+  $("devClose").onclick = () => { $("devPanel").hidden = true; };
   const applyMode = (redraw = true) => {
     $("modeTest").setAttribute("aria-pressed", testing()); $("modeReal").setAttribute("aria-pressed", !testing());
     $("toolsFold").hidden = !testing();
@@ -1744,7 +1759,7 @@ body:has(#farmView:not([hidden])) .toast { background: #fff8ea; color: #5b4030; 
     $("stageList").innerHTML = STAGES.map((n, i) => `<button data-stage="${i}" class="${i === mine ? "mine" : ""}" aria-pressed="${peek?.stage === i}"><canvas></canvas><b>${n}</b><span>${i ? MIN_DAYS[i] + "일+" : "시작"}</span></button>`).join("");
     document.querySelectorAll("[data-stage]").forEach(b => {
       drawThumb(b.querySelector("canvas"), +b.dataset.stage);
-      b.onclick = () => { peek = { stage: +b.dataset.stage }; shownGrowth = null; renderHud(); renderStages(); $("stage").scrollIntoView({ behavior: reduce ? "auto" : "smooth", block: "start" }); };
+      b.onclick = () => { $("devPanel").hidden = true; peek = { stage: +b.dataset.stage }; shownGrowth = null; renderHud(); renderStages(); $("stage").scrollIntoView({ behavior: reduce ? "auto" : "smooth", block: "start" }); };
     });
     document.querySelectorAll("[data-wilt]").forEach(b => {
       b.setAttribute("aria-pressed", String(+b.dataset.wilt === peekWilt));
