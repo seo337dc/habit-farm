@@ -5,7 +5,8 @@ namespace MiniGarden.FruitHabit.Logic
 {
     /// 농장 화면 배치 규칙 — 2.5D 아이소메트릭 쿼터뷰 (웹 미리보기 isoP/isoSlot/drawFarm과 같음).
     /// 위아래·좌우 스크롤. 마름모 격자: 화면 x = originX + (x - y) * TileW/2, 화면 y = originY + (x + y) * TileH/2 (TileH/TileW = 0.5 → 약 26.6°).
-    /// 밭 하나 = 나무 하나(3x3칸). 내 모든 나무(농장으로 옮긴 나무 + 정원에서 키우는 나무)를 심은 날 순서로 놓고,
+    /// 지금 미리보기와 같은 배치는 Fields(같은 습관 나무를 한 밭에, 최대 6그루, 2026-12-10 C#에 옮김).
+    /// SlotAt/Plots는 예전 배치(밭 하나 = 나무 하나) — 1그루짜리 밭 자리 계산과 예전 테스트용으로 남겨 둠.
     /// 습관을 더 추가할 수 있으면(또는 나무가 하나도 없으면) 맨 끝에 빈 밭 1칸. 잠긴 칸 없음, 화면은 위아래 스크롤.
     public static class FarmLayout
     {
@@ -88,6 +89,127 @@ namespace MiniGarden.FruitHabit.Logic
             for (int i = 0; i < trees.Count; i++) list.Add(new Plot { zone = SlotAt(i), tree = trees[i].t, growing = trees[i].growing });
             if (canAddHabit || trees.Count == 0) list.Add(new Plot { zone = SlotAt(trees.Count) });
             return list;
+        }
+
+        // ───────── 습관 밭 묶기 (2026-12-07~08 동찬, 미리보기 farmHabits/farmZones와 같음) ─────────
+        // 같은 습관(목표 문구 + 열매)의 나무는 한 밭에 모음. 밭 하나 최대 GrowthRules.FieldMaxTrees(6)그루, 넘치면 같은 습관의 다음 밭.
+        // 밭 모양: 1그루 1x1, 2~4그루 2x2, 5~6그루 3x2(가로 3 · 세로 2). 나무 사이 PlotGap칸. 나무는 뒤(위)부터 칸을 채움.
+        public const float PlotGap = 2.8f;
+        public static int PlotCols(int n) => n <= 1 ? 1 : n <= 4 ? 2 : 3;
+        public static int PlotRows(int n) { int c = PlotCols(n); return System.Math.Max(1, (n + c - 1) / c); }
+        public static float FieldWidth(int n) => PlotSize + PlotGap * (PlotCols(n) - 1);   // 격자 x 방향
+        public static float FieldDepth(int n) => PlotSize + PlotGap * (PlotRows(n) - 1);   // 격자 y 방향
+
+        public struct FieldTree
+        {
+            public TreeProgress tree;
+            public bool growing;     // 정원에서 키우는 나무
+            public float gx, gy;     // 나무 밑동 격자 좌표 (ToScreen으로 화면 좌표)
+        }
+
+        /// 밭 하나(습관 하나의 한 부분). 빈 밭이면 trees가 비어 있음
+        public class Field
+        {
+            public Zone zone;
+            public string habitKey;  // 목표|열매, 빈 밭이면 null
+            public int part;         // 같은 습관의 몇 번째 밭(0부터)
+            public List<FieldTree> trees = new List<FieldTree>();
+            public bool IsEmpty => habitKey == null;
+        }
+
+        /// 첫 밭이 커진 만큼 우물·오솔길·다음 밭들이 오른쪽으로 비켜나는 양(격자 x)
+        public static float ShiftX(Zone first) => System.Math.Max(0f, first.x1 - 6.5f);
+        public static Zone WellAt(float shiftX) => new Zone(8f + shiftX, 5.5f, 3f, 3f);
+        public static float PathX(float y, float shiftX) => PathX(y) + shiftX;
+
+        /// 밭 자리: 0번은 왼쪽 위(위 꼭짓점 고정, 커지면 아래로 넓어짐), 그다음은 오솔길 양쪽에 번갈아 아래로. 큰 밭은 그만큼 다음 밭을 밀어냄.
+        /// treeCounts[i] = i번째 밭의 나무 수(빈 밭은 0). 1그루짜리만 있으면 SlotAt(i)와 같은 자리. 반환값은 ShiftX까지 적용한 자리.
+        public static List<Zone> FieldZones(IList<int> treeCounts)
+        {
+            var zones = new List<Zone>();
+            float curR = 28f, curL = 33.5f; // 쪽마다 다음 밭이 들어갈 s(=x+y) 위치
+            for (int i = 0; i < treeCounts.Count; i++)
+            {
+                int n = System.Math.Max(1, treeCounts[i]);
+                float lx = FieldWidth(n), ly = FieldDepth(n), l = System.Math.Max(lx, ly);
+                if (i == 0)
+                {
+                    var z0 = new Zone(3.5f, 6f, lx, ly);
+                    curR = System.Math.Max(curR, z0.x1 + z0.y1 + 10f); curL = System.Math.Max(curL, z0.x1 + z0.y1 + 15.5f);
+                    zones.Add(z0); continue;
+                }
+                bool right = (i - 1) % 2 == 0;
+                float d = (right ? 1f : -1f) * (l / 2f + 1f), sc = (right ? curR : curL) + l;
+                if (right) { curR = sc + l + 3f; curL = System.Math.Max(curL, sc - l + 2.5f); }
+                else { curL = sc + l + 3f; curR = System.Math.Max(curR, sc - l + 2.5f); }
+                float cx = (sc + d) / 2f, cy = (sc - d) / 2f;
+                zones.Add(new Zone(cx - lx / 2f, cy - ly / 2f, lx, ly));
+            }
+            if (zones.Count > 0)
+            {
+                float dx = ShiftX(zones[0]);
+                for (int i = 1; i < zones.Count; i++) { var z = zones[i]; z.x0 += dx; z.x1 += dx; zones[i] = z; }
+            }
+            return zones;
+        }
+
+        static string HabitKey(TreeProgress t) => (t.goal?.text ?? "") + "|" + t.fruitType;
+
+        /// 저장 데이터로 습관 밭 목록 만들기. 나무는 심은 날 순서(같은 날이면 농장 나무 먼저), 밭 순서는 습관을 처음 심은 날 순서.
+        /// 습관을 더 추가할 수 있으면(또는 나무가 없으면) 맨 끝에 빈 밭.
+        public static List<Field> Fields(SaveData data, bool canAddHabit)
+        {
+            var trees = new List<(TreeProgress t, bool growing, int order)>();
+            int n = 0;
+            foreach (var t in data.farmTrees) trees.Add((t, false, n++));
+            foreach (var t in data.growingTrees) trees.Add((t, true, n++));
+            trees.Sort((a, b) =>
+            {
+                int c = string.CompareOrdinal(a.t.plantedDate ?? "", b.t.plantedDate ?? "");
+                return c != 0 ? c : a.order.CompareTo(b.order);
+            });
+            var keys = new List<string>(); var byKey = new Dictionary<string, List<(TreeProgress t, bool growing, int order)>>();
+            foreach (var e in trees)
+            {
+                var k = HabitKey(e.t);
+                if (!byKey.TryGetValue(k, out var list)) { byKey[k] = list = new List<(TreeProgress, bool, int)>(); keys.Add(k); }
+                list.Add(e);
+            }
+            var fields = new List<Field>();
+            int max = GrowthRules.FieldMaxTrees;
+            foreach (var k in keys)
+            {
+                var list = byKey[k];
+                for (int i = 0; i < list.Count; i += max)
+                {
+                    var f = new Field { habitKey = k, part = i / max };
+                    for (int j = i; j < System.Math.Min(list.Count, i + max); j++) f.trees.Add(new FieldTree { tree = list[j].t, growing = list[j].growing });
+                    fields.Add(f);
+                }
+            }
+            if (canAddHabit || fields.Count == 0) fields.Add(new Field());
+            var counts = new List<int>(); foreach (var f in fields) counts.Add(f.trees.Count);
+            var zones = FieldZones(counts);
+            for (int i = 0; i < fields.Count; i++)
+            {
+                var f = fields[i]; f.zone = zones[i];
+                int cols = PlotCols(f.trees.Count);
+                for (int j = 0; j < f.trees.Count; j++)
+                {
+                    var ft = f.trees[j];
+                    ft.gx = f.zone.x0 + 1.5f + (j % cols) * PlotGap; ft.gy = f.zone.y0 + 1.5f + (j / cols) * PlotGap;
+                    f.trees[j] = ft;
+                }
+            }
+            return fields;
+        }
+
+        /// 습관 밭 기준 화면 세로 길이
+        public static float WorldHeight(List<Field> fields, float viewHeight)
+        {
+            float last = 0f;
+            foreach (var f in fields) last = System.Math.Max(last, ToScreen(f.zone.x1, f.zone.y1, 0f).y);
+            return System.Math.Max(viewHeight, last + 190f);
         }
 
         /// 화면 세로 길이: 맨 아래 밭의 아래 꼭짓점 + 아래 버튼 자리 (버튼 3개)
