@@ -266,6 +266,11 @@ body.menu-open { overflow: hidden; }
 .st-row + .st-row { border-top: 1px dashed #e4d3b4; }
 .st-row.now { background: #eef6e4; border-radius: 10px; box-shadow: inset 0 0 0 2px #6fa64a; }
 .st-row canvas { width: 58px; height: 58px; flex: none; border-radius: 10px; border: 2px solid #e4d3b4; background: #cfe9f6; }
+.st-row.sel { background: #f3e2c0; border-radius: 10px; box-shadow: inset 0 0 0 2px #5b4030; }
+.st-big { display: flex; align-items: center; gap: 12px; margin: 0 0 8px; padding: 8px; border-radius: 12px; background: #f6efe0; }
+.st-big canvas { width: 120px; height: 120px; flex: none; border-radius: 12px; border: 2px solid #5b4030; background: #cfe9f6; }
+.st-big b { display: block; font-family: var(--font-display); font-weight: 400; font-size: 17px; line-height: 1.25; }
+.st-big small { display: block; margin-top: 4px; font-size: 12.5px; font-weight: 700; color: #8a6a55; line-height: 1.45; }
 .st-row.lock canvas { filter: grayscale(.6) brightness(1.05); opacity: .7; }
 .st-row .gm-t small { white-space: normal; line-height: 1.35; }
 .st-row .st-c { display: block; font-size: 11.5px; font-weight: 800; color: #3e6b2c; }
@@ -1619,11 +1624,12 @@ body:has(#farmView:not([hidden])) .toast { background: #fff8ea; color: #5b4030; 
     const row = (n, i) => { const done = i < now || (i === 4 && t.harvested), cur = i === now, lock = i > now;
       const cond = i ? `XP ${MIN_XP[i]} + 달성 ${MIN_DAYS[i]}일` : "씨앗을 심은 날";
       const state = done ? "✓ 지났어요" : cur ? (i < 4 ? "지금 여기" : "수확할 수 있어요!") : `XP ${Math.min(t.xp, MIN_XP[i])}/${MIN_XP[i]} · 달성 ${Math.min(t.days, MIN_DAYS[i])}/${MIN_DAYS[i]}일`;
-      return `<button class="st-row ${cur ? "now" : ""} ${lock ? "lock" : ""}" data-st="${i}" aria-label="${n} 미리보기"><canvas></canvas><span class="gm-t"><b>${i + 1}. ${n}</b><small>${cond}</small><span class="st-c">${state}</span></span></button>`; };
+      return `<button class="st-row ${cur ? "now" : ""} ${lock ? "lock" : ""}" data-st="${i}" aria-pressed="false" aria-label="${n} 그림 보기"><canvas></canvas><span class="gm-t"><b>${i + 1}. ${n}</b><small>${cond}</small><span class="st-c">${state}</span></span></button>`; };
     el.innerHTML = `<div class="gm-card"><div class="gm-title">${fr} 나무 성장 단계</div><button class="gm-close" aria-label="닫기">✕</button>
       <p class="gm-sum">지금 <b>${t.harvested ? "수확 완료" : STAGES[t.stage]}</b> · XP ${t.xp} · 달성 ${t.days}일</p>
+      <div class="st-big"><canvas></canvas><div><b class="st-bn"></b><small class="st-bd"></small></div></div>
       <div class="gm-list">${STAGES.map(row).join("")}</div>
-      <p class="gm-sum" style="margin:8px 0 0">XP와 달성 일수를 <b>둘 다</b> 채워야 다음 단계예요. 줄을 누르면 크게 볼 수 있어요.</p>
+      <p class="gm-sum" style="margin:8px 0 0">XP와 달성 일수를 <b>둘 다</b> 채워야 다음 단계예요. 줄을 누르면 위 그림이 바뀌어요.</p>
       <div class="gm-foot"><button class="gm-add st-ok">닫기</button></div></div>`;
     const back = document.activeElement; // 닫으면 누른 버튼으로 포커스 돌려줌(키보드·화면 읽기)
     const close = () => { removeEventListener("keydown", esc_, true); el.remove(); document.body.classList.remove("menu-open"); back?.focus?.(); };
@@ -1632,10 +1638,19 @@ body:has(#farmView:not([hidden])) .toast { background: #fff8ea; color: #5b4030; 
     el.onclick = e => { if (e.target === el) close(); };
     addEventListener("keydown", esc_, true);
     document.body.appendChild(el); document.body.classList.add("menu-open"); el.querySelector(".gm-close").focus();
+    // 2026-12-10 동찬: 줄을 누르면 정원 화면으로 넘어가지 않고, 팝업 위쪽 큰 그림만 그 단계로 바뀜(고른 줄은 진하게)
+    const mine = i => i === t.stage && !t.harvested ? t : null;
+    const show = i => {
+      drawThumb(el.querySelector(".st-big canvas"), i, mine(i), true);
+      el.querySelector(".st-bn").textContent = `${i + 1}. ${STAGES[i]}${mine(i) ? " · 지금 내 나무" : ""}`;
+      el.querySelector(".st-bd").textContent = STAGE_DESC[i];
+      el.querySelectorAll("[data-st]").forEach(b => { const on = +b.dataset.st === i; b.classList.toggle("sel", on); b.setAttribute("aria-pressed", on); });
+    };
     el.querySelectorAll("[data-st]").forEach(b => {
-      const i = +b.dataset.st; drawThumb(b.querySelector("canvas"), i, i === t.stage && !t.harvested ? t : null, true);
-      b.onclick = () => { close(); if (i === t.stage && !t.harvested) { peek = null; } else { peek = { stage: i }; } peekWilt = 0; shownGrowth = null; render(); scrollTo({ top: 0, behavior: reduce ? "auto" : "smooth" }); };
+      const i = +b.dataset.st; drawThumb(b.querySelector("canvas"), i, mine(i), true);
+      b.onclick = () => show(i);
     });
+    show(Math.min(4, now));
   }
 
   // 마-2(2026-12-10): 목표 문구 수정 창. "나의 습관" 팝업의 고른 줄 ✏ → 이 창(팝업 위에 뜸). 진행도는 그대로
