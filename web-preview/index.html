@@ -246,6 +246,19 @@ body.menu-open { overflow: hidden; }
 .garden .meter { display: none; }
 .g-prog { align-self: flex-start; width: min(220px, 62%); padding: 6px 10px 7px; background: rgb(255 248 234 / .94); border: 2px solid #5b4030; border-radius: 10px; box-shadow: 0 2px 0 rgb(91 64 48 / .25); color: #5b4030; display: flex; flex-direction: column; gap: 4px; }
 .g-prog[hidden] { display: none; }
+.g-prog { position: relative; cursor: pointer; padding-right: 20px; }
+.g-prog::after { content: ""; position: absolute; right: 8px; top: 50%; width: 7px; height: 7px; border-top: 2.5px solid #8a6a55; border-right: 2.5px solid #8a6a55; transform: translateY(-50%) rotate(45deg); } /* 마-5: 누르면 단계 창 */
+.g-prog:active { transform: translateY(1px); }
+.g-prog.peeking { cursor: default; padding-right: 10px; } .g-prog.peeking::after { display: none; }
+/* 마-5 성장 단계 창 */
+.st-row { display: flex; align-items: center; gap: 10px; padding: 7px 8px; min-height: 64px; width: 100%; background: none; border-radius: 0; color: #5b4030; text-align: left; font-weight: 400; }
+.st-row + .st-row { border-top: 1px dashed #e4d3b4; }
+.st-row.now { background: #eef6e4; border-radius: 10px; box-shadow: inset 0 0 0 2px #6fa64a; }
+.st-row canvas { width: 58px; height: 58px; flex: none; border-radius: 10px; border: 2px solid #e4d3b4; background: #cfe9f6; }
+.st-row.lock canvas { filter: grayscale(.6) brightness(1.05); opacity: .7; }
+.st-row .gm-t small { white-space: normal; line-height: 1.35; }
+.st-row .st-c { display: block; font-size: 11.5px; font-weight: 800; color: #3e6b2c; }
+.st-row.lock .st-c { color: #8a6a55; }
 /* 시듦 알림 카드(마-3, 2026-12-10): 진행 카드 아래. 영양제 광고 버튼 포함 */
 .g-wilt { align-self: flex-start; width: min(240px, 66%); padding: 7px 10px 8px; background: #fff1cf; border: 2px solid #b8780a; border-radius: 10px; box-shadow: 0 2px 0 rgb(91 64 48 / .25); color: #8a5a00; display: flex; flex-direction: column; gap: 5px; animation: gmPop .25s ease; }
 .g-wilt[hidden] { display: none; }
@@ -451,7 +464,7 @@ body:has(#farmView:not([hidden])) .toast { background: #fff8ea; color: #5b4030; 
         <div class="g-pill g-streak" id="streakPill" hidden></div>
       </div>
     </div>
-    <div class="g-prog" id="gProg" hidden></div>
+    <div class="g-prog" id="gProg" role="button" tabindex="0" aria-label="성장 단계 보기" hidden></div>
     <div class="g-wilt" id="gWilt" hidden></div>
     <div class="g-menu" id="habitMenu" hidden></div>
     <div class="habit-bar" id="habitBar" hidden>
@@ -1494,6 +1507,7 @@ body:has(#farmView:not([hidden])) .toast { background: #fff8ea; color: #5b4030; 
   const noReward = what => { log(`${what} 광고: 끝까지 안 봐서 보상 없음`); toast("광고를 끝까지 봐야 보상을 받을 수 있어요."); };
   function bind() {
     on("openBook", openBook);
+    const gp = $("gProg"); gp.classList.toggle("peeking", !!peek); gp.onclick = () => { if (!peek) openStages(); }; gp.onkeydown = e => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); gp.click(); } };
     on("gPlant", openAddHabit); // 마-1: 빈 정원 가운데 "씨앗 심기" → 씨앗 심기 창
     document.querySelectorAll("[data-preset]").forEach(b => b.onclick = () => { ui.preset = b.dataset.preset; ui.err = ""; render(); if (!ui.preset) $("customGoal")?.focus(); });
     document.querySelectorAll("[data-fruit]").forEach(b => b.onclick = () => { ui.fruit = +b.dataset.fruit; render(); });
@@ -1548,6 +1562,32 @@ body:has(#farmView:not([hidden])) .toast { background: #fff8ea; color: #5b4030; 
     addEventListener("keydown", esc_, true);
     document.body.appendChild(el); document.body.classList.add("menu-open");
     if (fresh > 0) { S.bookSeen = S.book.length; render(); } // 연 순간 본 것으로 → 빨간 점 사라짐(목록의 NEW는 이번 창에서만)
+  }
+
+  // 마-5(2026-12-10): 진행 카드를 누르면 다섯 단계 그림·조건 창. 줄을 누르면 그 단계를 정원에서 크게 미리보기(예전 단계 미리보기와 같음)
+  function openStages() {
+    const t = S.tree; if (!t) return;
+    const el = document.createElement("div"); el.className = "g-menu"; el.setAttribute("role", "dialog"); el.setAttribute("aria-modal", "true"); el.setAttribute("aria-label", "성장 단계");
+    const now = t.harvested ? 5 : t.stage, fr = FRUITS[t.fruit ?? 0].n;
+    const row = (n, i) => { const done = i < now || (i === 4 && t.harvested), cur = i === now, lock = i > now;
+      const cond = i ? `XP ${MIN_XP[i]} + 달성 ${MIN_DAYS[i]}일` : "씨앗을 심은 날";
+      const state = done ? "✓ 지났어요" : cur ? (i < 4 ? "지금 여기" : "수확할 수 있어요!") : `XP ${Math.min(t.xp, MIN_XP[i])}/${MIN_XP[i]} · 달성 ${Math.min(t.days, MIN_DAYS[i])}/${MIN_DAYS[i]}일`;
+      return `<button class="st-row ${cur ? "now" : ""} ${lock ? "lock" : ""}" data-st="${i}" aria-label="${n} 미리보기"><canvas></canvas><span class="gm-t"><b>${i + 1}. ${n}</b><small>${cond}</small><span class="st-c">${state}</span></span></button>`; };
+    el.innerHTML = `<div class="gm-card"><div class="gm-title">${fr} 나무 성장 단계</div><button class="gm-close" aria-label="닫기">✕</button>
+      <p class="gm-sum">지금 <b>${t.harvested ? "수확 완료" : STAGES[t.stage]}</b> · XP ${t.xp} · 달성 ${t.days}일</p>
+      <div class="gm-list">${STAGES.map(row).join("")}</div>
+      <p class="gm-sum" style="margin:8px 0 0">XP와 달성 일수를 <b>둘 다</b> 채워야 다음 단계예요. 줄을 누르면 크게 볼 수 있어요.</p>
+      <div class="gm-foot"><button class="gm-add st-ok">닫기</button></div></div>`;
+    const close = () => { removeEventListener("keydown", esc_, true); el.remove(); document.body.classList.remove("menu-open"); };
+    const esc_ = e => { if (e.key === "Escape") { e.stopPropagation(); close(); } };
+    el.querySelector(".gm-close").onclick = close; el.querySelector(".st-ok").onclick = close;
+    el.onclick = e => { if (e.target === el) close(); };
+    addEventListener("keydown", esc_, true);
+    document.body.appendChild(el); document.body.classList.add("menu-open");
+    el.querySelectorAll("[data-st]").forEach(b => {
+      const i = +b.dataset.st; drawThumb(b.querySelector("canvas"), i, i === t.stage && !t.harvested ? t : null, true);
+      b.onclick = () => { close(); if (i === t.stage && !t.harvested) { peek = null; } else { peek = { stage: i }; } peekWilt = 0; shownGrowth = null; render(); scrollTo({ top: 0, behavior: reduce ? "auto" : "smooth" }); };
+    });
   }
 
   // 마-2(2026-12-10): 목표 문구 수정 창. "나의 습관" 팝업의 고른 줄 ✏ → 이 창(팝업 위에 뜸). 진행도는 그대로
@@ -1686,14 +1726,14 @@ body:has(#farmView:not([hidden])) .toast { background: #fff8ea; color: #5b4030; 
   const peekTree = () => ({ seed: S.tree?.seed ?? 20261204, fruit: S.tree?.fruit ?? 0, stage: peek.stage, wilting: peekWilt,
     xp: MIN_XP[peek.stage] + (peek.stage < 4 ? Math.round((MIN_XP[peek.stage + 1] - MIN_XP[peek.stage]) * .6) : 0),
     days: MIN_DAYS[peek.stage] + (peek.stage < 4 ? Math.round((MIN_DAYS[peek.stage + 1] - MIN_DAYS[peek.stage]) * .6) : 0) });
-  function drawThumb(c, stage, tree) {
+  function drawThumb(c, stage, tree, zoom) {
     const r = c.getBoundingClientRect(), dpr = Math.min(2, devicePixelRatio || 1);
     c.width = Math.max(1, Math.round(r.width * dpr)); c.height = Math.max(1, Math.round(r.height * dpr));
     const keep = ctx, keepPeek = peek, keepWilt = peekWilt; ctx = c.getContext("2d"); peek = { stage };
     const keepStyle = curStyle;
     if (tree) peekWilt = 0;
     const t = tree || peekTree(), g = growthOf(t); curStyle = styleOf(t);
-    const k = c.width / W; ctx.setTransform(k, 0, 0, k, 0, -60 * k); // 정원 아래쪽 정사각형만
+    const k = c.width / (zoom ? 200 : W); ctx.setTransform(k, 0, 0, k, zoom ? -(W / 2 - 100) * k : 0, -(GROUND - (zoom ? 172 : 290)) * k); // 땅 둘레 정사각형만(정원 세로가 화면 비율대로 바뀌어도 나무가 보이게, 2026-12-10)
     drawSky(peekWilt / 2); drawLand(peekWilt / 2);
     if (g < 1) drawSeed(g); else if (g < 2) drawSprout(g, peekWilt); else drawTree(t, g, peekWilt);
     ctx = keep; peek = keepPeek; curStyle = keepStyle; peekWilt = keepWilt;
