@@ -1601,12 +1601,13 @@ body:has(#farmView:not([hidden])) .toast { background: #fff8ea; color: #5b4030; 
       <div class="gm-list bk-list">${S.book.length ? S.book.map((e, i) => `<div class="bk-row">${fruitIcon(FRUITS[e.fi ?? 0])}<span class="gm-t"><b>${esc(e.goal)}</b><small>${esc(e.fruit)} · ${e.days}일 · ${md(e.planted)} 심음 → ${md(e.harvested)} 수확</small></span>${i < fresh ? `<i class="ok">NEW</i>` : ""}</div>`).join("")
         : `<p class="bk-empty">나무를 끝까지 키워 열매를 수확하면<br>여기에 하나씩 기록돼요.</p>`}</div>
       <div class="gm-foot"><button class="gm-add bk-ok">닫기</button></div></div>`;
-    const close = () => { removeEventListener("keydown", esc_, true); el.remove(); document.body.classList.remove("menu-open"); };
+    const back = document.activeElement; // 닫으면 누른 버튼으로 포커스 돌려줌(키보드·화면 읽기)
+    const close = () => { removeEventListener("keydown", esc_, true); el.remove(); document.body.classList.remove("menu-open"); back?.focus?.(); };
     const esc_ = e => { if (e.key === "Escape") { e.stopPropagation(); close(); } };
     el.querySelector(".gm-close").onclick = close; el.querySelector(".bk-ok").onclick = close;
     el.onclick = e => { if (e.target === el) close(); };
     addEventListener("keydown", esc_, true);
-    document.body.appendChild(el); document.body.classList.add("menu-open");
+    document.body.appendChild(el); document.body.classList.add("menu-open"); el.querySelector(".gm-close").focus();
     if (fresh > 0) { S.bookSeen = S.book.length; render(); } // 연 순간 본 것으로 → 빨간 점 사라짐(목록의 NEW는 이번 창에서만)
   }
 
@@ -1624,12 +1625,13 @@ body:has(#farmView:not([hidden])) .toast { background: #fff8ea; color: #5b4030; 
       <div class="gm-list">${STAGES.map(row).join("")}</div>
       <p class="gm-sum" style="margin:8px 0 0">XP와 달성 일수를 <b>둘 다</b> 채워야 다음 단계예요. 줄을 누르면 크게 볼 수 있어요.</p>
       <div class="gm-foot"><button class="gm-add st-ok">닫기</button></div></div>`;
-    const close = () => { removeEventListener("keydown", esc_, true); el.remove(); document.body.classList.remove("menu-open"); };
+    const back = document.activeElement; // 닫으면 누른 버튼으로 포커스 돌려줌(키보드·화면 읽기)
+    const close = () => { removeEventListener("keydown", esc_, true); el.remove(); document.body.classList.remove("menu-open"); back?.focus?.(); };
     const esc_ = e => { if (e.key === "Escape") { e.stopPropagation(); close(); } };
     el.querySelector(".gm-close").onclick = close; el.querySelector(".st-ok").onclick = close;
     el.onclick = e => { if (e.target === el) close(); };
     addEventListener("keydown", esc_, true);
-    document.body.appendChild(el); document.body.classList.add("menu-open");
+    document.body.appendChild(el); document.body.classList.add("menu-open"); el.querySelector(".gm-close").focus();
     el.querySelectorAll("[data-st]").forEach(b => {
       const i = +b.dataset.st; drawThumb(b.querySelector("canvas"), i, i === t.stage && !t.harvested ? t : null, true);
       b.onclick = () => { close(); if (i === t.stage && !t.harvested) { peek = null; } else { peek = { stage: i }; } peekWilt = 0; shownGrowth = null; render(); scrollTo({ top: 0, behavior: reduce ? "auto" : "smooth" }); };
@@ -1662,7 +1664,8 @@ body:has(#farmView:not([hidden])) .toast { background: #fff8ea; color: #5b4030; 
       const e = G.editGoal(val); if (e) { err = e; draw(); el.querySelector("#egGoal").focus(); return; }
       close(); render(); toast("목표 문구를 바꿨어요. 나무는 그대로 자라요!");
     };
-    const close = () => { removeEventListener("keydown", esc_, true); el.remove(); };
+    const back = document.activeElement;
+    const close = () => { removeEventListener("keydown", esc_, true); el.remove(); back?.focus?.(); };
     const esc_ = e => { if (e.key === "Escape") { e.stopPropagation(); close(); } };
     draw(); document.body.appendChild(el); requestAnimationFrame(() => el.classList.add("on"));
     addEventListener("keydown", esc_, true);
