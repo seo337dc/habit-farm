@@ -175,6 +175,8 @@ details.fold > div { padding: 2px 0 14px; display: flex; flex-direction: column;
 /* 위쪽 HUD("나" 단계): 크림 카드 + 갈색 테두리(농장 HUD와 같은 게임 느낌) */
 .ghud { position: absolute; z-index: 4; top: calc(10px + env(safe-area-inset-top, 0px)); left: 12px; right: 12px; display: flex; flex-direction: column; gap: 8px; pointer-events: none; }
 .ghud > *, .ghud-row > * { pointer-events: auto; }
+/* 목표 카드 바로 아래 진행·시듦 카드를 붙임(2026-12-10 동찬: 오른쪽 알약 3개 때문에 너무 떨어졌음) */
+.ghud-left { flex: 0 1 auto; max-width: 66%; min-width: 0; display: flex; flex-direction: column; align-items: flex-start; gap: 6px; pointer-events: none; } .ghud-left > * { pointer-events: auto; } .ghud-left .g-card { max-width: 100%; }
 .ghud-row { display: flex; justify-content: space-between; align-items: flex-start; gap: 8px; pointer-events: none; }
 .g-card { display: flex; align-items: center; gap: 8px; min-height: 48px; max-width: 66%; padding: 5px 12px 5px 7px; background: #fff8ea; border: 2px solid #5b4030; border-radius: 12px; box-shadow: 0 2px 0 rgb(91 64 48 / .25); color: #5b4030; }
 .g-card.pick { cursor: pointer; user-select: none; } .g-card.pick:active { transform: translateY(1px); }
@@ -255,7 +257,7 @@ body.menu-open { overflow: hidden; }
 .garden .peek-bar { top: calc(136px + env(safe-area-inset-top, 0px)); }
 /* 진행 표시 카드("다" 단계, 2026-12-09): 목표 카드 아래 작은 카드. 그림 아래 막대(.meter)는 정원에서 숨김 */
 .garden .meter { display: none; }
-.g-prog { align-self: flex-start; width: min(220px, 62%); padding: 6px 10px 7px; background: rgb(255 248 234 / .94); border: 2px solid #5b4030; border-radius: 10px; box-shadow: 0 2px 0 rgb(91 64 48 / .25); color: #5b4030; display: flex; flex-direction: column; gap: 4px; }
+.g-prog { align-self: flex-start; width: min(220px, 100%); padding: 6px 10px 7px; background: rgb(255 248 234 / .94); border: 2px solid #5b4030; border-radius: 10px; box-shadow: 0 2px 0 rgb(91 64 48 / .25); color: #5b4030; display: flex; flex-direction: column; gap: 4px; }
 .g-prog[hidden] { display: none; }
 .g-prog { position: relative; cursor: pointer; padding-right: 20px; }
 .g-prog::after { content: ""; position: absolute; right: 8px; top: 50%; width: 7px; height: 7px; border-top: 2.5px solid #8a6a55; border-right: 2.5px solid #8a6a55; transform: translateY(-50%) rotate(45deg); } /* 마-5: 누르면 단계 창 */
@@ -282,7 +284,7 @@ body.menu-open { overflow: hidden; }
 .st-badge.ripe { background: #f4c542; color: #5b4030; border-color: #c9962a; }
 .st-row.lock .gm-t { padding-right: 0; }
 /* 시듦 알림 카드(마-3, 2026-12-10): 진행 카드 아래. 영양제 광고 버튼 포함 */
-.g-wilt { align-self: flex-start; width: min(240px, 66%); padding: 7px 10px 8px; background: #fff1cf; border: 2px solid #b8780a; border-radius: 10px; box-shadow: 0 2px 0 rgb(91 64 48 / .25); color: #8a5a00; display: flex; flex-direction: column; gap: 5px; animation: gmPop .25s ease; }
+.g-wilt { align-self: flex-start; width: min(240px, 100%); padding: 7px 10px 8px; background: #fff1cf; border: 2px solid #b8780a; border-radius: 10px; box-shadow: 0 2px 0 rgb(91 64 48 / .25); color: #8a5a00; display: flex; flex-direction: column; gap: 5px; animation: gmPop .25s ease; }
 .g-wilt[hidden] { display: none; }
 .g-wilt.danger { background: #fde3dd; border-color: #b6402c; color: #b6402c; }
 .g-wilt b { font-family: var(--font-display); font-weight: 400; font-size: 14.5px; line-height: 1.2; }
@@ -483,15 +485,17 @@ body:has(#farmView:not([hidden])) .toast { background: #fff8ea; color: #5b4030; 
   <!-- 위쪽 HUD("나" 단계, 2026-12-09): 왼쪽 위 목표 카드, 오른쪽 위 날짜·연속 기록, 그 아래 습관 칩 -->
   <div class="ghud" id="ghud">
     <div class="ghud-row">
-      <div class="g-card" id="goalCard"></div>
+      <div class="ghud-left">
+        <div class="g-card" id="goalCard"></div>
+        <div class="g-prog" id="gProg" role="button" tabindex="0" aria-label="성장 단계 보기" hidden></div>
+        <div class="g-wilt" id="gWilt" hidden></div>
+      </div>
       <div class="ghud-right">
         <label class="g-pill time-pick" title="테스트용: 시간을 골라 낮/밤을 확인해요"><span id="today"></span><select id="testHour" aria-label="테스트 시간 고르기"></select></label>
         <div class="g-pill g-streak" id="streakPill" hidden></div>
         <button class="g-pill dev-btn" id="devOpen" aria-label="미리보기 테스트 도구 열기">🛠 테스트</button>
       </div>
     </div>
-    <div class="g-prog" id="gProg" role="button" tabindex="0" aria-label="성장 단계 보기" hidden></div>
-    <div class="g-wilt" id="gWilt" hidden></div>
     <div class="g-menu" id="habitMenu" hidden></div>
     <div class="habit-bar" id="habitBar" hidden>
       <div class="habits" id="habits" role="group" aria-label="내 습관 나무"></div>
