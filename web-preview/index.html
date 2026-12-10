@@ -275,6 +275,12 @@ body.menu-open { overflow: hidden; }
 .st-row .gm-t small { white-space: normal; line-height: 1.35; }
 .st-row .st-c { display: block; font-size: 11.5px; font-weight: 800; color: #3e6b2c; }
 .st-row.lock .st-c { color: #8a6a55; }
+.st-row { position: relative; } .st-row .gm-t { padding-right: 74px; }
+.st-badge { position: absolute; top: 7px; right: 8px; padding: 3px 8px; border-radius: 999px; font-size: 11px; font-weight: 800; line-height: 1.3; white-space: nowrap; border: 1.5px solid; }
+.st-badge.done { background: #efe6d6; color: #8a6a55; border-color: #d8c6a8; }
+.st-badge.cur { background: #6fa64a; color: #fff; border-color: #4f8a32; }
+.st-badge.ripe { background: #f4c542; color: #5b4030; border-color: #c9962a; }
+.st-badge.lock { background: #fff; color: #a8927e; border-color: #e4d3b4; }
 /* 시듦 알림 카드(마-3, 2026-12-10): 진행 카드 아래. 영양제 광고 버튼 포함 */
 .g-wilt { align-self: flex-start; width: min(240px, 66%); padding: 7px 10px 8px; background: #fff1cf; border: 2px solid #b8780a; border-radius: 10px; box-shadow: 0 2px 0 rgb(91 64 48 / .25); color: #8a5a00; display: flex; flex-direction: column; gap: 5px; animation: gmPop .25s ease; }
 .g-wilt[hidden] { display: none; }
@@ -1623,8 +1629,10 @@ body:has(#farmView:not([hidden])) .toast { background: #fff8ea; color: #5b4030; 
     const now = t.harvested ? 5 : t.stage, fr = FRUITS[t.fruit ?? 0].n;
     const row = (n, i) => { const done = i < now || (i === 4 && t.harvested), cur = i === now, lock = i > now;
       const cond = i ? `XP ${MIN_XP[i]} + 달성 ${MIN_DAYS[i]}일` : "씨앗을 심은 날";
-      const state = done ? "✓ 지났어요" : cur ? (i < 4 ? "지금 여기" : "수확할 수 있어요!") : `XP ${Math.min(t.xp, MIN_XP[i])}/${MIN_XP[i]} · 달성 ${Math.min(t.days, MIN_DAYS[i])}/${MIN_DAYS[i]}일`;
-      return `<button class="st-row ${cur ? "now" : ""} ${lock ? "lock" : ""}" data-st="${i}" aria-pressed="false" aria-label="${n} 그림 보기"><canvas></canvas><span class="gm-t"><b>${i + 1}. ${n}</b><small>${cond}</small><span class="st-c">${state}</span></span></button>`; };
+      // 상태는 카드 오른쪽 위 뱃지(2026-12-10 동찬), 남은 단계만 아래에 진행 숫자
+      const [bk, bt] = done ? ["done", "✓ 지났어요"] : cur ? (i < 4 ? ["cur", "지금 여기"] : ["ripe", "수확 가능"]) : ["lock", "남았어요"];
+      const left = lock ? `<span class="st-c">XP ${Math.min(t.xp, MIN_XP[i])}/${MIN_XP[i]} · 달성 ${Math.min(t.days, MIN_DAYS[i])}/${MIN_DAYS[i]}일</span>` : "";
+      return `<button class="st-row ${cur ? "now" : ""} ${lock ? "lock" : ""}" data-st="${i}" aria-pressed="false" aria-label="${n} 그림 보기, ${bt}"><canvas></canvas><span class="gm-t"><b>${i + 1}. ${n}</b><small>${cond}</small>${left}</span><span class="st-badge ${bk}">${bt}</span></button>`; };
     el.innerHTML = `<div class="gm-card"><div class="gm-title">${fr} 나무 성장 단계</div><button class="gm-close" aria-label="닫기">✕</button>
       <p class="gm-sum">지금 <b>${t.harvested ? "수확 완료" : STAGES[t.stage]}</b> · XP ${t.xp} · 달성 ${t.days}일</p>
       <div class="st-big"><canvas></canvas><div><b class="st-bn"></b><small class="st-bd"></small></div></div>
