@@ -1989,7 +1989,8 @@ body:has(#farmView:not([hidden])) .toast { background: #fff8ea; color: #5b4030; 
           const [px, py] = isoP(z.x0 + 1.5 + (j % cols) * PLOT_GAP, z.y0 + 1.5 + Math.floor(j / cols) * PLOT_GAP);
           FARM.plots.push({ x: px, y: py, it: e, k: 1, zi: i });
           const ref = treeSprite(e.t, true), sp = treeSprite(e.t), s = .82 * Math.min(FARM.TREE_H / (ref.by - ref.top), FARM.TREE_W / (ref.r - ref.l));
-          add(py + 6, () => { shadow(px, py + 7, 38, 12, .22); g.drawImage(sp.c, px - sp.bx * s, py + 6 - sp.by * s, 720 * s, 900 * s); });
+          const up = !e.t.harvested && growthOf(e.t) < 1 ? 10 : 0; // 씨앗은 울타리 안에서 조금 위로(2026-12-10 동찬: 앞 울타리에 너무 붙어 보임)
+          add(py + 6, () => { shadow(px, py + 7 - up, 38, 12, .22); g.drawImage(sp.c, px - sp.bx * s, py + 6 - up - sp.by * s, 720 * s, 900 * s); });
         });
         const last = it.trees[n - 1], t = last.t, growing = last.growing && !t.harvested, done = it.trees.filter(e => e.t.harvested).length;
         const ripe = it.trees.filter(e => !e.growing && (e.t.regrow || 0) >= FARM_FRUIT_MAX).map(e => e.t); FARM.ripe[i] = ripe; // 딸 수 있는 농장 나무
