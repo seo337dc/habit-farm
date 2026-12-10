@@ -1454,8 +1454,8 @@ body:has(#farmView:not([hidden])) .toast { background: #fff8ea; color: #5b4030; 
     const row = (t, i) => {
       const st = t.harvested ? ["done", "수확 완료"] : t.wilting ? [t.wilting === 2 ? "danger" : "warn", "시듦"] : t.lastAch === today() ? ["ok", "✓ 오늘 완료"] : ["", "오늘 아직"];
       const sel = !ui.adding && i === S.sel;
-      // 마-2(2026-12-10): 고른 줄에만 ✏ → 목표 문구 수정 창. 수확한 나무는 문구를 못 바꿈
-      return `<div class="gm-row" data-sel="${sel}"><button class="gm-pick" role="option" data-mtree="${i}" aria-selected="${sel}">${fruitIcon(FRUITS[t.fruit ?? 0])}<span class="gm-t"><b>${esc(t.goal)}</b><small>${FRUITS[t.fruit ?? 0].n} 나무 · ${t.harvested ? "수확 완료" : STAGES[t.stage]} · ${t.days}일째</small></span><i class="${st[0]}">${st[1]}</i></button>${sel && !t.harvested ? `<button class="gm-edit" id="menuEdit" aria-label="목표 문구 수정">${ICON.pen}</button>` : ""}</div>`;
+      // 2026-12-10 동찬("복잡해짐"): 줄을 누르면 팝업은 그대로, 그 습관만 고름(정원 뒤 그림이 바뀜). ✏는 줄마다(수확한 나무 빼고)
+      return `<div class="gm-row" data-sel="${sel}"><button class="gm-pick" role="option" data-mtree="${i}" aria-selected="${sel}">${fruitIcon(FRUITS[t.fruit ?? 0])}<span class="gm-t"><b>${esc(t.goal)}</b><small>${FRUITS[t.fruit ?? 0].n} 나무 · ${t.harvested ? "수확 완료" : STAGES[t.stage]} · ${t.days}일째</small></span><i class="${st[0]}">${st[1]}</i></button>${!t.harvested ? `<button class="gm-edit" data-medit="${i}" aria-label="${esc(t.goal)} 목표 문구 수정">${ICON.pen}</button>` : ""}</div>`;
     };
     const can = canAddHabit(), live = S.trees.filter(t => !t.harvested), done = live.filter(t => t.lastAch === today()).length;
     const keep = m.querySelector(".gm-list")?.scrollTop || 0;
@@ -1466,9 +1466,12 @@ body:has(#farmView:not([hidden])) .toast { background: #fff8ea; color: #5b4030; 
       <div class="gm-foot"><button class="gm-add" id="menuAdd" ${can ? "" : "disabled"}>${can ? `+ 습관 추가 (${S.trees.length}/${habitSlots()})` : `습관은 최대 ${MAX_HABITS}개까지`}</button></div></div>`;
     m.querySelector(".gm-list").scrollTop = keep;
     $("menuClose").onclick = () => { ui.menu = false; render(); };
-    m.querySelectorAll("[data-mtree]").forEach(b => b.onclick = () => { ui.menu = false; ui.adding = false; ui.editing = false; S.sel = +b.dataset.mtree; ui.taps = 0; shownGrowth = null; peek = null; render(); if (!$("farmView").hidden) { closeFarm(); scrollTo(0, 0); } });
+    m.querySelectorAll("[data-mtree]").forEach(b => b.onclick = () => {
+      const pick = () => { ui.adding = false; S.sel = +b.dataset.mtree; ui.taps = 0; shownGrowth = null; peek = null; };
+      if (!$("farmView").hidden) { ui.menu = false; pick(); render(); closeFarm(); scrollTo(0, 0); return; } // 농장에선 그 나무의 정원으로 이동
+      pick(); render(); m.querySelector('[aria-selected="true"]')?.focus(); }); // 정원: 고르기만, 팝업은 그대로
     $("menuAdd").onclick = () => { ui.menu = false; render(); openAddHabit(); }; // 마-1: 정원·농장 모두 같은 씨앗 심기 창
-    on("menuEdit", openEditGoal);
+    m.querySelectorAll("[data-medit]").forEach(b => b.onclick = () => { S.sel = +b.dataset.medit; ui.adding = false; peek = null; shownGrowth = null; render(); openEditGoal(); });
   }
 
   function renderHabits() {
