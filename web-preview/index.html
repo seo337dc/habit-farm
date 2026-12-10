@@ -235,6 +235,16 @@ body.menu-open { overflow: hidden; }
 .garden .meter { display: none; }
 .g-prog { align-self: flex-start; width: min(220px, 62%); padding: 6px 10px 7px; background: rgb(255 248 234 / .94); border: 2px solid #5b4030; border-radius: 10px; box-shadow: 0 2px 0 rgb(91 64 48 / .25); color: #5b4030; display: flex; flex-direction: column; gap: 4px; }
 .g-prog[hidden] { display: none; }
+/* 시듦 알림 카드(마-3, 2026-12-10): 진행 카드 아래. 영양제 광고 버튼 포함 */
+.g-wilt { align-self: flex-start; width: min(240px, 66%); padding: 7px 10px 8px; background: #fff1cf; border: 2px solid #b8780a; border-radius: 10px; box-shadow: 0 2px 0 rgb(91 64 48 / .25); color: #8a5a00; display: flex; flex-direction: column; gap: 5px; animation: gmPop .25s ease; }
+.g-wilt[hidden] { display: none; }
+.g-wilt.danger { background: #fde3dd; border-color: #b6402c; color: #b6402c; }
+.g-wilt b { font-family: var(--font-display); font-weight: 400; font-size: 14.5px; line-height: 1.2; }
+.g-wilt small { font-size: 11px; font-weight: 700; line-height: 1.35; opacity: .9; }
+.g-wilt button { display: flex; align-items: center; justify-content: center; gap: 5px; min-height: 36px; padding: 4px 8px; border-radius: 10px; font-family: var(--font-display); font-weight: 400; font-size: 14px; color: #fff; background: linear-gradient(#93c36a, #6fa64a); border: 2px solid #3f6a2a; box-shadow: 0 2px 0 #3f6a2a; -webkit-text-stroke: 2.5px #3f6a2a; paint-order: stroke fill; }
+.g-wilt button svg { width: 18px; height: 18px; flex: none; }
+.g-wilt button { white-space: nowrap; }
+.g-wilt button i { white-space: nowrap; font-style: normal; font-family: inherit; font-size: 10px; padding: 1px 5px; border-radius: 6px; background: #fff; color: #3f6a2a; -webkit-text-stroke: 0; }
 .g-prog .gp-row { display: flex; justify-content: space-between; align-items: baseline; gap: 6px; font-size: 12px; font-weight: 700; color: #8a6a55; white-space: nowrap; }
 .g-prog .gp-row b { font-family: var(--font-display); font-weight: 400; font-size: 14.5px; color: #5b4030; }
 .g-prog .gp-row em { font-style: normal; font-family: var(--font-display); font-size: 14px; color: #3e6b2c; }
@@ -427,6 +437,7 @@ body:has(#farmView:not([hidden])) .toast { background: #fff8ea; color: #5b4030; 
       </div>
     </div>
     <div class="g-prog" id="gProg" hidden></div>
+    <div class="g-wilt" id="gWilt" hidden></div>
     <div class="g-menu" id="habitMenu" hidden></div>
     <div class="habit-bar" id="habitBar" hidden>
       <div class="habits" id="habits" role="group" aria-label="내 습관 나무"></div>
@@ -1330,6 +1341,14 @@ body:has(#farmView:not([hidden])) .toast { background: #fff8ea; color: #5b4030; 
     const sp = $("streakPill");
     sp.hidden = !pill; if (pill) { sp.className = `g-pill g-streak ${pill[0]}`; sp[html ? "innerHTML" : "textContent"] = pill[1]; }
   }
+  // 마-3: 시들면 진행 카드 아래 알림 카드 + 광고 영양제 버튼(예전엔 아래 시트에 있었음)
+  function setWilt(t) {
+    const g = $("gWilt"), w = t && !t.harvested ? t.wilting : 0; g.hidden = !w; g.classList.toggle("danger", w === 2);
+    if (!w) { g.innerHTML = ""; return; }
+    g.innerHTML = `<b>${w === 2 ? "나무가 많이 시들었어요" : "잎이 시들기 시작했어요"}</b>
+      <small>${w === 2 ? "이틀 넘게" : "어제"} 목표를 놓쳐 연속 기록이 끊겼어요. XP·단계는 그대로, 오늘 달성해도 풀려요.</small>
+      <button id="adNutrient" aria-label="광고 보고 영양제 주기${t.streakBefore ? `, ${t.streakBefore}일 연속 되살리기` : ""}"><i>광고</i>${ICON.bottle}${t.streakBefore ? `영양제 · ${t.streakBefore}일 되살리기` : "영양제 주기"}</button>`;
+  }
   function setProg(html, gold) { const g = $("gProg"); g.hidden = !html; g.classList.toggle("gold", !!gold); if (html) g.innerHTML = html; }
   function renderHudInner() {
     const hud = $("hud");
@@ -1340,13 +1359,13 @@ body:has(#farmView:not([hidden])) .toast { background: #fff8ea; color: #5b4030; 
       hud.innerHTML = `
         <div class="peek-bar"><button id="peekBack">내 나무로 돌아가기</button>${peek.stage === 4 ? `<button id="peekHarvest" style="margin-left:8px">이 상태로 수확해 보기</button>` : ""}</div>
         <div class="meter"><div class="row"><span class="stg">${STAGES[peek.stage]}</span><span class="xp">${cond}</span></div><div class="sub">${STAGE_DESC[peek.stage]}</div></div>`;
-      setProg(`<div class="gp-row"><b>${STAGES[peek.stage]}</b><span>미리보기</span></div><div class="gp-sub">${cond}</div>`);
+      setProg(`<div class="gp-row"><b>${STAGES[peek.stage]}</b><span>미리보기</span></div><div class="gp-sub">${cond}</div>`); setWilt(null);
       on("peekBack", () => { peek = null; shownGrowth = null; render(); });
       on("peekHarvest", () => $("readyHarvest").click());
       return;
     }
     const t = S.tree;
-    if (!t) { setTop(`<div><small>빈 자리</small><b>목표를 정하고 씨앗을 심어요</b></div>`, null); setProg(null); hud.innerHTML = ""; return; }
+    if (!t) { setTop(`<div><small>빈 자리</small><b>목표를 정하고 씨앗을 심어요</b></div>`, null); setProg(null); setWilt(null); hud.innerHTML = ""; return; }
     const next = t.stage < 4 && !t.harvested ? t.stage + 1 : null;
     let pct = 100, sub = t.harvested ? "열매를 모두 땄어요. 새로 씨앗을 뿌려 보세요." : "열매가 다 익었어요! 수확해 보세요.";
     if (next) {
@@ -1363,8 +1382,8 @@ body:has(#farmView:not([hidden])) .toast { background: #fff8ea; color: #5b4030; 
         <div class="gp-sub">${t.harvested ? "새로 씨앗을 뿌려 보세요" : "열매가 다 익었어요"}</div>`, ready);
     setTop(`${fruitIcon(FRUITS[t.fruit ?? 0])}<div><small>${FRUITS[t.fruit ?? 0].n} 나무 · ${t.harvested ? "수확 완료" : STAGES[t.stage]}</small><b>${esc(t.goal)}</b></div>`,
       [t.streak ? "" : "broken", `${t.streak ? "🔥" : "🌱"} <b>${t.streak}</b>일 연속`], true);
+    setWilt(t);
     hud.innerHTML = `
-      ${t.wilting ? `<div class="mood ${t.wilting === 2 ? "danger" : "warn"}">${WILT[t.wilting]}</div>` : ""}
       ${doneToday && !bonusDone && !t.harvested ? `<div class="tap-hint">나무를 눌러 물 주기 · ${TAPS_NEEDED - ui.taps}번 남음</div>` : ""}
       <div class="meter">
         <div class="row"><span class="stg">${t.harvested ? "수확 완료" : STAGES[t.stage]}</span><span class="xp">${t.xp} XP · ${t.days}일 달성</span></div>
@@ -1454,12 +1473,7 @@ body:has(#farmView:not([hidden])) .toast { background: #fff8ea; color: #5b4030; 
         <p>'${esc(t.goal)}'을 ${t.days}일 동안 지켜 낸 나무예요. 새로 씨앗을 뿌리면 이 나무는 내 농장으로 옮겨져 계속 남아요.</p></div>
 `;
     const doneToday = t.lastAch === today(), bonusDone = t.lastBonus === today();
-    const wilt = t.wilting ? `<div class="alert ${t.wilting === 2 ? "danger" : "warn"}">
-        <strong>${t.wilting === 2 ? "나무가 많이 시들었어요" : "잎이 시들기 시작했어요"}</strong>
-        <p>${t.wilting === 2 ? "이틀 넘게 목표를 놓쳤어요." : "어제 목표를 놓쳤어요."} 연속 기록은 끊겼지만 XP와 단계는 그대로예요.</p>
-        <button class="btn-sun" id="adNutrient">${ICON.bottle} 광고 보고 영양제 주기${t.streakBefore ? ` · ${t.streakBefore}일 연속 되살리기` : ""}</button>
-        <p class="note">오늘 목표를 달성해도 시듦은 풀려요. 대신 연속 기록은 1일부터예요.</p></div>` : "";
-    return `${wilt}
+    return `
       ${doneToday ? `<p class="note">${bonusDone ? "물 주기까지 끝! 내일 또 만나요." : `나무를 ${TAPS_NEEDED}번 톡톡 눌러 물을 주면 +${BONUS_XP} XP`}</p>` : ""}
       ${addHabitBtn()}`; // 마-2: 목표 문구 수정은 "나의 습관" 팝업 ✏ → 수정 창(openEditGoal)
   }
