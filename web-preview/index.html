@@ -225,6 +225,16 @@ body.menu-open { overflow: hidden; }
 .bk-row + .bk-row { border-top: 1px dashed #e4d3b4; }
 .bk-row svg { width: 30px; height: 30px; flex: none; }
 .bk-empty { margin: 0; padding: 22px 10px; text-align: center; font-size: 13px; font-weight: 700; color: #8a6a55; line-height: 1.6; }
+.coach { position: fixed; z-index: 40; transform: translateX(-50%); display: flex; flex-direction: column; align-items: center; pointer-events: none; animation: gmFade .25s ease; transition: opacity .25s; }
+.coach.up { transform: translate(-50%, -100%); flex-direction: column-reverse; }
+.coach.bye { opacity: 0; }
+.coach-f { font-size: 30px; line-height: 1; filter: drop-shadow(0 2px 2px rgb(0 0 0 / .3)); animation: coachTap 1s ease-in-out infinite; }
+.coach.up .coach-f { transform: rotate(180deg); animation-name: coachTapUp; }
+@keyframes coachTap { 50% { transform: translateY(-7px); } }
+@keyframes coachTapUp { 0%, 100% { transform: rotate(180deg); } 50% { transform: rotate(180deg) translateY(-7px); } }
+.coach-b { margin-top: 2px; padding: 6px 12px; border-radius: 12px; background: #5b4030; color: #fff8ea; font-family: var(--font-display); font-size: 14px; white-space: nowrap; box-shadow: 0 3px 8px rgb(0 0 0 / .25); }
+.coach.up .coach-b { margin: 0 0 2px; }
+@media (prefers-reduced-motion: reduce) { .coach-f { animation: none; } }
 .g-menu .gm-add { width: 100%; display: flex; align-items: center; justify-content: center; font-family: var(--font-display); font-size: 16px; color: #fff; min-height: 44px; border-radius: 12px; background: linear-gradient(#93c36a, #6fa64a); border: 2px solid #3f6a2a; box-shadow: 0 3px 0 #3f6a2a; -webkit-text-stroke: 3px #3f6a2a; paint-order: stroke fill; }
 .g-menu .gm-add:disabled { background: #e9dcc4; border-color: #b9a58a; box-shadow: none; -webkit-text-stroke: 0; }
 .g-menu .gm-add:disabled { color: #a08670; }
@@ -1333,7 +1343,9 @@ body:has(#farmView:not([hidden])) .toast { background: #fff8ea; color: #5b4030; 
   }
 
   // 과일 창고 보관함 창(2026-12-08 동찬): 동물이 모아 온 열매(S.bag) 목록
+  const bagTotal = () => FRUITS.reduce((a, _, i) => a + (S.bag[i] || 0), 0);
   function openStore() {
+    S.bagSeen = bagTotal(); save(); // 빨간 점 끔
     const el = document.createElement("div"); el.className = "lvup"; el.setAttribute("role", "dialog"); el.setAttribute("aria-label", "과일 창고");
     const total = FRUITS.reduce((a, _, i) => a + (S.bag[i] || 0), 0);
     el.innerHTML = `<div class="lvup-card store-card"><img class="store-pic" src="${STORE_IMG.src}" alt=""><b>과일 창고</b><p>동물들이 모아 온 열매예요 · 모두 ${total}개</p>
@@ -1565,6 +1577,42 @@ body:has(#farmView:not([hidden])) .toast { background: #fff8ea; color: #5b4030; 
     });
   }
 
+  // 누를 수 있는 것 알리기(2026-12-10, Claude 기본안 · 동찬 확인 전): 처음 한 번만 손가락 + 말풍선. 아무 곳이나 누르면 사라지고 다시 안 나옴(S.tips)
+  // 정원: 목표 카드(습관 목록) → 진행 카드(성장 단계). 농장: 밭(말풍선) → 동물 → 과일 창고(열매가 들어온 뒤)
+  let coachEl = null, coachT = 0;
+  function coach(id, r, text) { // r = 화면 좌표 사각형(가운데 아래를 가리킴)
+    if (!r || coachEl) return false;
+    S.tips = S.tips || {}; S.tips[id] = 1; save();
+    const el = coachEl = document.createElement("div"); el.className = "coach"; el.setAttribute("role", "status");
+    const x = Math.max(70, Math.min(innerWidth - 70, (r.left + r.right) / 2)), up = r.bottom > innerHeight * .62; // 아래쪽이면 위에서 가리킴
+    el.style.left = x + "px"; el.style.top = (up ? r.top - 8 : r.bottom + 4) + "px"; el.classList.toggle("up", up);
+    el.innerHTML = `<span class="coach-f">👆</span><span class="coach-b">${esc(text)}</span>`;
+    document.body.appendChild(el);
+    const done = () => { if (coachEl !== el) return; coachEl = null; el.classList.add("bye"); setTimeout(() => el.remove(), 250); removeEventListener("pointerdown", done, true); removeEventListener("keydown", done, true); setTimeout(maybeCoach, 1600); }; // 다음 안내는 잠깐 쉬었다가
+    setTimeout(() => { addEventListener("pointerdown", done, true); addEventListener("keydown", done, true); }, 300);
+    setTimeout(done, 7000);
+    return true;
+  }
+  const modalOpen = () => !!document.querySelector(".lvup, .g-menu:not([hidden]), .overlay, .shop.open") || !$("devPanel").hidden;
+  function maybeCoach() {
+    clearTimeout(coachT); coachT = setTimeout(() => {
+      if (coachEl || modalOpen()) return; const tips = S.tips || {};
+      if ($("farmView").hidden) {
+        if (!S.tree || peek) return;
+        if (!tips.goal) coach("goal", $("goalCard").getBoundingClientRect(), "눌러서 내 습관 목록을 열어요");
+        else if (!tips.prog && !$("gProg").hidden) coach("prog", $("gProg").getBoundingClientRect(), "눌러서 성장 단계를 볼 수 있어요");
+        return;
+      }
+      const cr = $("farmCanvas").getBoundingClientRect(), vis = (x, y) => { const X = cr.left + x, Y = cr.top + y; return X > 20 && X < innerWidth - 20 && Y > 90 && Y < innerHeight - 170; };
+      const box = (l, t, r, b) => ({ left: cr.left + l, top: cr.top + t, right: cr.left + r, bottom: cr.top + b });
+      const plot = (FARM.plots || []).find(p => !p.it.empty && vis(p.x, p.y - 40)) || (FARM.plots || []).find(p => vis(p.x, p.y - 40));
+      const pet = (FARM.pets || []).find(q => vis(q.x, q.y - 20));
+      if (!tips.field && plot) coach("field", box(plot.x - 30, plot.y - 90, plot.x + 30, plot.y - 10), "밭을 누르면 나무 이야기가 보여요");
+      else if (!tips.pet && pet) coach("pet", box(pet.x - 15, pet.y - 40, pet.x + 15, pet.y), "동물을 눌러 보세요");
+      else if (!tips.store && bagTotal() > 0 && FARM.store) { const R = FARM.store; coach("store", box(R.l, R.t, R.r, R.b), "동물이 모아 온 열매는 과일 창고에 있어요"); }
+    }, 900);
+  }
+
   // 마-4(2026-12-10): 정원 도감 창. 아래 버튼 줄 "농장" 옆 "도감" → "나의 습관"과 같은 퀘스트 창 모양
   // 위: 열매 5종 모음(수확 횟수, 아직이면 흐리게) / 아래: 수확 기록 목록(최근 것부터, 목록만 스크롤)
   const BOOK_ICON = `<svg viewBox="0 0 48 48" aria-hidden="true"><path d="M7 11c6-3 12-3 17 1v28c-5-4-11-4-17-1z" fill="#fff8ea" stroke="#5b4030" stroke-width="2.4" stroke-linejoin="round"/><path d="M41 11c-6-3-12-3-17 1v28c5-4 11-4 17-1z" fill="#fff8ea" stroke="#5b4030" stroke-width="2.4" stroke-linejoin="round"/><path d="M5 14v28c7-3 13-2 19 1 6-3 12-4 19-1V14" fill="none" stroke="#5b4030" stroke-width="2.6" stroke-linejoin="round"/><circle cx="15.5" cy="22" r="4.6" fill="#e2483d" stroke="#5b4030" stroke-width="1.8"/><path d="M15.5 17.5c.4-1.6 1.6-2.6 3-2.8" fill="none" stroke="#5b4030" stroke-width="1.6" stroke-linecap="round"/><path d="M28 19h8M28 24h8M28 29h6M11 31h8" stroke="#c9a77c" stroke-width="2" stroke-linecap="round"/></svg>`;
@@ -1778,7 +1826,7 @@ body:has(#farmView:not([hidden])) .toast { background: #fff8ea; color: #5b4030; 
     });
   }
   const baseRender = render;
-  render = function () { baseRender(); renderStages(); };
+  render = function () { baseRender(); renderStages(); maybeCoach(); };
 
   // ───────── 농장 화면 (비스듬히 내려다본 울타리 마당, 좌우 스크롤) ─────────
   // 수확한 나무가 한 칸씩 늘어나고, 맨 끝에 다음 나무 자리(빈 밭) 1칸. 아무것도 없으면 빈 밭 1칸만.
@@ -1974,7 +2022,8 @@ body:has(#farmView:not([hidden])) .toast { background: #fff8ea; color: #5b4030; 
       add(sy, () => { shadow(sx, sy + 1, 10, 3);
         g.fillStyle = C.woodDk; g.strokeStyle = C.ink; g.lineWidth = 1.3; g.beginPath(); g.rect(sx - 2.5, sy - 24, 5, 24); g.fill(); g.stroke();
         g.fillStyle = "#e9c48f"; g.beginPath(); g.roundRect(sx - 33, sy - 46, 66, 24, 5); g.fill(); g.stroke();
-        g.fillStyle = C.ink; g.font = "400 14px Jua, sans-serif"; g.textAlign = "center"; g.textBaseline = "middle"; g.fillText("과일 창고", sx, sy - 33.5); });
+        g.fillStyle = C.ink; g.font = "400 14px Jua, sans-serif"; g.textAlign = "center"; g.textBaseline = "middle"; g.fillText("과일 창고", sx, sy - 33.5);
+        if (bagTotal() > (S.bagSeen || 0)) { g.fillStyle = "#e2483d"; g.strokeStyle = "#fff8ea"; g.lineWidth = 2; g.beginPath(); g.arc(sx + 31, sy - 46, 6, 0, 7); g.fill(); g.stroke(); } }); // 새 열매가 들어오면 빨간 점(창고를 열면 사라짐)
       FARM.storeSign = { l: sx - 34, r: sx + 34, t: sy - 47, b: sy }; }
     // 우편함 (첫 밭 옆 오솔길 쪽)
     { const [x, y] = isoP(zones[0].x1 + 1.1, zones[0].y1 + 1.4); add(y, () => { shadow(x + 3, y + 1, 14, 4.5);
@@ -2621,12 +2670,12 @@ body:has(#farmView:not([hidden])) .toast { background: #fff8ea; color: #5b4030; 
   }
   function openFarm() {
     peek = null;
-    $("farmView").hidden = false; document.body.style.overflow = "hidden"; document.body.classList.add("on-farm");
+    $("farmView").hidden = false; document.body.style.overflow = "hidden"; document.body.classList.add("on-farm"); $("devPanel").hidden = true;
     try { if (!history.state?.farm) history.pushState({ farm: 1 }, ""); } catch {} // 휴대폰 뒤로가기 = 정원으로
     farmHud();
     drawFarm(); const sc = $("farmScroll");
     sc.scrollTop = 0; sc.scrollLeft = FARM.side; // 맨 위, 좌우 가운데부터
-    farmArrows();
+    farmArrows(); maybeCoach();
     const all = [...S.farm, ...S.trees];
     $("farmScroll").setAttribute("aria-label", `내 농장: ${all.length ? all.map(t => `${t.goal}(${FRUITS[t.fruit ?? 0].n} ${t.days}일)`).join(", ") : "아직 나무가 없어요"}`);
   }
