@@ -86,6 +86,7 @@ body { background: var(--bg); color: var(--ink); font-family: var(--font-body); 
 .celebrate div { font-family: var(--font-display); font-size: 28px; color: #fff; text-shadow: 0 3px 0 rgb(0 0 0 / .18), 0 0 24px rgb(255 200 60 / .8);
   background: rgb(40 90 40 / .4); padding: 10px 22px; border-radius: 20px; animation: pop 2.2s ease forwards; text-align: center; line-height: 1.25; }
 .celebrate small { display: block; font-size: 15px; }
+.celebrating .tap-hint { opacity: 0; transition: opacity .2s; }
 @keyframes pop { 0% { transform: scale(.4); opacity: 0; } 12% { transform: scale(1.08); opacity: 1; } 20% { transform: scale(1); } 80% { opacity: 1; } 100% { opacity: 0; transform: translateY(-20px); } }
 
 .sheet { background: var(--sheet); border-radius: 22px; padding: 14px; display: flex; flex-direction: column; gap: 10px; }
@@ -456,6 +457,8 @@ body:has(#farmView:not([hidden])) .toast { background: #fff8ea; color: #5b4030; 
 .shop-item button.buy { background: #fff1c9; color: #8a5a00; } .shop-item button.use { background: var(--leaf); color: #fff; } .shop-item button:disabled { background: var(--line); color: var(--muted); }
 .toast { position: fixed; left: 50%; bottom: calc(20px + env(safe-area-inset-bottom, 0px)); transform: translateX(-50%); background: var(--ink); color: var(--bg);
   padding: 11px 16px; border-radius: 14px; font-size: 14px; z-index: 30; max-width: calc(100% - 32px); text-align: center; font-weight: 500; animation: rise .25s ease; }
+/* 사(2026-12-10): 정원 토스트도 농장·HUD 스타일(크림 + 갈색 테두리), 아래 버튼 줄 위에 */
+.toast { background: #fff8ea; color: #5b4030; border: 2px solid #5b4030; box-shadow: 0 3px 0 rgb(91 64 48 / .25); font-family: var(--font-display); font-weight: 400; font-size: 15px; line-height: 1.35; bottom: calc(184px + env(safe-area-inset-bottom, 0px)); width: max-content; max-width: min(320px, calc(100% - 32px)); word-break: keep-all; }
 @keyframes rise { from { transform: translate(-50%, 10px); opacity: 0; } }
 @media (prefers-reduced-motion: reduce) { .tap-hint, .celebrate div, .toast { animation: none; } .track i { transition: none; } }
 </style>
@@ -1300,18 +1303,21 @@ body:has(#farmView:not([hidden])) .toast { background: #fff8ea; color: #5b4030; 
     for (let i = 0; i < 6; i++) spawn("drop", W / 2 + 30 - Math.random() * 30, canY() + 12 + Math.random() * 20, { vx: -40 - Math.random() * 30, vy: 30 });
     if (ui.taps >= TAPS_NEEDED) {
       const lv = t.stage; G.bonus(); ui.taps = 0;
-      floatText(`+${BONUS_XP} XP`, W / 2, 200, "#bfe6ff");
+      floatText(`+${BONUS_XP} XP`, W / 2, fxY(), "#bfe6ff");
       if (t.stage > lv) celebrate(t.stage);
       render();
     } else renderHud();
   });
 
   function celebrate(stage) {
-    burst(W / 2, 200, 40, ["#ffd23f", "#ffffff", "#ffb3c8", "#9be58a"]);
+    burst(W / 2, fxY(), 40, ["#ffd23f", "#ffffff", "#ffb3c8", "#9be58a"]);
     const el = document.createElement("div"); el.className = "celebrate";
+    { const st = $("stage").getBoundingClientRect(), cv = $("scene").getBoundingClientRect(), k = cssK(); // HUD 아래 ~ 나무 꼭대기 사이 가운데
+      el.style.top = Math.round(cv.top - st.top + (hudBottom() + 8) * k) + "px"; el.style.bottom = Math.round(st.bottom - cv.top - Math.max(hudBottom() + 90, plantTop) * k) + "px"; }
     const msg = ["", "새싹이 돋았어요!", "어린 나무가 됐어요!", "꽃봉오리가 맺혔어요!", "열매가 익었어요!"][stage];
     el.innerHTML = `<div>${msg}<small>${stage === 4 ? "이제 수확할 수 있어요" : "내일도 잘 키워 봐요"}</small></div>`;
-    document.getElementById("stage").appendChild(el); setTimeout(() => el.remove(), 2300);
+    const stg = document.getElementById("stage"); stg.appendChild(el); stg.classList.add("celebrating"); // 축하 글자가 떠 있는 동안 물 주기 안내는 숨김(겹쳐서)
+    clearTimeout(celebrate.t); celebrate.t = setTimeout(() => stg.classList.remove("celebrating"), 2300); setTimeout(() => el.remove(), 2300);
   }
 
   // 밭 완성 축하(2026-12-08 동찬): 레벨 업 + 상점에서 집 하나 열림 + 이 밭은 매일 열매가 저절로 열림
@@ -1359,10 +1365,15 @@ body:has(#farmView:not([hidden])) .toast { background: #fff8ea; color: #5b4030; 
     : `<path d="${pt.d}" fill="none" stroke="${fruitColor(fr, pt.stroke)}" stroke-width="${pt.w || 1.5}" stroke-linecap="round" opacity="${pt.a ?? 1}"/>`).join("")}</svg>`;
 
   // 농장 가기 = 목표 팻말 바로 아래(왼쪽 위), 물 주기 안내 = 정원 그림 아래쪽
+  // 사(2026-12-10): 그림 위 글자·안내가 위쪽 HUD(목표·진행·시듦 카드)와 아래 버튼에 안 겹치게. 캔버스 좌표 ↔ 화면 좌표
+  const cssK = () => $("scene").getBoundingClientRect().width / W;
+  const hudBottom = () => { const g = $("ghud").getBoundingClientRect(), c = $("scene").getBoundingClientRect(); return (g.bottom - c.top) / cssK(); }; // 캔버스 y
+  const fxY = (off = 30) => Math.max(hudBottom() + 26, plantTop - off); // +XP 글자·반짝이 = 나무 꼭대기 위, HUD 아래
   function placeOverlays() {
     const stage = $("stage").getBoundingClientRect(), cv = $("scene").getBoundingClientRect();
     const hint = document.querySelector("#hud .tap-hint");
-    if (hint) hint.style.top = Math.round(cv.bottom - stage.top - 34) + "px";
+    // 물 주기 안내 = 물뿌리개(나무 바로 위) 위쪽, HUD 아래 (예전엔 그림 맨 아래라 큰 버튼과 겹쳤음)
+    if (hint) hint.style.top = Math.round(cv.top - stage.top + Math.max(hudBottom() + 22, canY() - 42) * cssK()) + "px";
   }
   addEventListener("resize", placeOverlays);
 
@@ -1529,16 +1540,16 @@ body:has(#farmView:not([hidden])) .toast { background: #fff8ea; color: #5b4030; 
     on("sowNew", () => { if (G.sowNew()) { ui.taps = 0; shownGrowth = null; ui.adding = false; toast("나무를 농장으로 옮겼어요. 새 씨앗을 골라 주세요!"); render(); if (canAddHabit()) openPlant(); return; } render(); });
     on("achieve", () => {
       const lv = S.tree.stage;
-      if (G.achieve()) { ui.taps = 0; floatText(`+${GOAL_XP} XP`, W / 2, 190, "#fff6b0"); burst(W / 2, 220, 14, ["#ffe08a", "#9be58a"]); if (S.tree.stage > lv) celebrate(S.tree.stage); }
+      if (G.achieve()) { ui.taps = 0; floatText(`+${GOAL_XP} XP`, W / 2, fxY(), "#fff6b0"); burst(W / 2, fxY(0), 14, ["#ffe08a", "#9be58a"]); if (S.tree.stage > lv) celebrate(S.tree.stage); }
       render();
     });
     on("adNutrient", () => showAd("영양제", ok => {
-      if (ok && G.canNutrient()) { const r = G.nutrient(); burst(W / 2, 220, 30, ["#9be58a", "#ffffff", "#ffe08a"]); toast(r ? `다시 싱싱해졌어요! ${r}일 연속 기록이 돌아왔어요.` : "다시 싱싱해졌어요!"); }
+      if (ok && G.canNutrient()) { const r = G.nutrient(); burst(W / 2, fxY(0), 30, ["#9be58a", "#ffffff", "#ffe08a"]); toast(r ? `다시 싱싱해졌어요! ${r}일 연속 기록이 돌아왔어요.` : "다시 싱싱해졌어요!"); }
       else if (!ok) noReward("영양제");
       render();
     }));
     on("adSun", () => showAd("햇살", ok => {
-      if (ok) { const lv = S.tree.stage, n = G.sunlight(); floatText(`+${n} XP`, W / 2, 190, "#ffe08a"); burst(292, 92, 20, ["#ffd23f", "#fff3b0"]); if (S.tree.stage > lv) celebrate(S.tree.stage); }
+      if (ok) { const lv = S.tree.stage, n = G.sunlight(); floatText(`+${n} XP`, W / 2, fxY(), "#ffe08a"); burst(292, Math.max(92, hudBottom() + 20), 20, ["#ffd23f", "#fff3b0"]); if (S.tree.stage > lv) celebrate(S.tree.stage); }
       else noReward("햇살");
       render();
     }));
@@ -1548,7 +1559,7 @@ body:has(#farmView:not([hidden])) .toast { background: #fff8ea; color: #5b4030; 
     }));
     on("harvest", () => {
       const fr = FRUITS[S.tree.fruit ?? 0];
-      burst(W / 2, 200, 44, ["#ffd23f", "#ffffff", fr.c]);
+      burst(W / 2, fxY(0), 44, ["#ffd23f", "#ffffff", fr.c]);
       const e = G.harvest(); if (e) toast(`${e.fruit} 수확! 도감에 기록하고 재화 ${HARVEST_DECOR}을 받았어요.`); showLevelUp();
       ui.preset = PRESETS[0][0]; render();
     });
