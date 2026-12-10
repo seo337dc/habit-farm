@@ -192,15 +192,27 @@ body.menu-open { overflow: hidden; }
 .gm-sum b { color: #3e6b2c; }
 .gm-list { flex: 1; min-height: 0; overflow-y: auto; overscroll-behavior: contain; padding: 2px; border-radius: 10px; background: #f6efe0; }
 .gm-foot { padding-top: 8px; }
-.gm-list button { width: 100%; display: flex; align-items: center; gap: 9px; padding: 7px 8px; border-radius: 9px; background: none; color: #5b4030; text-align: left; font-weight: 400; min-height: 48px; }
-.g-menu .gm-list button + button { border-top: 1px dashed #e4d3b4; border-radius: 0; }
-.gm-list button[aria-selected="true"] { background: #f3e2c0; border-radius: 9px; }
-.gm-list button svg { width: 30px; height: 30px; flex: none; }
+.gm-row { display: flex; align-items: center; }
+.g-menu .gm-row + .gm-row { border-top: 1px dashed #e4d3b4; }
+.gm-row[data-sel="true"] { background: #f3e2c0; border-radius: 9px; }
+.gm-list .gm-pick { flex: 1; min-width: 0; width: 100%; display: flex; align-items: center; gap: 9px; padding: 7px 8px; border-radius: 9px; background: none; color: #5b4030; text-align: left; font-weight: 400; min-height: 48px; }
+.gm-list .gm-pick svg { width: 30px; height: 30px; flex: none; }
 .g-menu .gm-t { flex: 1; min-width: 0; display: flex; flex-direction: column; }
 .g-menu .gm-t b { font-family: var(--font-display); font-weight: 400; font-size: 15.5px; line-height: 1.2; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .g-menu .gm-t small { font-size: 11.5px; font-weight: 700; color: #8a6a55; }
 .g-menu i { flex: none; font-style: normal; font-size: 11px; font-weight: 800; padding: 2px 7px; border-radius: 99px; background: #efe4cf; color: #7a6252; }
 .g-menu i.ok { background: #dff0cf; color: #3e6b2c; } .g-menu i.warn { background: #fff1cf; color: #8a5a00; } .g-menu i.danger { background: #fde3dd; color: #b6402c; } .g-menu i.done { background: #fff1c9; color: #8a5a00; }
+.g-menu .gm-edit { flex: none; width: 38px; height: 38px; min-height: 0; padding: 0; margin-right: 4px; border-radius: 50%; background: #fff8ea; border: 2px solid #5b4030; color: #5b4030; display: grid; place-items: center; }
+.g-menu .gm-edit svg { width: 18px; height: 18px; }
+.edit-card > b { font-size: 21px; }
+.edit-card input[type="text"] { width: 100%; background: #f6efe0; color: #5b4030; border: 2px solid #e4d3b4; }
+.edit-card input[type="text"]:focus { border-color: #6fa64a; background: #eef6e4; }
+.edit-card .edit-who { display: flex; align-items: center; justify-content: center; gap: 6px; font-size: 13px; font-weight: 700; color: #8a6a55; margin: 0 0 10px; }
+.edit-card .edit-who svg { width: 22px; height: 22px; }
+.edit-card .presets { margin: 8px 0 4px; }
+.edit-card .presets button { background: #f6efe0; color: #5b4030; border: 2px solid #e4d3b4; }
+.edit-card .note { margin: 8px 0 10px; font-size: 12.5px; color: #7a6252; }
+.edit-card .err { margin: 6px 0 0; }
 .g-menu .gm-add { width: 100%; display: flex; align-items: center; justify-content: center; font-family: var(--font-display); font-size: 16px; color: #fff; min-height: 44px; border-radius: 12px; background: linear-gradient(#93c36a, #6fa64a); border: 2px solid #3f6a2a; box-shadow: 0 3px 0 #3f6a2a; -webkit-text-stroke: 3px #3f6a2a; paint-order: stroke fill; }
 .g-menu .gm-add:disabled { background: #e9dcc4; border-color: #b9a58a; box-shadow: none; -webkit-text-stroke: 0; }
 .g-menu .gm-add:disabled { color: #a08670; }
@@ -716,7 +728,15 @@ body:has(#farmView:not([hidden])) .toast { background: #fff8ea; color: #5b4030; 
         lastAch: null, rescuedUntil: null, lastBonus: null, seed: Math.floor(Math.random() * 1e9), fruit: fruit ?? 0 };
       log(`${FRUITS[fruit ?? 0].n} 씨앗 심기: ${goal.trim()}`); return null;
     },
-    editGoal(goal) { if (!validGoal(goal)) return "목표는 2~20자로 적어 주세요."; S.tree.goal = goal.trim(); log(`목표 문구 수정: ${goal.trim()}`); return null; },
+    editGoal(goal) {
+      const t = S.tree; if (!t) return "고른 나무가 없어요.";
+      if (t.harvested) return "수확한 나무는 문구를 바꿀 수 없어요.";
+      if (!validGoal(goal)) return "목표는 2~20자로 적어 주세요.";
+      // 문구를 바꾸면 습관 종류(목표+열매)가 바뀜 → 새 종류가 늘어나는데 이미 다 찼으면 막음 (C# EditGoalText와 같음)
+      const keys = new Set([...S.farm, ...S.trees].map(x => x === t ? hKey(goal, t.fruit) : hKey(x.goal, x.fruit)));
+      if (keys.size > habitKinds() && keys.size > habitKindLimit()) return `새 습관은 레벨이 오르면 더 등록할 수 있어요(${habitKinds()}/${habitKindLimit()}). 예전에 등록한 문구로는 바꿀 수 있어요.`;
+      t.goal = goal.trim(); log(`목표 문구 수정: ${goal.trim()}`); return null;
+    },
     achieve() {
       const t = S.tree; if (!t || t.harvested) return false; refresh();
       if (t.lastAch === today()) return false;
@@ -1360,7 +1380,9 @@ body:has(#farmView:not([hidden])) .toast { background: #fff8ea; color: #5b4030; 
     m.hidden = !ui.menu; document.body.classList.toggle("menu-open", !!ui.menu); if (!ui.menu) { m.innerHTML = ""; return; }
     const row = (t, i) => {
       const st = t.harvested ? ["done", "수확 완료"] : t.wilting ? [t.wilting === 2 ? "danger" : "warn", "시듦"] : t.lastAch === today() ? ["ok", "✓ 오늘 완료"] : ["", "오늘 아직"];
-      return `<button role="option" data-mtree="${i}" aria-selected="${!ui.adding && i === S.sel}">${fruitIcon(FRUITS[t.fruit ?? 0])}<span class="gm-t"><b>${esc(t.goal)}</b><small>${FRUITS[t.fruit ?? 0].n} 나무 · ${t.harvested ? "수확 완료" : STAGES[t.stage]} · ${t.days}일째</small></span><i class="${st[0]}">${st[1]}</i></button>`;
+      const sel = !ui.adding && i === S.sel;
+      // 마-2(2026-12-10): 고른 줄에만 ✏ → 목표 문구 수정 창. 수확한 나무는 문구를 못 바꿈
+      return `<div class="gm-row" data-sel="${sel}"><button class="gm-pick" role="option" data-mtree="${i}" aria-selected="${sel}">${fruitIcon(FRUITS[t.fruit ?? 0])}<span class="gm-t"><b>${esc(t.goal)}</b><small>${FRUITS[t.fruit ?? 0].n} 나무 · ${t.harvested ? "수확 완료" : STAGES[t.stage]} · ${t.days}일째</small></span><i class="${st[0]}">${st[1]}</i></button>${sel && !t.harvested ? `<button class="gm-edit" id="menuEdit" aria-label="목표 문구 수정">${ICON.pen}</button>` : ""}</div>`;
     };
     const can = canAddHabit(), live = S.trees.filter(t => !t.harvested), done = live.filter(t => t.lastAch === today()).length;
     const keep = m.querySelector(".gm-list")?.scrollTop || 0;
@@ -1373,6 +1395,7 @@ body:has(#farmView:not([hidden])) .toast { background: #fff8ea; color: #5b4030; 
     $("menuClose").onclick = () => { ui.menu = false; render(); };
     m.querySelectorAll("[data-mtree]").forEach(b => b.onclick = () => { ui.menu = false; ui.adding = false; ui.editing = false; S.sel = +b.dataset.mtree; ui.taps = 0; shownGrowth = null; peek = null; render(); if (!$("farmView").hidden) { closeFarm(); scrollTo(0, 0); } });
     $("menuAdd").onclick = () => { ui.menu = false; render(); openAddHabit(); }; // 마-1: 정원·농장 모두 같은 씨앗 심기 창
+    on("menuEdit", openEditGoal);
   }
 
   function renderHabits() {
@@ -1438,11 +1461,7 @@ body:has(#farmView:not([hidden])) .toast { background: #fff8ea; color: #5b4030; 
         <p class="note">오늘 목표를 달성해도 시듦은 풀려요. 대신 연속 기록은 1일부터예요.</p></div>` : "";
     return `${wilt}
       ${doneToday ? `<p class="note">${bonusDone ? "물 주기까지 끝! 내일 또 만나요." : `나무를 ${TAPS_NEEDED}번 톡톡 눌러 물을 주면 +${BONUS_XP} XP`}</p>` : ""}
-      ${ui.editing ? `<input id="editGoal" type="text" maxlength="20" value="${esc(t.goal)}" aria-label="목표 문구 수정">
-        ${ui.err ? `<p class="err">${esc(ui.err)}</p>` : ""}
-        <div class="grid2"><button class="btn-soft" id="saveGoal">문구만 바꾸기</button><button class="btn-line" id="cancelEdit">취소</button></div>
-        <p class="note">문구만 바뀌고 나무는 그대로 자라요.</p>` : ""}
-      ${!ui.editing ? `<div class="grid2"><button class="btn-line" id="edit">목표 문구 수정</button>${addHabitBtn()}</div>` : ""}`;
+      ${addHabitBtn()}`; // 마-2: 목표 문구 수정은 "나의 습관" 팝업 ✏ → 수정 창(openEditGoal)
   }
 
   function on(id, fn) { const el = $(id); if (el) el.onclick = fn; }
@@ -1479,9 +1498,40 @@ body:has(#farmView:not([hidden])) .toast { background: #fff8ea; color: #5b4030; 
       const e = G.harvest(); if (e) toast(`${e.fruit} 수확! 도감에 기록하고 재화 ${HARVEST_DECOR}을 받았어요.`); showLevelUp();
       ui.preset = PRESETS[0][0]; render();
     });
-    on("edit", () => { ui.editing = true; ui.err = ""; render(); $("editGoal")?.focus(); });
-    on("cancelEdit", () => { ui.editing = false; ui.err = ""; render(); });
-    on("saveGoal", () => { const e = G.editGoal($("editGoal").value); ui.err = e || ""; if (!e) ui.editing = false; render(); });
+  }
+
+  // 마-2(2026-12-10): 목표 문구 수정 창. "나의 습관" 팝업의 고른 줄 ✏ → 이 창(팝업 위에 뜸). 진행도는 그대로
+  function openEditGoal() {
+    const t = S.tree; if (!t || t.harvested) return;
+    const el = document.createElement("div"); el.className = "lvup"; el.setAttribute("role", "dialog"); el.setAttribute("aria-modal", "true"); el.setAttribute("aria-label", "목표 문구 수정");
+    let val = t.goal, err = "";
+    const draw = () => {
+      el.innerHTML = `<div class="lvup-card edit-card"><b>목표 문구 수정</b>
+        <p class="edit-who">${fruitIcon(FRUITS[t.fruit ?? 0])}${FRUITS[t.fruit ?? 0].n} 나무 · ${STAGES[t.stage]} · ${t.days}일째</p>
+        <input id="egGoal" type="text" maxlength="20" value="${esc(val)}" placeholder="2~20자" aria-label="새 목표 문구">
+        ${err ? `<p class="err">${esc(err)}</p>` : ""}
+        <div class="presets">${PRESETS.filter(([p]) => p !== t.goal).map(([p, ic]) => `<button data-eg="${esc(p)}">${ICON[ic]}${esc(p)}</button>`).join("")}</div>
+        <p class="note">문구만 바뀌고 나무·XP·연속 기록은 그대로예요.</p>
+        <button class="fh-btn" id="egSave">문구 바꾸기</button>
+        <button class="fh-btn ghost" id="egCancel">취소</button></div>`;
+      const inp = el.querySelector("#egGoal");
+      inp.oninput = () => val = inp.value;
+      inp.onkeydown = e => { if (e.key === "Enter") save(); };
+      el.querySelectorAll("[data-eg]").forEach(b => b.onclick = () => { val = b.dataset.eg; err = ""; draw(); el.querySelector("#egGoal").focus(); });
+      el.querySelector("#egSave").onclick = save;
+      el.querySelector("#egCancel").onclick = close;
+    };
+    const save = () => {
+      if (val.trim() === t.goal) { close(); return; }
+      const e = G.editGoal(val); if (e) { err = e; draw(); el.querySelector("#egGoal").focus(); return; }
+      close(); render(); toast("목표 문구를 바꿨어요. 나무는 그대로 자라요!");
+    };
+    const close = () => { removeEventListener("keydown", esc_, true); el.remove(); };
+    const esc_ = e => { if (e.key === "Escape") { e.stopPropagation(); close(); } };
+    draw(); document.body.appendChild(el); requestAnimationFrame(() => el.classList.add("on"));
+    addEventListener("keydown", esc_, true);
+    el.onclick = e => { if (e.target === el) close(); };
+    const inp = el.querySelector("#egGoal"); inp.focus(); inp.select();
   }
 
   // 가짜 보상형 광고: 끝까지(3초) 봐야 보상. 토스 userEarnedReward와 같은 규칙.

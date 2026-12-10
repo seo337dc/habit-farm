@@ -90,7 +90,13 @@ namespace MiniGarden.FruitHabit.Logic
         public ActionResult EditGoalText(string goalText)
         {
             if (Tree == null) return ActionResult.NoTree;
+            if (Tree.harvestedDate != null) return ActionResult.Harvested;          // 수확한 나무는 문구를 못 바꿈
             if (!IsValidGoal(goalText)) return ActionResult.InvalidGoal;
+            // 문구를 바꾸면 습관 종류(목표+열매)가 바뀜 → 종류가 늘어나는데 이미 다 찼으면 막음 (미리보기 G.editGoal과 같음)
+            var keys = new HashSet<string>();
+            foreach (var t in Data.farmTrees) keys.Add(HabitKey(t.goal?.text, t.fruitType));
+            foreach (var t in Data.growingTrees) keys.Add(t == Tree ? HabitKey(goalText.Trim(), t.fruitType) : HabitKey(t.goal?.text, t.fruitType));
+            if (keys.Count > HabitKindCount && keys.Count > HabitKindLimit) return ActionResult.HabitKindLimit;
             Tree.goal.text = goalText.Trim();
             Tree.goal.presetId = null;
             return ActionResult.Ok;

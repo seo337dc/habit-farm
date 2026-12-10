@@ -259,6 +259,28 @@ namespace MiniGarden.Tests
             Assert.AreEqual(6, svc.HabitKindCount);
         }
 
+        [Test] public void EditGoal_HarvestedOrNewKindOverLimit_Blocked()
+        {
+            var (svc, clock) = NewGame();                                          // 물 1L 마시기 + 사과
+            svc.PlantSeed("영단어 10개", FruitTypes.Grape);
+            svc.PlantSeed("30분 걷기", FruitTypes.Plum);
+            svc.PlantSeed("독서 15분", FruitTypes.Peach);
+            svc.PlantSeed("스트레칭", FruitTypes.Tangerine);                      // 지금 고른 나무 = 귤
+            Assert.AreEqual(ActionResult.Ok, svc.EditGoalText("일기 쓰기"));        // 혼자 쓰는 문구 바꾸기는 종류 수 그대로 → 됨
+            Assert.AreEqual(5, svc.HabitKindCount);
+            // 사과 나무를 수확해 농장으로 옮긴 뒤 같은 습관을 다시 심으면, 그 나무 문구를 바꾸면 종류가 6이 됨 → 막음
+            var apple = svc.Data.growingTrees.Find(t => t.fruitType == FruitTypes.Apple).treeId;
+            svc.Select(apple);
+            for (int d = 1; d <= 7; d++) { NextDay(clock); svc.AchieveToday(); }
+            Assert.AreEqual(ActionResult.Ok, svc.Harvest(out _));
+            Assert.AreEqual(ActionResult.Harvested, svc.EditGoalText("새 문구"));  // 수확한 나무는 못 바꿈
+            svc.SowNewSeed();
+            Assert.AreEqual(ActionResult.Ok, svc.PlantSeed("물 1L 마시기", FruitTypes.Apple));
+            Assert.AreEqual(ActionResult.HabitKindLimit, svc.EditGoalText("명상 5분"));
+            Assert.AreEqual(ActionResult.HabitKindLimit, svc.EditGoalText("일기 쓰기")); // 문구가 같아도 열매가 다르면 새 종류
+            Assert.AreEqual(ActionResult.Ok, svc.EditGoalText(" 물 1L 마시기 "));  // 같은 습관(앞뒤 공백만 다름)은 됨
+        }
+
         [Test] public void OneHabitPerFruit()
         {
             var data = new SaveData { gardenBook = { new GardenBookEntry(), new GardenBookEntry() } }; // 3칸
