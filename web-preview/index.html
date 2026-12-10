@@ -1633,7 +1633,7 @@ body:has(#farmView:not([hidden])) .toast { background: #fff8ea; color: #5b4030; 
       const [bk, bt] = done ? ["done", "✓ 지났어요"] : cur ? (i < 4 ? ["cur", "지금 여기"] : ["ripe", "수확 가능"]) : [null, "남은 단계"]; // 남은 단계는 뱃지 없음(2026-12-10 동찬)
       const left = lock ? `<span class="st-c">XP ${Math.min(t.xp, MIN_XP[i])}/${MIN_XP[i]} · 달성 ${Math.min(t.days, MIN_DAYS[i])}/${MIN_DAYS[i]}일</span>` : "";
       return `<button class="st-row ${cur ? "now" : ""} ${lock ? "lock" : ""}" data-st="${i}" aria-pressed="false" aria-label="${n} 그림 보기, ${bt}"><canvas></canvas><span class="gm-t"><b>${i + 1}. ${n}</b><small>${cond}</small>${left}</span>${bk ? `<span class="st-badge ${bk}">${bt}</span>` : ""}</button>`; };
-    el.innerHTML = `<div class="gm-card"><div class="gm-title">${fr} 나무 성장 단계</div><button class="gm-close" aria-label="닫기">✕</button>
+    el.innerHTML = `<div class="gm-card"><div class="gm-title">${fr} 나무 성장 단계</div>
       <p class="gm-sum">지금 <b>${t.harvested ? "수확 완료" : STAGES[t.stage]}</b> · XP ${t.xp} · 달성 ${t.days}일</p>
       <div class="st-big"><canvas></canvas><div><b class="st-bn"></b><small class="st-bd"></small></div></div>
       <div class="gm-list">${STAGES.map(row).join("")}</div>
@@ -1642,10 +1642,10 @@ body:has(#farmView:not([hidden])) .toast { background: #fff8ea; color: #5b4030; 
     const back = document.activeElement; // 닫으면 누른 버튼으로 포커스 돌려줌(키보드·화면 읽기)
     const close = () => { removeEventListener("keydown", esc_, true); el.remove(); document.body.classList.remove("menu-open"); back?.focus?.(); };
     const esc_ = e => { if (e.key === "Escape") { e.stopPropagation(); close(); } };
-    el.querySelector(".gm-close").onclick = close; el.querySelector(".st-ok").onclick = close;
+    el.querySelector(".st-ok").onclick = close; // ✕는 없앰, 아래 "닫기"만(2026-12-10 동찬)
     el.onclick = e => { if (e.target === el) close(); };
     addEventListener("keydown", esc_, true);
-    document.body.appendChild(el); document.body.classList.add("menu-open"); el.querySelector(".gm-close").focus();
+    document.body.appendChild(el); document.body.classList.add("menu-open"); el.querySelector(".st-ok").focus();
     // 2026-12-10 동찬: 줄을 누르면 정원 화면으로 넘어가지 않고, 팝업 위쪽 큰 그림만 그 단계로 바뀜(고른 줄은 진하게)
     const mine = i => i === t.stage && !t.harvested ? t : null;
     const show = i => {
