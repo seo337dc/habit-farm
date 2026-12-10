@@ -213,6 +213,17 @@ body.menu-open { overflow: hidden; }
 .edit-card .presets button { background: #f6efe0; color: #5b4030; border: 2px solid #e4d3b4; }
 .edit-card .note { margin: 8px 0 10px; font-size: 12.5px; color: #7a6252; }
 .edit-card .err { margin: 6px 0 0; }
+.bk-fruits { display: grid; grid-template-columns: repeat(5, 1fr); gap: 4px; margin: 0 0 8px; }
+.bk-fruits div { display: flex; flex-direction: column; align-items: center; gap: 1px; padding: 5px 2px 4px; border-radius: 10px; background: #f6efe0; }
+.bk-fruits div.none svg { filter: grayscale(1) opacity(.35); }
+.bk-fruits svg { width: 30px; height: 30px; }
+.bk-fruits span { font-size: 11px; font-weight: 700; color: #8a6a55; }
+.bk-fruits b { font-family: var(--font-display); font-weight: 400; font-size: 13px; color: #5b4030; }
+.bk-fruits div.none b { color: #b9a58a; }
+.bk-row { display: flex; align-items: center; gap: 9px; padding: 7px 8px; min-height: 48px; }
+.bk-row + .bk-row { border-top: 1px dashed #e4d3b4; }
+.bk-row svg { width: 30px; height: 30px; flex: none; }
+.bk-empty { margin: 0; padding: 22px 10px; text-align: center; font-size: 13px; font-weight: 700; color: #8a6a55; line-height: 1.6; }
 .g-menu .gm-add { width: 100%; display: flex; align-items: center; justify-content: center; font-family: var(--font-display); font-size: 16px; color: #fff; min-height: 44px; border-radius: 12px; background: linear-gradient(#93c36a, #6fa64a); border: 2px solid #3f6a2a; box-shadow: 0 3px 0 #3f6a2a; -webkit-text-stroke: 3px #3f6a2a; paint-order: stroke fill; }
 .g-menu .gm-add:disabled { background: #e9dcc4; border-color: #b9a58a; box-shadow: none; -webkit-text-stroke: 0; }
 .g-menu .gm-add:disabled { color: #a08670; }
@@ -257,6 +268,10 @@ body.menu-open { overflow: hidden; }
 .garden .btn-farm .disc { position: relative; width: 62px; height: 62px; border-radius: 50%; display: grid; place-items: center; background: #d9c6a6; border: 2px solid #5b4030; box-shadow: inset 0 0 0 4px #f3e2c0, 0 3px 0 rgb(91 64 48 / .25); }
 .garden .btn-farm .disc svg { width: 46px; height: 45px; margin: 0; }
 .garden .btn-farm .disc b { position: absolute; top: -4px; right: -6px; margin: 0; background: #e2483d; border: 2px solid #fff8ea; }
+.garden .btn-book { right: 84px; } /* 마-4: "농장" 옆 "도감" */
+.garden .btn-book .disc { background: #e8d6b4; }
+.garden .btn-book .disc svg { width: 40px; height: 40px; }
+.garden .btn-book .disc b.dot { width: 14px; height: 14px; min-width: 0; padding: 0; top: -2px; right: -2px; border-radius: 50%; }
 .garden .btn-farm .lbl { margin-top: -7px; font-size: 15px; color: #fff; -webkit-text-stroke: 3px #5b4030; paint-order: stroke fill; }
 /* 아래쪽 버튼("라" 단계, 2026-12-09 동찬): 농장 화면처럼 동그란 버튼 줄(왼쪽 광고 2개, 오른쪽 농장) + 가운데 아래 큰 버튼 하나 */
 .gacts { position: absolute; left: 0; right: 0; bottom: 0; z-index: 3; pointer-events: none; }
@@ -449,6 +464,7 @@ body:has(#farmView:not([hidden])) .toast { background: #fff8ea; color: #5b4030; 
       <canvas id="scene" aria-label="정원"></canvas>
       <div class="gacts" id="gacts"></div>
       <button class="btn-farm" id="openFarm"></button>
+      <button class="btn-farm btn-book" id="openBook"></button>
     </div>
     <div id="hud"></div>
   </div>
@@ -489,10 +505,6 @@ body:has(#farmView:not([hidden])) .toast { background: #fff8ea; color: #5b4030; 
     <p class="note">단계를 누르면 위 정원에서 크게 볼 수 있어요. 내 나무는 그대로예요.</p>
   </section>
 
-  <details class="fold" id="bookFold" open>
-    <summary>정원 도감 <span class="pill" id="decor"></span></summary>
-    <div><div id="book"></div></div>
-  </details>
 </div>
 <div class="farm-view" id="farmView" hidden>
   <!-- 농장 HUD (시안 farm-iso-gemini.jpg): 왼쪽 위 농장 카드 + 습관 칸, 오른쪽 위 날짜, 아래 버튼 3개. 메뉴는 같은 기능뿐이라 없앰(2026-12-09 동찬) -->
@@ -1440,11 +1452,11 @@ body:has(#farmView:not([hidden])) .toast { background: #fff8ea; color: #5b4030; 
     $("gacts").innerHTML = gardenActs(S.tree);
     renderHabits();
     $("log").innerHTML = S.log.map(l => `<li>${esc(l)}</li>`).join("") || `<li>아직 기록이 없어요.</li>`;
-    $("decor").textContent = `꾸미기 재화 ${S.decor}`;
     $("openFarm").innerHTML = `<span class="disc">${FARM_ICON_SVG}${S.farm.length + S.trees.length ? `<b>${S.farm.length + S.trees.length}</b>` : ""}</span><span class="lbl">농장</span>`;
     $("openFarm").setAttribute("aria-label", `농장으로 이동, 나무 ${S.farm.length + S.trees.length}그루`);
-    $("book").innerHTML = S.book.length ? `<div class="shelf">${S.book.map(e => `<div class="jar">${fruitIcon(FRUITS[e.fi ?? 0])}<b>${esc(e.fruit)}</b><span>${esc(e.goal)}</span><span>${e.days}일 · ${e.harvested.slice(5).replace("-", ".")}</span></div>`).join("")}</div>`
-      : `<p class="empty">나무를 끝까지 키워 열매를 수확하면 여기에 하나씩 모여요.</p>`;
+    const newBook = S.book.length > (S.bookSeen || 0); // 아직 안 본 수확 기록이 있으면 빨간 점
+    $("openBook").innerHTML = `<span class="disc">${BOOK_ICON}${newBook ? `<b class="dot"></b>` : ""}</span><span class="lbl">도감</span>`;
+    $("openBook").setAttribute("aria-label", `정원 도감, 수확 ${S.book.length}번${newBook ? ", 새 기록 있음" : ""}`);
     bind();
   }
 
@@ -1481,6 +1493,7 @@ body:has(#farmView:not([hidden])) .toast { background: #fff8ea; color: #5b4030; 
   function on(id, fn) { const el = $(id); if (el) el.onclick = fn; }
   const noReward = what => { log(`${what} 광고: 끝까지 안 봐서 보상 없음`); toast("광고를 끝까지 봐야 보상을 받을 수 있어요."); };
   function bind() {
+    on("openBook", openBook);
     on("gPlant", openAddHabit); // 마-1: 빈 정원 가운데 "씨앗 심기" → 씨앗 심기 창
     document.querySelectorAll("[data-preset]").forEach(b => b.onclick = () => { ui.preset = b.dataset.preset; ui.err = ""; render(); if (!ui.preset) $("customGoal")?.focus(); });
     document.querySelectorAll("[data-fruit]").forEach(b => b.onclick = () => { ui.fruit = +b.dataset.fruit; render(); });
@@ -1512,6 +1525,29 @@ body:has(#farmView:not([hidden])) .toast { background: #fff8ea; color: #5b4030; 
       const e = G.harvest(); if (e) toast(`${e.fruit} 수확! 도감에 기록하고 재화 ${HARVEST_DECOR}을 받았어요.`); showLevelUp();
       ui.preset = PRESETS[0][0]; render();
     });
+  }
+
+  // 마-4(2026-12-10): 정원 도감 창. 아래 버튼 줄 "농장" 옆 "도감" → "나의 습관"과 같은 퀘스트 창 모양
+  // 위: 열매 5종 모음(수확 횟수, 아직이면 흐리게) / 아래: 수확 기록 목록(최근 것부터, 목록만 스크롤)
+  const BOOK_ICON = `<svg viewBox="0 0 48 48" aria-hidden="true"><path d="M7 11c6-3 12-3 17 1v28c-5-4-11-4-17-1z" fill="#fff8ea" stroke="#5b4030" stroke-width="2.4" stroke-linejoin="round"/><path d="M41 11c-6-3-12-3-17 1v28c5-4 11-4 17-1z" fill="#fff8ea" stroke="#5b4030" stroke-width="2.4" stroke-linejoin="round"/><path d="M5 14v28c7-3 13-2 19 1 6-3 12-4 19-1V14" fill="none" stroke="#5b4030" stroke-width="2.6" stroke-linejoin="round"/><circle cx="15.5" cy="22" r="4.6" fill="#e2483d" stroke="#5b4030" stroke-width="1.8"/><path d="M15.5 17.5c.4-1.6 1.6-2.6 3-2.8" fill="none" stroke="#5b4030" stroke-width="1.6" stroke-linecap="round"/><path d="M28 19h8M28 24h8M28 29h6M11 31h8" stroke="#c9a77c" stroke-width="2" stroke-linecap="round"/></svg>`;
+  function openBook() {
+    const el = document.createElement("div"); el.className = "g-menu book-menu"; el.setAttribute("role", "dialog"); el.setAttribute("aria-modal", "true"); el.setAttribute("aria-label", "정원 도감");
+    const cnt = FRUITS.map((_, i) => S.book.filter(e => (e.fi ?? 0) === i).length);
+    const kinds = cnt.filter(n => n).length, md = d => (d || "").slice(5).replace("-", ".");
+    const seen = S.bookSeen || 0, fresh = S.book.length - seen; // book은 최근 것이 앞(unshift)
+    el.innerHTML = `<div class="gm-card"><div class="gm-title">정원 도감</div><button class="gm-close" aria-label="닫기">✕</button>
+      <p class="gm-sum">수확 <b>${S.book.length}번</b> · 모은 열매 <b>${kinds}/${FRUITS.length}가지</b> · 재화 ${S.decor}</p>
+      <div class="bk-fruits">${FRUITS.map((f, i) => `<div class="${cnt[i] ? "" : "none"}">${fruitIcon(f)}<span>${f.n}</span><b>${cnt[i] ? `${cnt[i]}번` : "아직"}</b></div>`).join("")}</div>
+      <div class="gm-list bk-list">${S.book.length ? S.book.map((e, i) => `<div class="bk-row">${fruitIcon(FRUITS[e.fi ?? 0])}<span class="gm-t"><b>${esc(e.goal)}</b><small>${esc(e.fruit)} · ${e.days}일 · ${md(e.planted)} 심음 → ${md(e.harvested)} 수확</small></span>${i < fresh ? `<i class="ok">NEW</i>` : ""}</div>`).join("")
+        : `<p class="bk-empty">나무를 끝까지 키워 열매를 수확하면<br>여기에 하나씩 기록돼요.</p>`}</div>
+      <div class="gm-foot"><button class="gm-add bk-ok">닫기</button></div></div>`;
+    const close = () => { removeEventListener("keydown", esc_, true); el.remove(); document.body.classList.remove("menu-open"); };
+    const esc_ = e => { if (e.key === "Escape") { e.stopPropagation(); close(); } };
+    el.querySelector(".gm-close").onclick = close; el.querySelector(".bk-ok").onclick = close;
+    el.onclick = e => { if (e.target === el) close(); };
+    addEventListener("keydown", esc_, true);
+    document.body.appendChild(el); document.body.classList.add("menu-open");
+    if (fresh > 0) { S.bookSeen = S.book.length; render(); } // 연 순간 본 것으로 → 빨간 점 사라짐(목록의 NEW는 이번 창에서만)
   }
 
   // 마-2(2026-12-10): 목표 문구 수정 창. "나의 습관" 팝업의 고른 줄 ✏ → 이 창(팝업 위에 뜸). 진행도는 그대로
