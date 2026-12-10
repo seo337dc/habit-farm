@@ -1836,7 +1836,7 @@ body:has(#farmView:not([hidden])) .toast { background: #fff8ea; color: #5b4030; 
   // ───────── 농장 화면 (비스듬히 내려다본 울타리 마당, 좌우 스크롤) ─────────
   // 수확한 나무가 한 칸씩 늘어나고, 맨 끝에 다음 나무 자리(빈 밭) 1칸. 아무것도 없으면 빈 밭 1칸만.
   const FARM = { DX: 188, SX: 0, TOP_W: .70, FAR_S: .86, DY: 196, TREE_H: 128, TREE_W: 150, plots: [] };
-  const spriteCache = {};
+  const spriteCache = {}, SPRITE_GROUND = 352;
   // full: 다 자란 모습(크기 기준용). 아니면 지금 단계 모습 그대로 (씨앗·새싹·어린 나무…)
   function treeSprite(t, full) {
     const g = full || t.harvested ? 4.99 : growthOf(t), w = full || t.harvested ? 0 : (t.wilting || 0) / 2;
@@ -1844,19 +1844,22 @@ body:has(#farmView:not([hidden])) .toast { background: #fff8ea; color: #5b4030; 
     const k = `${t.seed}-${t.fruit ?? 0}-${t.harvested ? 1 : 0}-${full ? "F" : g.toFixed(2)}-${w}-${rg}`;
     if (spriteCache[k]) return spriteCache[k];
     const c = document.createElement("canvas"); c.width = 720; c.height = 900;
+    // 농장 그림판은 세로 450 고정 → 땅 높이도 예전 값(352)으로 고정해서 그림. 정원 GROUND는 화면 비율대로 바뀌어서(2026-12-09)
+    // 키 큰 화면에선 씨앗·둔덕이 그림판 아래로 빠져 잘렸음(2026-12-10 동찬 "씨앗이 깨짐")
+    const kG = GROUND, kP = plantTop; GROUND = SPRITE_GROUND;
     const keep = ctx, ks = curStyle, kc = treeCache; ctx = c.getContext("2d"); ctx.setTransform(2, 0, 0, 2, 0, 0);
     curStyle = styleOf(t); treeCache = { seed: null };
     const tt = full ? { ...t, stage: 4, harvested: true } : rg >= FARM_FRUIT_MAX ? { ...t, stage: 4, harvested: null } : t; // 다 차면 수확 가능 그림
     if (g < 1) drawSeed(g); else if (g < 2) drawSprout(g, w); else drawTree(tt, g, w);
-    ctx = keep; curStyle = ks; treeCache = kc;
+    ctx = keep; curStyle = ks; treeCache = kc; GROUND = kG; plantTop = kP;
     const d = c.getContext("2d").getImageData(0, 0, c.width, c.height).data;
     let top = c.height, l = c.width, r = 0;
     for (let y = 0; y < c.height; y += 2) for (let x = 0; x < c.width; x += 2) if (d[(y * c.width + x) * 4 + 3] > 20) { if (y < top) top = y; if (x < l) l = x; if (x > r) r = x; }
     if (rg > 0 && rg < FARM_FRUIT_MAX) { // 1~2개: 수확 후 나무 잎 위에 열매를 하나씩 (자리는 나무 크기 비율로 고정)
-      const keep2 = ctx; ctx = c.getContext("2d"); ctx.setTransform(1, 0, 0, 1, 0, 0); const h = (GROUND - 6) * 2 - top, wd = r - l;
+      const keep2 = ctx; ctx = c.getContext("2d"); ctx.setTransform(1, 0, 0, 1, 0, 0); const h = (SPRITE_GROUND - 6) * 2 - top, wd = r - l;
       [[.36, .3], [.64, .38]].slice(0, rg).forEach(([fx, fy]) => fruit(l + wd * fx, top + h * fy, Math.max(22, wd * .07), FRUITS[t.fruit ?? 0], 0));
       ctx = keep2; }
-    return spriteCache[k] = { c, top, l, r, bx: 360, by: (GROUND - 6) * 2 };
+    return spriteCache[k] = { c, top, l, r, bx: 360, by: (SPRITE_GROUND - 6) * 2 };
   }
   // 칸 순서: 첫 칸 주위로 하나씩 (뒤/앞 두 줄, 좌우로 번갈아 넓어짐)
   function farmCell(i) {
