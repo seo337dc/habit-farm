@@ -21,10 +21,12 @@
 unity/Assets/_Project/
   Core/Time/           IClock, Kst(+9 고정, WebGL에 시간대 데이터가 없을 수 있어서), OffsetClock
   FruitHabit/Domain/   SaveData, TreeProgress, GrowthStage, WiltingState, GardenBookEntry, FruitTypes
-  FruitHabit/Logic/    GrowthRules(밸런스 수치), HabitService(모든 규칙), RewardAdController, FarmLayout(아이소메트릭 농장 밭 배치)
+  FruitHabit/Logic/    GrowthRules(밸런스 수치), HabitService(모든 규칙), RewardAdController, FarmLayout(아이소메트릭 농장 밭 배치), SaveSystem(저장·불러오기·옛 저장 채우기)
+  FruitHabit/Presentation/Save/   JsonUtilitySaveCodec
   FruitHabit/Presentation/Debug/  OnGUI 테스트 패널(아무 씬에서 Play 시 자동 생성, 임시)
   Bridge/Ads/          RewardAdType, IRewardAdService, MockRewardAdService
-  Bridge/Toss/         TossRewardAdService (#if APPS_IN_TOSS_SDK, SDK 설치 전이라 미검증)
+  Bridge/Storage/      ISaveStore, MemorySaveStore(테스트), PlayerPrefsSaveStore(Unity, WebGL은 IndexedDB)
+  Bridge/Toss/         TossRewardAdService, TossSaveStore (#if APPS_IN_TOSS_SDK, SDK 설치 전이라 미검증 — 저장 메서드 이름은 추측)
   Tests/EditMode/      NUnit 테스트 (asmdef 분리)
 web-preview/index.html 규칙 확인용 웹 미리보기 (Unity 빌드 아님). 휴대폰 세로 화면, canvas로 정원 그림
 tools/logic-tests/     Unity 없이 .NET으로 로직 테스트 돌리는 프로젝트
@@ -77,7 +79,7 @@ Domain/Logic은 UnityEngine을 쓰지 않음 → Unity 없이 테스트 가능�
 - (예전 정원 배치 — 2026-12-09 "나" 단계로 바뀜: 목표 팻말·"농장 가기" 알약 버튼은 없어지고 위쪽 HUD + 오른쪽 아래 동그란 "농장" 버튼. 물 주기 안내는 그대로 정원 그림 아래쪽.)
 
 ## 테스트
-- Unity 없이: `dotnet test tools/logic-tests` (.NET 8 SDK 필요). 현재 41개 통과(2026-12-10). 클라우드 세션엔 .NET이 없으면 `apt-get install -y dotnet-sdk-8.0`(우분투 저장소)로 설치됨(dot.net 설치 스크립트는 막혀 있음).
+- Unity 없이: `dotnet test tools/logic-tests` (.NET 8 SDK 필요). 현재 46개 통과(2026-12-10). 클라우드 세션엔 .NET이 없으면 `apt-get install -y dotnet-sdk-8.0`(우분투 저장소)로 설치됨(dot.net 설치 스크립트는 막혀 있음).
 - Unity: Window → General → Test Runner → EditMode → Run All.
 - 미리보기: `web-preview/index.html`을 브라우저로 열기. 정원 화면 오른쪽 아래 동그란 "농장" 버튼 → 농장 화면(좌우 스크롤). 아래 "테스트 도구": "하루 넘기기"(날짜만), "하루 넘기고 목표 달성"(모든 습관 달성+물 주기, 7번 누르면 수확), "바로 수확 가능 상태로".
 
@@ -96,5 +98,6 @@ Domain/Logic은 UnityEngine을 쓰지 않음 → Unity 없이 테스트 가능�
   - 여러 습관(최대 5) 구현 완료(2026-12-04). 처음부터 5개까지 자유롭게(`GrowthRules.HabitSlotsGrowWithHarvest = false`).
   - 제안 순서: 저장 → 농장 화면+이동 버튼 → 여러 습관(최대 5) → 동물 → 꾸미기 상점 → C → D(토스 친구/공유·서버 확인 필요).
 - **지금 진행 중**: "나의 습관" 화면 HUD 전환(가·나·라·다·마-1 완료, 다음 마-2). 마-1(2026-12-09): 씨앗 심기는 정원·농장·팝업 어디서든 농장 씨앗 심기 창 하나(`openAddHabit`/`openPlant`), 빈 정원은 가운데 큰 "씨앗 심기" 버튼 — 단계 목록은 `docs/HANDOFF.md` 3절.
-- 다음 추천 순서: 1) 저장 기능(토스 저장소 + Mock, 사용자 확인 후 진행) 2) Unity 실제 게임 화면(미리보기 디자인 기준) 3) 토스 SDK 설치, WebGL 빌드, 토스 앱 샌드박스 테스트, 콘솔 등록·광고 그룹 ID 발급.
+- **저장 기능 1차(2026-12-10 자율 작업, 동찬 확인 전)**: `SaveSystem`(키 `habit-farm-save` 하나에 SaveData JSON, 처음이면 새 게임, 깨진 값은 `habit-farm-save-broken`에 남기고 새로 시작, `Normalize`로 옛 저장 빠진 값 채움, 같은 내용이면 다시 안 씀, schemaVersion 3). 디버그 패널이 시작할 때 불러오고 버튼마다 저장. 토스 저장소는 SDK 설치 후 메서드 이름 확인 필요.
+- 다음 추천 순서: 1) 저장 기능 남은 것(토스 SDK 설치 후 TossSaveStore 확인, 날짜 넘기기 시험값은 저장 안 함) 2) Unity 실제 게임 화면(미리보기 디자인 기준) 3) 토스 SDK 설치, WebGL 빌드, 토스 앱 샌드박스 테스트, 콘솔 등록·광고 그룹 ID 발급.
 - 사용자 회사 PC에서는 Unity Hub가 실행되지 않았음 → 확인은 주로 웹 미리보기로 함.

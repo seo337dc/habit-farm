@@ -9,6 +9,7 @@ namespace MiniGarden.Tests
     public class HabitServiceTests
     {
         // 2026-01-01 10:00 KST
+        internal static FakeClock ClockAtDay(int day) => ClockAt(day);
         static FakeClock ClockAt(int day, int kstHour = 10) =>
             new FakeClock(new DateTime(2026, 1, day, kstHour, 0, 0, DateTimeKind.Utc).AddHours(-9));
 
