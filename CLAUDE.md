@@ -77,7 +77,7 @@ Domain/Logic은 UnityEngine을 쓰지 않음 → Unity 없이 테스트 가능�
 - (예전 정원 배치 — 2026-12-09 "나" 단계로 바뀜: 목표 팻말·"농장 가기" 알약 버튼은 없어지고 위쪽 HUD + 오른쪽 아래 동그란 "농장" 버튼. 물 주기 안내는 그대로 정원 그림 아래쪽.)
 
 ## 테스트
-- Unity 없이: `dotnet test tools/logic-tests` (.NET 8 SDK 필요). 37개 통과(2026-12-09). 2026-12-10 자율 작업 브랜치에서 테스트를 더 넣었지만 클라우드에 .NET이 없어 **아직 못 돌림 → 동찬 PC에서 확인 필요**.
+- Unity 없이: `dotnet test tools/logic-tests` (.NET 8 SDK 필요). 현재 38개 통과(2026-12-10). 클라우드 세션엔 .NET이 없으면 `apt-get install -y dotnet-sdk-8.0`(우분투 저장소)로 설치됨(dot.net 설치 스크립트는 막혀 있음).
 - Unity: Window → General → Test Runner → EditMode → Run All.
 - 미리보기: `web-preview/index.html`을 브라우저로 열기. 정원 화면 오른쪽 아래 동그란 "농장" 버튼 → 농장 화면(좌우 스크롤). 아래 "테스트 도구": "하루 넘기기"(날짜만), "하루 넘기고 목표 달성"(모든 습관 달성+물 주기, 7번 누르면 수확), "바로 수확 가능 상태로".
 
