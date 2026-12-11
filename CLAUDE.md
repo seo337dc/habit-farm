@@ -4,36 +4,24 @@
 - 앱 이름: **habit farm** (습관 농장). 토스인앱(Apps in Toss) 미니앱, 앱 유형: 게임.
 - 토스 고유 식별자 `appName`: `mini-garden` (콘솔 등록 전까지는 변경 가능).
 - 콘셉트: 《마시멜로 이야기》 모티프. 목표 1개 + 나무 1그루. 매일 목표 달성 → 나무 성장 → 열매 수확.
-- 기술: Unity 2D (WebGL 빌드) + 토스 공식 Unity SDK(`apps-in-toss-unity-sdk`, namespace `AppsInToss`). 광고용 자체 .jslib는 필요 없음.
+- 기술: **웹(HTML/JS + canvas)** + 토스 웹 SDK(`@apps-in-toss/web-framework`). 2026-12-11 동찬 결정: 디자인이 모두 웹 미리보기에 있어서 Unity로 옮기지 않고 웹으로 출시. Unity 코드(C# 규칙·테스트·저장)는 삭제함(필요하면 git 기록 `a74cdc0` 이전에 있음). 아래 규칙 글에 남은 C# 이름(`GrowthRules.*`, `HabitService`, `FarmLayout` 등)은 옛 기록이고, **지금 규칙의 주인은 `web-preview/index.html`의 `G` 객체**.
 - 기획은 사용자(동찬)가 Gemini로 진행. 이 저장소는 개발.
 
 ## 작업 방식 (꼭 지킬 것)
 - 사용자는 한국어로 대화. 답변도 한국어로 짧고 쉽게.
 - **한 번에 다 만들지 말고 단계별로 하나씩.** 한 단계 끝나면 결과를 보여 주고 확인받은 뒤 다음 단계로.
 - 기획 수치가 이상하면 바로 짚어서 물어볼 것 (예: XP와 일수가 안 맞는 경우).
-- **규칙을 바꾸면 두 곳을 같이 고칠 것:** Unity C# (`unity/Assets/_Project/FruitHabit/Logic`) 와 웹 미리보기 (`web-preview/index.html`의 `G` 객체).
+- **규칙은 `web-preview/index.html`의 `G` 객체 한 곳**에서 고치고, 바꾸면 아래 "확정된 규칙"도 고칠 것.
 - 커밋 메시지는 한국어, 무엇을 왜 바꿨는지.
 - 미리보기 아티팩트(https://claude.ai/artifact/4MrUmUiVEt7X7ZSzCKyZ3w)는 동찬이 다른 채팅에서 직접 고치기도 함(예: 양, 2026-12-07). **다시 배포하기 전에 아티팩트 최신 버전이 저장소와 같은지 확인**하고, 다르면 바뀐 부분을 저장소로 먼저 옮길 것(안 그러면 덮어써서 사라짐).
 - 동물·그림은 제미나이 그림을 받아 SVG로 그대로 따라 그리는 방식(동찬 선호, 2026-12-07). 동물 절차는 스킬 `.claude/skills/farm-animal/SKILL.md`, 집·우체통·밭 같은 농장 그림은 에이전트 `.claude/agents/farm-art.md`(2026-12-09), 도구 `tools/animal/`(compare.js 원본 비교, frames.js 동작 장면 찍기, parts/ 부위 원본).
 
 ## 폴더
 ```
-unity/Assets/_Project/
-  Core/Time/           IClock, Kst(+9 고정, WebGL에 시간대 데이터가 없을 수 있어서), OffsetClock
-  FruitHabit/Domain/   SaveData, TreeProgress, GrowthStage, WiltingState, GardenBookEntry, FruitTypes
-  FruitHabit/Logic/    GrowthRules(밸런스 수치), HabitService(모든 규칙), RewardAdController, FarmLayout(아이소메트릭 농장 밭 배치), SaveSystem(저장·불러오기·옛 저장 채우기)
-  FruitHabit/Presentation/Save/   JsonUtilitySaveCodec
-  FruitHabit/Presentation/Debug/  OnGUI 테스트 패널(아무 씬에서 Play 시 자동 생성, 임시)
-  Bridge/Ads/          RewardAdType, IRewardAdService, MockRewardAdService
-  Bridge/Storage/      ISaveStore, MemorySaveStore(테스트), PlayerPrefsSaveStore(Unity, WebGL은 IndexedDB)
-  Bridge/Toss/         TossRewardAdService, TossSaveStore (#if APPS_IN_TOSS_SDK, SDK 설치 전이라 미검증 — 저장 메서드 이름은 추측)
-  Tests/EditMode/      NUnit 테스트 (asmdef 분리)
-web-preview/index.html 규칙 확인용 웹 미리보기 (Unity 빌드 아님). 휴대폰 세로 화면, canvas로 정원 그림
-tools/logic-tests/     Unity 없이 .NET으로 로직 테스트 돌리는 프로젝트
-tools/animal/          동물 그림 따라 그리기 도구(compare.js, frames.js, parts/)
-docs/                  STRUCTURE.md, HOW-TO-RUN.md(Unity 6 LTS 실행 방법), HANDOFF.md, ECONOMY.md(재화·열매 계획), references/(시안 이미지)
+web-preview/index.html 게임 전체(규칙 `G` 객체 + 정원·농장 canvas 그림). 휴대폰 세로 화면. 토스 웹 프로젝트로 옮기기 전
+tools/animal/          동물·농장 그림 따라 그리기 도구(compare.js, frames.js, parts/)
+docs/                  HANDOFF.md, ECONOMY.md(재화·열매 계획), references/(제미나이 원본·시안 이미지, 참고용)
 ```
-Domain/Logic은 UnityEngine을 쓰지 않음 → Unity 없이 테스트 가능하게 유지할 것.
 
 ## 확정된 규칙
 - 목표: 프리셋(물 1L 마시기 / 영단어 10개 외우기 / 30분 걷기·운동 / 취침 전 독서 15분) 또는 직접 입력 2~20자.
@@ -79,8 +67,6 @@ Domain/Logic은 UnityEngine을 쓰지 않음 → Unity 없이 테스트 가능�
 - (예전 정원 배치 — 2026-12-09 "나" 단계로 바뀜: 목표 팻말·"농장 가기" 알약 버튼은 없어지고 위쪽 HUD + 오른쪽 아래 동그란 "농장" 버튼. 물 주기 안내는 그대로 정원 그림 아래쪽.)
 
 ## 테스트
-- Unity 없이: `dotnet test tools/logic-tests` (.NET 8 SDK 필요). 현재 46개 통과(2026-12-10). 클라우드 세션엔 .NET이 없으면 `apt-get install -y dotnet-sdk-8.0`(우분투 저장소)로 설치됨(dot.net 설치 스크립트는 막혀 있음).
-- Unity: Window → General → Test Runner → EditMode → Run All.
 - 미리보기: `web-preview/index.html`을 브라우저로 열기. 정원 화면 오른쪽 아래 동그란 "농장" 버튼 → 농장 화면(좌우 스크롤). 아래 "테스트 도구": "하루 넘기기"(날짜만), "하루 넘기고 목표 달성"(모든 습관 달성+물 주기, 7번 누르면 수확), "바로 수확 가능 상태로".
 
 ## 아직 정할 것 / 다음 단계
@@ -94,10 +80,9 @@ Domain/Logic은 UnityEngine을 쓰지 않음 → Unity 없이 테스트 가능�
   - 열린 질문: 농장 나무에 열매가 다시 열리게 할지 (지금은 수확 후 열매 없음).
   - 동물 시안 2차(2026-12-04): 사과=토끼, 복숭아=아기 돼지, 귤=병아리, 자두=다람쥐, 포도=양. 농장을 돌아다니며 지냄, 좋아하는 열매 유지. `docs/ECONOMY.md` 3절, 그림 `docs/references/animals/`.
   - 열린 질문(동물): 재화로 구입 vs 수확하면 1마리 찾아옴, 열매 먹이로 호감도. Claude 추천은 docs/HANDOFF.md "아직 정할 것" 참고. 정해지면 동물 목록·호감도 수치부터.
-  - 밤 화면(미리보기 구현 2026-12-07, 테스트 중): 실제 KST 19시~6시면 밤(`isNight`, `NIGHT_FROM/TO`). 정원은 어두운 하늘·달·별·짙은 언덕, 농장은 푸르스름하게 어둡게만(`farmNight`, 달·별은 집과 겹쳐서 뺌). 상단 오른쪽 **"테스트 / 실제" 스위치**(`pvMode`, localStorage `fh-mode`, 기본 테스트, 동찬 요청 2026-12-07): 실제 = 앱처럼 실제 KST 시간만, 시간 고르기·테스트 도구 숨김(테스트로 넘긴 날짜 `dayOffset`은 데이터가 꼬이지 않게 유지). 테스트 모드에서만 **상단 날짜 칸을 눌러 시간(0~23시)을 고름**(보이지 않는 `<select id="testHour">`, localStorage `fh-hour`, "실제 시간"이 기본, 테스트 시간이면 칸 테두리가 파란색). 기기 다크 모드와는 따로. 시간 범위는 동찬 확인 전, 해질녘·새벽 전환은 아직 없음. Unity에도 나중에 같은 규칙.
+  - 밤 화면(미리보기 구현 2026-12-07, 테스트 중): 실제 KST 19시~6시면 밤(`isNight`, `NIGHT_FROM/TO`). 정원은 어두운 하늘·달·별·짙은 언덕, 농장은 푸르스름하게 어둡게만(`farmNight`, 달·별은 집과 겹쳐서 뺌). 상단 오른쪽 **"테스트 / 실제" 스위치**(`pvMode`, localStorage `fh-mode`, 기본 테스트, 동찬 요청 2026-12-07): 실제 = 앱처럼 실제 KST 시간만, 시간 고르기·테스트 도구 숨김(테스트로 넘긴 날짜 `dayOffset`은 데이터가 꼬이지 않게 유지). 테스트 모드에서만 **상단 날짜 칸을 눌러 시간(0~23시)을 고름**(보이지 않는 `<select id="testHour">`, localStorage `fh-hour`, "실제 시간"이 기본, 테스트 시간이면 칸 테두리가 파란색). 기기 다크 모드와는 따로. 시간 범위는 동찬 확인 전, 해질녘·새벽 전환은 아직 없음.
   - 여러 습관(최대 5) 구현 완료(2026-12-04). 처음부터 5개까지 자유롭게(`GrowthRules.HabitSlotsGrowWithHarvest = false`).
   - 제안 순서: 저장 → 농장 화면+이동 버튼 → 여러 습관(최대 5) → 동물 → 꾸미기 상점 → C → D(토스 친구/공유·서버 확인 필요).
 - **지금 진행 중**: "나의 습관" 화면 HUD 전환(가·나·라·다·마-1 완료, 다음 마-2). 마-1(2026-12-09): 씨앗 심기는 정원·농장·팝업 어디서든 농장 씨앗 심기 창 하나(`openAddHabit`/`openPlant`), 빈 정원은 가운데 큰 "씨앗 심기" 버튼 — 단계 목록은 `docs/HANDOFF.md` 3절.
-- **저장 기능 1차(2026-12-10 자율 작업, 동찬 확인 전)**: `SaveSystem`(키 `habit-farm-save` 하나에 SaveData JSON, 처음이면 새 게임, 깨진 값은 `habit-farm-save-broken`에 남기고 새로 시작, `Normalize`로 옛 저장 빠진 값 채움, 같은 내용이면 다시 안 씀, schemaVersion 3). 디버그 패널이 시작할 때 불러오고 버튼마다 저장. 토스 저장소는 SDK 설치 후 메서드 이름 확인 필요.
-- 다음 추천 순서: 1) 저장 기능 남은 것(토스 SDK 설치 후 TossSaveStore 확인, 날짜 넘기기 시험값은 저장 안 함) 2) Unity 실제 게임 화면(미리보기 디자인 기준) 3) 토스 SDK 설치, WebGL 빌드, 토스 앱 샌드박스 테스트, 콘솔 등록·광고 그룹 ID 발급.
-- 사용자 회사 PC에서는 Unity Hub가 실행되지 않았음 → 확인은 주로 웹 미리보기로 함.
+- **저장 방향(2026-12-11)**: 토스 Storage(기기 저장, `getItem`/`setItem`/`removeItem`, 문자열만)에 전체 상태 JSON 하나. 지금 미리보기는 localStorage `fh-preview-2`(아이폰은 7일 안 쓰면 지워질 수 있어 실제 앱엔 토스 Storage로 바꿔야 함). 서버 저장은 "함께하기" 때 검토. 날짜는 토스 `getServerTime`으로 세는 것 추천(휴대폰 시계 조작 방지).
+- 다음 추천 순서(2026-12-11): 1) 미리보기를 토스 웹 프로젝트(Vite + `@apps-in-toss/web-framework`) 구조로 옮기기(테스트 도구는 개발 때만) 2) 토스 SDK 연결: 보상형 광고(`loadFullScreenAd`/`showFullScreenAd`, 보상은 `userEarnedReward`), Storage, 서버 시간 3) 게임 출시 체크리스트: 전체 화면, 첫 화면 10초 안, 소리 켜기/끄기·백그라운드에서 소리 끄기, 안드로이드 뒤로가기·종료 확인, 광고 실패해도 기본 기능 동작 4) 토스 앱 샌드박스 테스트, 콘솔 등록·광고 그룹 ID 발급(동찬).

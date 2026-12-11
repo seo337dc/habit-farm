@@ -1,7 +1,0 @@
-{
-    "name": "HabitFarm.Editor",
-    "rootNamespace": "HabitFarm.EditorTools",
-    "references": ["MiniGarden"],
-    "includePlatforms": ["Editor"],
-    "autoReferenced": false
-}

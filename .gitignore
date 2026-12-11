@@ -1,28 +1,5 @@
-# Unity
-/unity/[Ll]ibrary/
-/unity/[Tt]emp/
-/unity/[Oo]bj/
-/unity/[Bb]uild/
-/unity/[Bb]uilds/
-/unity/[Ll]ogs/
-/unity/[Uu]ser[Ss]ettings/
-/unity/[Mm]emoryCaptures/
-/unity/*.csproj
-/unity/*.sln
-*.suo
-*.user
-*.pidb
-*.booproj
-*.unityproj
 .vs/
 .idea/
 .DS_Store
-# .NET logic tests
-tools/logic-tests/bin/
-tools/logic-tests/obj/
-
-# Unity가 PC마다 만드는 패키지 정책 파일(내용을 알 수 없는 인코딩 값이라 올리지 않음)
-/unity/ProjectSettings/PackageManager.policy
-
 # 미리보기 확인용 스크린샷(저장소 맨 위)은 올리지 않음
 /*.png
