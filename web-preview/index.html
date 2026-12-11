@@ -40,7 +40,7 @@
 * { box-sizing: border-box; }
 body { background: var(--bg); color: var(--ink); font-family: var(--font-body); font-size: 15px; line-height: 1.5;
   margin: 0; /* 브라우저 기본 여백(8px)에 기대지 않음: 아티팩트 화면처럼 0으로 바뀌면 정원이 8px 위·왼쪽으로 밀렸음(2026-12-09) */
-  padding-left: max(24px, env(safe-area-inset-left, 0px)); padding-right: max(24px, env(safe-area-inset-right, 0px)); padding-block: 20px 48px; }
+  padding-left: max(24px, env(safe-area-inset-left, 0px)); padding-right: max(24px, env(safe-area-inset-right, 0px)); padding-block: 20px 0; } /* 바(2026-12-10): 정원 아래에 아무것도 없으니 아래 여백 0 → 정원이 딱 한 화면 */
 .app { max-width: 472px; margin: 0 auto; display: flex; flex-direction: column; gap: 12px; }
 .top { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
 .brand { font-family: var(--font-display); font-size: 24px; color: var(--leaf); line-height: 1; }
@@ -86,6 +86,7 @@ body { background: var(--bg); color: var(--ink); font-family: var(--font-body); 
 .celebrate div { font-family: var(--font-display); font-size: 28px; color: #fff; text-shadow: 0 3px 0 rgb(0 0 0 / .18), 0 0 24px rgb(255 200 60 / .8);
   background: rgb(40 90 40 / .4); padding: 10px 22px; border-radius: 20px; animation: pop 2.2s ease forwards; text-align: center; line-height: 1.25; }
 .celebrate small { display: block; font-size: 15px; }
+.celebrating .tap-hint { opacity: 0; transition: opacity .2s; }
 @keyframes pop { 0% { transform: scale(.4); opacity: 0; } 12% { transform: scale(1.08); opacity: 1; } 20% { transform: scale(1); } 80% { opacity: 1; } 100% { opacity: 0; transform: translateY(-20px); } }
 
 .sheet { background: var(--sheet); border-radius: 22px; padding: 14px; display: flex; flex-direction: column; gap: 10px; }
@@ -174,6 +175,8 @@ details.fold > div { padding: 2px 0 14px; display: flex; flex-direction: column;
 /* 위쪽 HUD("나" 단계): 크림 카드 + 갈색 테두리(농장 HUD와 같은 게임 느낌) */
 .ghud { position: absolute; z-index: 4; top: calc(10px + env(safe-area-inset-top, 0px)); left: 12px; right: 12px; display: flex; flex-direction: column; gap: 8px; pointer-events: none; }
 .ghud > *, .ghud-row > * { pointer-events: auto; }
+/* 목표 카드 바로 아래 진행·시듦 카드를 붙임(2026-12-10 동찬: 오른쪽 알약 3개 때문에 너무 떨어졌음) */
+.ghud-left { flex: 0 1 auto; max-width: 66%; min-width: 0; display: flex; flex-direction: column; align-items: flex-start; gap: 6px; pointer-events: none; } .ghud-left > * { pointer-events: auto; } .ghud-left .g-card { max-width: 100%; }
 .ghud-row { display: flex; justify-content: space-between; align-items: flex-start; gap: 8px; pointer-events: none; }
 .g-card { display: flex; align-items: center; gap: 8px; min-height: 48px; max-width: 66%; padding: 5px 12px 5px 7px; background: #fff8ea; border: 2px solid #5b4030; border-radius: 12px; box-shadow: 0 2px 0 rgb(91 64 48 / .25); color: #5b4030; }
 .g-card.pick { cursor: pointer; user-select: none; } .g-card.pick:active { transform: translateY(1px); }
@@ -192,15 +195,48 @@ body.menu-open { overflow: hidden; }
 .gm-sum b { color: #3e6b2c; }
 .gm-list { flex: 1; min-height: 0; overflow-y: auto; overscroll-behavior: contain; padding: 2px; border-radius: 10px; background: #f6efe0; }
 .gm-foot { padding-top: 8px; }
-.gm-list button { width: 100%; display: flex; align-items: center; gap: 9px; padding: 7px 8px; border-radius: 9px; background: none; color: #5b4030; text-align: left; font-weight: 400; min-height: 48px; }
-.g-menu .gm-list button + button { border-top: 1px dashed #e4d3b4; border-radius: 0; }
-.gm-list button[aria-selected="true"] { background: #f3e2c0; border-radius: 9px; }
-.gm-list button svg { width: 30px; height: 30px; flex: none; }
+.gm-row { display: flex; align-items: center; }
+.g-menu .gm-row + .gm-row { border-top: 1px dashed #e4d3b4; }
+.gm-row[data-sel="true"] { background: #f3e2c0; border-radius: 9px; }
+.gm-list .gm-pick { flex: 1; min-width: 0; width: 100%; display: flex; align-items: center; gap: 9px; padding: 7px 8px; border-radius: 9px; background: none; color: #5b4030; text-align: left; font-weight: 400; min-height: 48px; }
+.gm-list .gm-pick svg { width: 30px; height: 30px; flex: none; }
 .g-menu .gm-t { flex: 1; min-width: 0; display: flex; flex-direction: column; }
 .g-menu .gm-t b { font-family: var(--font-display); font-weight: 400; font-size: 15.5px; line-height: 1.2; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .g-menu .gm-t small { font-size: 11.5px; font-weight: 700; color: #8a6a55; }
 .g-menu i { flex: none; font-style: normal; font-size: 11px; font-weight: 800; padding: 2px 7px; border-radius: 99px; background: #efe4cf; color: #7a6252; }
 .g-menu i.ok { background: #dff0cf; color: #3e6b2c; } .g-menu i.warn { background: #fff1cf; color: #8a5a00; } .g-menu i.danger { background: #fde3dd; color: #b6402c; } .g-menu i.done { background: #fff1c9; color: #8a5a00; }
+.g-menu .gm-edit { flex: none; width: 38px; height: 38px; min-height: 0; padding: 0; margin-right: 4px; border-radius: 50%; background: #fff8ea; border: 2px solid #5b4030; color: #5b4030; display: grid; place-items: center; }
+.g-menu .gm-edit svg { width: 18px; height: 18px; }
+.edit-card > b { font-size: 21px; }
+.edit-card input[type="text"] { width: 100%; background: #f6efe0; color: #5b4030; border: 2px solid #e4d3b4; }
+.edit-card input[type="text"]:focus { border-color: #6fa64a; background: #eef6e4; }
+.edit-card .edit-who { display: flex; align-items: center; justify-content: center; gap: 6px; font-size: 13px; font-weight: 700; color: #8a6a55; margin: 0 0 10px; }
+.edit-card .edit-who svg { width: 22px; height: 22px; }
+.edit-card .presets { margin: 8px 0 4px; }
+.edit-card .presets button { background: #f6efe0; color: #5b4030; border: 2px solid #e4d3b4; }
+.edit-card .note { margin: 8px 0 10px; font-size: 12.5px; color: #7a6252; }
+.edit-card .err { margin: 6px 0 0; }
+.bk-fruits { display: grid; grid-template-columns: repeat(5, 1fr); gap: 4px; margin: 0 0 8px; }
+.bk-fruits div { display: flex; flex-direction: column; align-items: center; gap: 1px; padding: 5px 2px 4px; border-radius: 10px; background: #f6efe0; }
+.bk-fruits div.none svg { filter: grayscale(1) opacity(.35); }
+.bk-fruits svg { width: 30px; height: 30px; }
+.bk-fruits span { font-size: 11px; font-weight: 700; color: #8a6a55; }
+.bk-fruits b { font-family: var(--font-display); font-weight: 400; font-size: 13px; color: #5b4030; }
+.bk-fruits div.none b { color: #b9a58a; }
+.bk-row { display: flex; align-items: center; gap: 9px; padding: 7px 8px; min-height: 48px; }
+.bk-row + .bk-row { border-top: 1px dashed #e4d3b4; }
+.bk-row svg { width: 30px; height: 30px; flex: none; }
+.bk-empty { margin: 0; padding: 22px 10px; text-align: center; font-size: 13px; font-weight: 700; color: #8a6a55; line-height: 1.6; }
+.coach { position: fixed; z-index: 40; transform: translateX(-50%); display: flex; flex-direction: column; align-items: center; pointer-events: none; animation: gmFade .25s ease; transition: opacity .25s; }
+.coach.up { transform: translate(-50%, -100%); flex-direction: column-reverse; }
+.coach.bye { opacity: 0; }
+.coach-f { font-size: 30px; line-height: 1; filter: drop-shadow(0 2px 2px rgb(0 0 0 / .3)); animation: coachTap 1s ease-in-out infinite; }
+.coach.up .coach-f { transform: rotate(180deg); animation-name: coachTapUp; }
+@keyframes coachTap { 50% { transform: translateY(-7px); } }
+@keyframes coachTapUp { 0%, 100% { transform: rotate(180deg); } 50% { transform: rotate(180deg) translateY(-7px); } }
+.coach-b { margin-top: 2px; padding: 6px 12px; border-radius: 12px; background: #5b4030; color: #fff8ea; font-family: var(--font-display); font-size: 14px; white-space: nowrap; box-shadow: 0 3px 8px rgb(0 0 0 / .25); }
+.coach.up .coach-b { margin: 0 0 2px; }
+@media (prefers-reduced-motion: reduce) { .coach-f { animation: none; } }
 .g-menu .gm-add { width: 100%; display: flex; align-items: center; justify-content: center; font-family: var(--font-display); font-size: 16px; color: #fff; min-height: 44px; border-radius: 12px; background: linear-gradient(#93c36a, #6fa64a); border: 2px solid #3f6a2a; box-shadow: 0 3px 0 #3f6a2a; -webkit-text-stroke: 3px #3f6a2a; paint-order: stroke fill; }
 .g-menu .gm-add:disabled { background: #e9dcc4; border-color: #b9a58a; box-shadow: none; -webkit-text-stroke: 0; }
 .g-menu .gm-add:disabled { color: #a08670; }
@@ -221,8 +257,42 @@ body.menu-open { overflow: hidden; }
 .garden .peek-bar { top: calc(136px + env(safe-area-inset-top, 0px)); }
 /* 진행 표시 카드("다" 단계, 2026-12-09): 목표 카드 아래 작은 카드. 그림 아래 막대(.meter)는 정원에서 숨김 */
 .garden .meter { display: none; }
-.g-prog { align-self: flex-start; width: min(220px, 62%); padding: 6px 10px 7px; background: rgb(255 248 234 / .94); border: 2px solid #5b4030; border-radius: 10px; box-shadow: 0 2px 0 rgb(91 64 48 / .25); color: #5b4030; display: flex; flex-direction: column; gap: 4px; }
+.g-prog { align-self: flex-start; width: min(220px, 100%); padding: 6px 10px 7px; background: rgb(255 248 234 / .94); border: 2px solid #5b4030; border-radius: 10px; box-shadow: 0 2px 0 rgb(91 64 48 / .25); color: #5b4030; display: flex; flex-direction: column; gap: 4px; }
 .g-prog[hidden] { display: none; }
+.g-prog { position: relative; cursor: pointer; padding-right: 20px; }
+.g-prog::after { content: ""; position: absolute; right: 8px; top: 50%; width: 7px; height: 7px; border-top: 2.5px solid #8a6a55; border-right: 2.5px solid #8a6a55; transform: translateY(-50%) rotate(45deg); } /* 마-5: 누르면 단계 창 */
+.g-prog:active { transform: translateY(1px); }
+.g-prog.peeking { cursor: default; padding-right: 10px; } .g-prog.peeking::after { display: none; }
+/* 마-5 성장 단계 창 */
+.st-row { display: flex; align-items: center; gap: 10px; padding: 7px 8px; min-height: 64px; width: 100%; background: none; border-radius: 0; color: #5b4030; text-align: left; font-weight: 400; }
+.st-row + .st-row { border-top: 1px dashed #e4d3b4; }
+.st-row.now { background: #eef6e4; border-radius: 10px; box-shadow: inset 0 0 0 2px #6fa64a; }
+.st-row canvas { width: 58px; height: 58px; flex: none; border-radius: 10px; border: 2px solid #e4d3b4; background: #cfe9f6; }
+.st-row.sel { background: #f3e2c0; border-radius: 10px; box-shadow: inset 0 0 0 2px #5b4030; }
+.st-big { display: flex; align-items: center; gap: 12px; margin: 0 0 8px; padding: 8px; border-radius: 12px; background: #f6efe0; }
+.st-big canvas { width: 120px; height: 120px; flex: none; border-radius: 12px; border: 2px solid #5b4030; background: #cfe9f6; }
+.st-big b { display: block; font-family: var(--font-display); font-weight: 400; font-size: 17px; line-height: 1.25; }
+.st-big small { display: block; margin-top: 4px; font-size: 12.5px; font-weight: 700; color: #8a6a55; line-height: 1.45; }
+.st-row.lock canvas { filter: grayscale(.6) brightness(1.05); opacity: .7; }
+.st-row .gm-t small { white-space: normal; line-height: 1.35; }
+.st-row .st-c { display: block; font-size: 11.5px; font-weight: 800; color: #3e6b2c; }
+.st-row.lock .st-c { color: #8a6a55; }
+.st-row { position: relative; } .st-row .gm-t { padding-right: 74px; }
+.st-badge { position: absolute; top: 7px; right: 8px; padding: 3px 8px; border-radius: 999px; font-size: 11px; font-weight: 800; line-height: 1.3; white-space: nowrap; border: 1.5px solid; }
+.st-badge.done { background: #efe6d6; color: #8a6a55; border-color: #d8c6a8; }
+.st-badge.cur { background: #6fa64a; color: #fff; border-color: #4f8a32; }
+.st-badge.ripe { background: #f4c542; color: #5b4030; border-color: #c9962a; }
+.st-row.lock .gm-t { padding-right: 0; }
+/* 시듦 알림 카드(마-3, 2026-12-10): 진행 카드 아래. 영양제 광고 버튼 포함 */
+.g-wilt { align-self: flex-start; width: min(240px, 100%); padding: 7px 10px 8px; background: #fff1cf; border: 2px solid #b8780a; border-radius: 10px; box-shadow: 0 2px 0 rgb(91 64 48 / .25); color: #8a5a00; display: flex; flex-direction: column; gap: 5px; animation: gmPop .25s ease; }
+.g-wilt[hidden] { display: none; }
+.g-wilt.danger { background: #fde3dd; border-color: #b6402c; color: #b6402c; }
+.g-wilt b { font-family: var(--font-display); font-weight: 400; font-size: 14.5px; line-height: 1.2; }
+.g-wilt small { font-size: 11px; font-weight: 700; line-height: 1.35; opacity: .9; }
+.g-wilt button { display: flex; align-items: center; justify-content: center; gap: 5px; min-height: 36px; padding: 4px 8px; border-radius: 10px; font-family: var(--font-display); font-weight: 400; font-size: 14px; color: #fff; background: linear-gradient(#93c36a, #6fa64a); border: 2px solid #3f6a2a; box-shadow: 0 2px 0 #3f6a2a; -webkit-text-stroke: 2.5px #3f6a2a; paint-order: stroke fill; }
+.g-wilt button svg { width: 18px; height: 18px; flex: none; }
+.g-wilt button { white-space: nowrap; }
+.g-wilt button i { white-space: nowrap; font-style: normal; font-family: inherit; font-size: 10px; padding: 1px 5px; border-radius: 6px; background: #fff; color: #3f6a2a; -webkit-text-stroke: 0; }
 .g-prog .gp-row { display: flex; justify-content: space-between; align-items: baseline; gap: 6px; font-size: 12px; font-weight: 700; color: #8a6a55; white-space: nowrap; }
 .g-prog .gp-row b { font-family: var(--font-display); font-weight: 400; font-size: 14.5px; color: #5b4030; }
 .g-prog .gp-row em { font-style: normal; font-family: var(--font-display); font-size: 14px; color: #3e6b2c; }
@@ -235,6 +305,10 @@ body.menu-open { overflow: hidden; }
 .garden .btn-farm .disc { position: relative; width: 62px; height: 62px; border-radius: 50%; display: grid; place-items: center; background: #d9c6a6; border: 2px solid #5b4030; box-shadow: inset 0 0 0 4px #f3e2c0, 0 3px 0 rgb(91 64 48 / .25); }
 .garden .btn-farm .disc svg { width: 46px; height: 45px; margin: 0; }
 .garden .btn-farm .disc b { position: absolute; top: -4px; right: -6px; margin: 0; background: #e2483d; border: 2px solid #fff8ea; }
+.garden .btn-book { right: 84px; } /* 마-4: "농장" 옆 "도감" */
+.garden .btn-book .disc { background: #e8d6b4; }
+.garden .btn-book .disc svg { width: 40px; height: 40px; }
+.garden .btn-book .disc b.dot { width: 14px; height: 14px; min-width: 0; padding: 0; top: -2px; right: -2px; border-radius: 50%; }
 .garden .btn-farm .lbl { margin-top: -7px; font-size: 15px; color: #fff; -webkit-text-stroke: 3px #5b4030; paint-order: stroke fill; }
 /* 아래쪽 버튼("라" 단계, 2026-12-09 동찬): 농장 화면처럼 동그란 버튼 줄(왼쪽 광고 2개, 오른쪽 농장) + 가운데 아래 큰 버튼 하나 */
 .gacts { position: absolute; left: 0; right: 0; bottom: 0; z-index: 3; pointer-events: none; }
@@ -255,6 +329,14 @@ body.menu-open { overflow: hidden; }
 .kinds-note { margin: -4px 0 6px; font-size: 12.5px; font-weight: 700; color: #7a6252; }
 .kinds-note.full { color: #a0522d; }
 .presets.replant { margin-bottom: 8px; } .presets.replant button svg { width: 22px; height: 22px; } .presets.replant .none { font-size: 12.5px; color: #7a6252; }
+#sheet { display: none !important; }
+.dev-btn { pointer-events: auto; cursor: pointer; font-size: 12px; height: 26px; padding: 0 10px; opacity: .92; }
+.dev-panel { position: fixed; z-index: 30; left: 50%; bottom: 0; transform: translateX(-50%); width: 100%; max-width: 520px; max-height: 58dvh; overflow-y: auto; overscroll-behavior: contain; background: var(--bg); border-radius: 18px 18px 0 0; box-shadow: 0 -6px 24px rgb(0 0 0 / .25); padding: 0 12px calc(14px + env(safe-area-inset-bottom, 0px)); display: flex; flex-direction: column; gap: 10px; animation: devUp .25s ease; }
+.dev-panel[hidden] { display: none; }
+@keyframes devUp { from { transform: translate(-50%, 40px); opacity: 0; } }
+.dev-head { position: sticky; top: 0; z-index: 1; display: flex; align-items: center; justify-content: space-between; padding: 12px 2px 8px; background: var(--bg); }
+.dev-head b { font-size: 15px; }
+.dev-head .gm-close { position: static; }
 .pv-mode { display: flex; align-items: center; justify-content: space-between; gap: 8px; font-size: 13px; font-weight: 700; color: var(--muted); padding: 0 4px; }
 .garden .stage { position: absolute; inset: 0; border-radius: 0; box-shadow: none; display: flex; flex-direction: column; }
 .garden .scene-wrap { flex: 1; min-height: 0; }
@@ -275,13 +357,6 @@ body.menu-open { overflow: hidden; }
 .habits button i.danger { background: var(--danger-soft); color: var(--danger); }
 .habits button i.done { background: #fff1c9; color: #8a5a00; }
 .habits button[aria-pressed="true"] { border-color: var(--leaf); background: var(--leaf-soft); }
-.btn-new { position: relative; background: #e8f3ff; color: #1b64da; border: 1px solid #b9d8ff; font-size: 14px; flex-direction: column; gap: 0; }
-.btn-new small { font-size: 11px; font-weight: 500; color: #4b82d6; }
-.btn-new .new { position: absolute; top: -8px; right: -4px; background: #3182f6; color: #fff; font-size: 10px; font-weight: 900; letter-spacing: .04em; padding: 2px 7px; border-radius: 999px; box-shadow: 0 2px 4px rgb(49 130 246 / .35); }
-.btn-new:disabled { background: var(--bg); color: var(--muted); border-color: var(--line); cursor: not-allowed; }
-.btn-new:disabled small { color: var(--muted); }
-:root[data-theme="dark"] .btn-new:not(:disabled) { background: #17304f; color: #9cc8ff; border-color: #2c5487; }
-@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) .btn-new:not(:disabled) { background: #17304f; color: #9cc8ff; border-color: #2c5487; } :root:not([data-theme="light"]) .btn-new small { color: #8ab6ef; } }
 .btn-farm { position: absolute; left: 12px; top: 72px; z-index: 3; background: #fffdf6; color: #2a7438; font-family: var(--font-display); font-weight: 400; font-size: 15px;
   padding: 7px 14px 7px 8px; border-radius: 999px; box-shadow: 0 3px 0 rgb(0 0 0 / .12), 0 6px 14px rgb(30 60 30 / .18); }
 .btn-farm svg { width: 38px; height: 37px; flex: none; margin: -4px 0; }
@@ -365,7 +440,8 @@ body:has(#farmView:not([hidden])) .toast { background: #fff8ea; color: #5b4030; 
 .fh-btn { display: block; width: 100%; height: 48px; border-radius: 14px; font-size: 19px; }
 .fh-btn.ghost { margin-top: 8px; height: 40px; background: #fff8ea; border-color: #5b4030; box-shadow: none; color: #5b4030; -webkit-text-stroke: 0; font-size: 15px; }
 .plant-card { max-height: 88vh; overflow-y: auto; display: flex; flex-direction: column; gap: 8px; text-align: left; scrollbar-width: none; }
-.plant-card > b { margin: 0; font-size: 19px; text-align: center; }
+.lvup-card.plant-card > b { margin: 2px 0 0; font-size: 18px; letter-spacing: -.3px; text-align: center; white-space: nowrap; } /* 제목은 한 줄로(2026-12-10 동찬). 예전엔 .lvup-card > b 26px에 덮여 두 줄이 됐음 */
+.plant-card .presets button { font-size: 13.5px; letter-spacing: -.2px; word-break: keep-all; } .plant-card .fruits button { font-size: 11.5px; word-break: keep-all; letter-spacing: -.3px; }
 .plant-card .pc-sub { display: block; font-family: var(--font-display); font-weight: 400; font-size: 17px; color: #5b4030; margin-top: 4px; }
 .plant-card .presets button, .plant-card .fruits button, .plant-card .pc-custom, .plant-card input[type="text"] { background: #f6efe0; color: #5b4030; border: 2px solid #e4d3b4; }
 .plant-card .presets button[aria-pressed="true"], .plant-card .fruits button[aria-pressed="true"], .plant-card .pc-custom[aria-pressed="true"], .plant-card input[type="text"]:focus { border-color: #6fa64a; background: #eef6e4; }
@@ -398,6 +474,8 @@ body:has(#farmView:not([hidden])) .toast { background: #fff8ea; color: #5b4030; 
 .shop-item button.buy { background: #fff1c9; color: #8a5a00; } .shop-item button.use { background: var(--leaf); color: #fff; } .shop-item button:disabled { background: var(--line); color: var(--muted); }
 .toast { position: fixed; left: 50%; bottom: calc(20px + env(safe-area-inset-bottom, 0px)); transform: translateX(-50%); background: var(--ink); color: var(--bg);
   padding: 11px 16px; border-radius: 14px; font-size: 14px; z-index: 30; max-width: calc(100% - 32px); text-align: center; font-weight: 500; animation: rise .25s ease; }
+/* 사(2026-12-10): 정원 토스트도 농장·HUD 스타일(크림 + 갈색 테두리), 아래 버튼 줄 위에 */
+.toast { background: #fff8ea; color: #5b4030; border: 2px solid #5b4030; box-shadow: 0 3px 0 rgb(91 64 48 / .25); font-family: var(--font-display); font-weight: 400; font-size: 15px; line-height: 1.35; bottom: calc(184px + env(safe-area-inset-bottom, 0px)); width: max-content; max-width: min(320px, calc(100% - 32px)); word-break: keep-all; }
 @keyframes rise { from { transform: translate(-50%, 10px); opacity: 0; } }
 @media (prefers-reduced-motion: reduce) { .tap-hint, .celebrate div, .toast { animation: none; } .track i { transition: none; } }
 </style>
@@ -408,13 +486,17 @@ body:has(#farmView:not([hidden])) .toast { background: #fff8ea; color: #5b4030; 
   <!-- 위쪽 HUD("나" 단계, 2026-12-09): 왼쪽 위 목표 카드, 오른쪽 위 날짜·연속 기록, 그 아래 습관 칩 -->
   <div class="ghud" id="ghud">
     <div class="ghud-row">
-      <div class="g-card" id="goalCard"></div>
+      <div class="ghud-left">
+        <div class="g-card" id="goalCard"></div>
+        <div class="g-prog" id="gProg" role="button" tabindex="0" aria-label="성장 단계 보기" hidden></div>
+        <div class="g-wilt" id="gWilt" hidden></div>
+      </div>
       <div class="ghud-right">
         <label class="g-pill time-pick" title="테스트용: 시간을 골라 낮/밤을 확인해요"><span id="today"></span><select id="testHour" aria-label="테스트 시간 고르기"></select></label>
         <div class="g-pill g-streak" id="streakPill" hidden></div>
+        <button class="g-pill dev-btn" id="devOpen" aria-label="미리보기 테스트 도구 열기">🛠 테스트</button>
       </div>
     </div>
-    <div class="g-prog" id="gProg" hidden></div>
     <div class="g-menu" id="habitMenu" hidden></div>
     <div class="habit-bar" id="habitBar" hidden>
       <div class="habits" id="habits" role="group" aria-label="내 습관 나무"></div>
@@ -426,6 +508,7 @@ body:has(#farmView:not([hidden])) .toast { background: #fff8ea; color: #5b4030; 
       <canvas id="scene" aria-label="정원"></canvas>
       <div class="gacts" id="gacts"></div>
       <button class="btn-farm" id="openFarm"></button>
+      <button class="btn-farm btn-book" id="openBook"></button>
     </div>
     <div id="hud"></div>
   </div>
@@ -433,6 +516,9 @@ body:has(#farmView:not([hidden])) .toast { background: #fff8ea; color: #5b4030; 
 
   <section class="sheet" id="sheet"></section>
 
+  <!-- 바(2026-12-10): 미리보기 도구(모드 스위치·테스트 도구·성장 단계 한눈에 보기)는 오른쪽 위 "🛠 테스트" 버튼 → 아래 패널 하나로. 앱에는 없는 것 -->
+  <div class="dev-panel" id="devPanel" hidden role="dialog" aria-label="미리보기 테스트 도구">
+  <div class="dev-head"><b>미리보기 테스트 도구</b><button class="gm-close" id="devClose" aria-label="닫기">✕</button></div>
   <div class="pv-mode">미리보기 모드
     <div class="mode-switch" role="group" aria-label="미리보기 모드" title="테스트: 시간 고르기·테스트 도구 사용 / 실제: 앱처럼 실제 시간만">
       <button id="modeTest" aria-pressed="true">테스트</button><button id="modeReal" aria-pressed="false">실제</button>
@@ -465,11 +551,8 @@ body:has(#farmView:not([hidden])) .toast { background: #fff8ea; color: #5b4030; 
     </div>
     <p class="note">단계를 누르면 위 정원에서 크게 볼 수 있어요. 내 나무는 그대로예요.</p>
   </section>
+  </div>
 
-  <details class="fold" id="bookFold" open>
-    <summary>정원 도감 <span class="pill" id="decor"></span></summary>
-    <div><div id="book"></div></div>
-  </details>
 </div>
 <div class="farm-view" id="farmView" hidden>
   <!-- 농장 HUD (시안 farm-iso-gemini.jpg): 왼쪽 위 농장 카드 + 습관 칸, 오른쪽 위 날짜, 아래 버튼 3개. 메뉴는 같은 기능뿐이라 없앰(2026-12-09 동찬) -->
@@ -716,7 +799,15 @@ body:has(#farmView:not([hidden])) .toast { background: #fff8ea; color: #5b4030; 
         lastAch: null, rescuedUntil: null, lastBonus: null, seed: Math.floor(Math.random() * 1e9), fruit: fruit ?? 0 };
       log(`${FRUITS[fruit ?? 0].n} 씨앗 심기: ${goal.trim()}`); return null;
     },
-    editGoal(goal) { if (!validGoal(goal)) return "목표는 2~20자로 적어 주세요."; S.tree.goal = goal.trim(); log(`목표 문구 수정: ${goal.trim()}`); return null; },
+    editGoal(goal) {
+      const t = S.tree; if (!t) return "고른 나무가 없어요.";
+      if (t.harvested) return "수확한 나무는 문구를 바꿀 수 없어요.";
+      if (!validGoal(goal)) return "목표는 2~20자로 적어 주세요.";
+      // 문구를 바꾸면 습관 종류(목표+열매)가 바뀜 → 새 종류가 늘어나는데 이미 다 찼으면 막음 (C# EditGoalText와 같음)
+      const keys = new Set([...S.farm, ...S.trees].map(x => x === t ? hKey(goal, t.fruit) : hKey(x.goal, x.fruit)));
+      if (keys.size > habitKinds() && keys.size > habitKindLimit()) return `새 습관은 레벨이 오르면 더 등록할 수 있어요(${habitKinds()}/${habitKindLimit()}). 예전에 등록한 문구로는 바꿀 수 있어요.`;
+      t.goal = goal.trim(); log(`목표 문구 수정: ${goal.trim()}`); return null;
+    },
     achieve() {
       const t = S.tree; if (!t || t.harvested) return false; refresh();
       if (t.lastAch === today()) return false;
@@ -1231,18 +1322,21 @@ body:has(#farmView:not([hidden])) .toast { background: #fff8ea; color: #5b4030; 
     for (let i = 0; i < 6; i++) spawn("drop", W / 2 + 30 - Math.random() * 30, canY() + 12 + Math.random() * 20, { vx: -40 - Math.random() * 30, vy: 30 });
     if (ui.taps >= TAPS_NEEDED) {
       const lv = t.stage; G.bonus(); ui.taps = 0;
-      floatText(`+${BONUS_XP} XP`, W / 2, 200, "#bfe6ff");
+      floatText(`+${BONUS_XP} XP`, W / 2, fxY(), "#bfe6ff");
       if (t.stage > lv) celebrate(t.stage);
       render();
     } else renderHud();
   });
 
   function celebrate(stage) {
-    burst(W / 2, 200, 40, ["#ffd23f", "#ffffff", "#ffb3c8", "#9be58a"]);
+    burst(W / 2, fxY(), 40, ["#ffd23f", "#ffffff", "#ffb3c8", "#9be58a"]);
     const el = document.createElement("div"); el.className = "celebrate";
+    { const st = $("stage").getBoundingClientRect(), cv = $("scene").getBoundingClientRect(), k = cssK(); // HUD 아래 ~ 나무 꼭대기 사이 가운데
+      el.style.top = Math.round(cv.top - st.top + (hudBottom() + 8) * k) + "px"; el.style.bottom = Math.round(st.bottom - cv.top - Math.max(hudBottom() + 90, plantTop) * k) + "px"; }
     const msg = ["", "새싹이 돋았어요!", "어린 나무가 됐어요!", "꽃봉오리가 맺혔어요!", "열매가 익었어요!"][stage];
     el.innerHTML = `<div>${msg}<small>${stage === 4 ? "이제 수확할 수 있어요" : "내일도 잘 키워 봐요"}</small></div>`;
-    document.getElementById("stage").appendChild(el); setTimeout(() => el.remove(), 2300);
+    const stg = document.getElementById("stage"); stg.appendChild(el); stg.classList.add("celebrating"); // 축하 글자가 떠 있는 동안 물 주기 안내는 숨김(겹쳐서)
+    clearTimeout(celebrate.t); celebrate.t = setTimeout(() => stg.classList.remove("celebrating"), 2300); setTimeout(() => el.remove(), 2300);
   }
 
   // 밭 완성 축하(2026-12-08 동찬): 레벨 업 + 상점에서 집 하나 열림 + 이 밭은 매일 열매가 저절로 열림
@@ -1258,7 +1352,9 @@ body:has(#farmView:not([hidden])) .toast { background: #fff8ea; color: #5b4030; 
   }
 
   // 과일 창고 보관함 창(2026-12-08 동찬): 동물이 모아 온 열매(S.bag) 목록
+  const bagTotal = () => FRUITS.reduce((a, _, i) => a + (S.bag[i] || 0), 0);
   function openStore() {
+    S.bagSeen = bagTotal(); save(); // 빨간 점 끔
     const el = document.createElement("div"); el.className = "lvup"; el.setAttribute("role", "dialog"); el.setAttribute("aria-label", "과일 창고");
     const total = FRUITS.reduce((a, _, i) => a + (S.bag[i] || 0), 0);
     el.innerHTML = `<div class="lvup-card store-card"><img class="store-pic" src="${STORE_IMG.src}" alt=""><b>과일 창고</b><p>동물들이 모아 온 열매예요 · 모두 ${total}개</p>
@@ -1290,10 +1386,15 @@ body:has(#farmView:not([hidden])) .toast { background: #fff8ea; color: #5b4030; 
     : `<path d="${pt.d}" fill="none" stroke="${fruitColor(fr, pt.stroke)}" stroke-width="${pt.w || 1.5}" stroke-linecap="round" opacity="${pt.a ?? 1}"/>`).join("")}</svg>`;
 
   // 농장 가기 = 목표 팻말 바로 아래(왼쪽 위), 물 주기 안내 = 정원 그림 아래쪽
+  // 사(2026-12-10): 그림 위 글자·안내가 위쪽 HUD(목표·진행·시듦 카드)와 아래 버튼에 안 겹치게. 캔버스 좌표 ↔ 화면 좌표
+  const cssK = () => $("scene").getBoundingClientRect().width / W;
+  const hudBottom = () => { const g = $("ghud").getBoundingClientRect(), c = $("scene").getBoundingClientRect(); return (g.bottom - c.top) / cssK(); }; // 캔버스 y
+  const fxY = (off = 30) => Math.max(hudBottom() + 26, plantTop - off); // +XP 글자·반짝이 = 나무 꼭대기 위, HUD 아래
   function placeOverlays() {
     const stage = $("stage").getBoundingClientRect(), cv = $("scene").getBoundingClientRect();
     const hint = document.querySelector("#hud .tap-hint");
-    if (hint) hint.style.top = Math.round(cv.bottom - stage.top - 34) + "px";
+    // 물 주기 안내 = 물뿌리개(나무 바로 위) 위쪽, HUD 아래 (예전엔 그림 맨 아래라 큰 버튼과 겹쳤음)
+    if (hint) hint.style.top = Math.round(cv.top - stage.top + Math.max(hudBottom() + 22, canY() - 42) * cssK()) + "px";
   }
   addEventListener("resize", placeOverlays);
 
@@ -1310,6 +1411,14 @@ body:has(#farmView:not([hidden])) .toast { background: #fff8ea; color: #5b4030; 
     const sp = $("streakPill");
     sp.hidden = !pill; if (pill) { sp.className = `g-pill g-streak ${pill[0]}`; sp[html ? "innerHTML" : "textContent"] = pill[1]; }
   }
+  // 마-3: 시들면 진행 카드 아래 알림 카드 + 광고 영양제 버튼(예전엔 아래 시트에 있었음)
+  function setWilt(t) {
+    const g = $("gWilt"), w = t && !t.harvested ? t.wilting : 0; g.hidden = !w; g.classList.toggle("danger", w === 2);
+    if (!w) { g.innerHTML = ""; return; }
+    g.innerHTML = `<b>${w === 2 ? "나무가 많이 시들었어요" : "잎이 시들기 시작했어요"}</b>
+      <small>${w === 2 ? "이틀 넘게" : "어제"} 목표를 놓쳐 연속 기록이 끊겼어요. XP·단계는 그대로, 오늘 달성해도 풀려요.</small>
+      <button id="adNutrient" aria-label="광고 보고 영양제 주기${t.streakBefore ? `, ${t.streakBefore}일 연속 되살리기` : ""}"><i>광고</i>${ICON.bottle}${t.streakBefore ? `영양제 · ${t.streakBefore}일 되살리기` : "영양제 주기"}</button>`;
+  }
   function setProg(html, gold) { const g = $("gProg"); g.hidden = !html; g.classList.toggle("gold", !!gold); if (html) g.innerHTML = html; }
   function renderHudInner() {
     const hud = $("hud");
@@ -1320,13 +1429,13 @@ body:has(#farmView:not([hidden])) .toast { background: #fff8ea; color: #5b4030; 
       hud.innerHTML = `
         <div class="peek-bar"><button id="peekBack">내 나무로 돌아가기</button>${peek.stage === 4 ? `<button id="peekHarvest" style="margin-left:8px">이 상태로 수확해 보기</button>` : ""}</div>
         <div class="meter"><div class="row"><span class="stg">${STAGES[peek.stage]}</span><span class="xp">${cond}</span></div><div class="sub">${STAGE_DESC[peek.stage]}</div></div>`;
-      setProg(`<div class="gp-row"><b>${STAGES[peek.stage]}</b><span>미리보기</span></div><div class="gp-sub">${cond}</div>`);
+      setProg(`<div class="gp-row"><b>${STAGES[peek.stage]}</b><span>미리보기</span></div><div class="gp-sub">${cond}</div>`); setWilt(null);
       on("peekBack", () => { peek = null; shownGrowth = null; render(); });
       on("peekHarvest", () => $("readyHarvest").click());
       return;
     }
     const t = S.tree;
-    if (!t) { setTop(`<div><small>빈 자리</small><b>목표를 정하고 씨앗을 심어요</b></div>`, null); setProg(null); hud.innerHTML = ""; return; }
+    if (!t) { setTop(`<div><small>빈 자리</small><b>목표를 정하고 씨앗을 심어요</b></div>`, null); setProg(null); setWilt(null); hud.innerHTML = ""; return; }
     const next = t.stage < 4 && !t.harvested ? t.stage + 1 : null;
     let pct = 100, sub = t.harvested ? "열매를 모두 땄어요. 새로 씨앗을 뿌려 보세요." : "열매가 다 익었어요! 수확해 보세요.";
     if (next) {
@@ -1340,11 +1449,11 @@ body:has(#farmView:not([hidden])) .toast { background: #fff8ea; color: #5b4030; 
         <div class="gp-sub">XP ${t.xp}/${MIN_XP[next]} · 달성 ${t.days}/${MIN_DAYS[next]}일</div>`
       : `<div class="gp-row"><b>${t.harvested ? "수확 완료" : "수확 가능!"}</b><em>${t.days}일</em></div>
         <div class="track"><i style="width:100%"></i></div>
-        <div class="gp-sub">${t.harvested ? "새로 씨앗을 뿌려 보세요" : "열매가 다 익었어요"}</div>`, ready);
+        <div class="gp-sub">${t.harvested ? "새로 씨앗을 뿌리면 이 나무는 농장으로 가요" : "열매가 다 익었어요"}</div>`, ready);
     setTop(`${fruitIcon(FRUITS[t.fruit ?? 0])}<div><small>${FRUITS[t.fruit ?? 0].n} 나무 · ${t.harvested ? "수확 완료" : STAGES[t.stage]}</small><b>${esc(t.goal)}</b></div>`,
       [t.streak ? "" : "broken", `${t.streak ? "🔥" : "🌱"} <b>${t.streak}</b>일 연속`], true);
+    setWilt(t);
     hud.innerHTML = `
-      ${t.wilting ? `<div class="mood ${t.wilting === 2 ? "danger" : "warn"}">${WILT[t.wilting]}</div>` : ""}
       ${doneToday && !bonusDone && !t.harvested ? `<div class="tap-hint">나무를 눌러 물 주기 · ${TAPS_NEEDED - ui.taps}번 남음</div>` : ""}
       <div class="meter">
         <div class="row"><span class="stg">${t.harvested ? "수확 완료" : STAGES[t.stage]}</span><span class="xp">${t.xp} XP · ${t.days}일 달성</span></div>
@@ -1360,7 +1469,9 @@ body:has(#farmView:not([hidden])) .toast { background: #fff8ea; color: #5b4030; 
     m.hidden = !ui.menu; document.body.classList.toggle("menu-open", !!ui.menu); if (!ui.menu) { m.innerHTML = ""; return; }
     const row = (t, i) => {
       const st = t.harvested ? ["done", "수확 완료"] : t.wilting ? [t.wilting === 2 ? "danger" : "warn", "시듦"] : t.lastAch === today() ? ["ok", "✓ 오늘 완료"] : ["", "오늘 아직"];
-      return `<button role="option" data-mtree="${i}" aria-selected="${!ui.adding && i === S.sel}">${fruitIcon(FRUITS[t.fruit ?? 0])}<span class="gm-t"><b>${esc(t.goal)}</b><small>${FRUITS[t.fruit ?? 0].n} 나무 · ${t.harvested ? "수확 완료" : STAGES[t.stage]} · ${t.days}일째</small></span><i class="${st[0]}">${st[1]}</i></button>`;
+      const sel = !ui.adding && i === S.sel;
+      // 마-2(2026-12-10): 고른 줄에만 ✏ → 목표 문구 수정 창. 수확한 나무는 문구를 못 바꿈
+      return `<div class="gm-row" data-sel="${sel}"><button class="gm-pick" role="option" data-mtree="${i}" aria-selected="${sel}">${fruitIcon(FRUITS[t.fruit ?? 0])}<span class="gm-t"><b>${esc(t.goal)}</b><small>${FRUITS[t.fruit ?? 0].n} 나무 · ${t.harvested ? "수확 완료" : STAGES[t.stage]} · ${t.days}일째</small></span><i class="${st[0]}">${st[1]}</i></button>${sel && !t.harvested ? `<button class="gm-edit" id="menuEdit" aria-label="목표 문구 수정">${ICON.pen}</button>` : ""}</div>`;
     };
     const can = canAddHabit(), live = S.trees.filter(t => !t.harvested), done = live.filter(t => t.lastAch === today()).length;
     const keep = m.querySelector(".gm-list")?.scrollTop || 0;
@@ -1373,6 +1484,7 @@ body:has(#farmView:not([hidden])) .toast { background: #fff8ea; color: #5b4030; 
     $("menuClose").onclick = () => { ui.menu = false; render(); };
     m.querySelectorAll("[data-mtree]").forEach(b => b.onclick = () => { ui.menu = false; ui.adding = false; ui.editing = false; S.sel = +b.dataset.mtree; ui.taps = 0; shownGrowth = null; peek = null; render(); if (!$("farmView").hidden) { closeFarm(); scrollTo(0, 0); } });
     $("menuAdd").onclick = () => { ui.menu = false; render(); openAddHabit(); }; // 마-1: 정원·농장 모두 같은 씨앗 심기 창
+    on("menuEdit", openEditGoal);
   }
 
   function renderHabits() {
@@ -1394,15 +1506,15 @@ body:has(#farmView:not([hidden])) .toast { background: #fff8ea; color: #5b4030; 
     refresh(); save();
     $("today").textContent = dateLabel(); $("today").parentElement.classList.toggle("testing", testing() && testHour !== ""); $("today").parentElement.classList.toggle("real", !testing());
     renderHud();
-    $("sheet").innerHTML = S.tree ? growSheet(S.tree) : "";
+    $("sheet").innerHTML = ""; $("sheet").hidden = true; // 바(2026-12-10): 정원 아래 시트는 비움 → 습관 추가는 "나의 습관" 팝업, 물 주기 안내는 그림 위, 수확 안내는 진행 카드(growSheet는 안 씀)
     $("gacts").innerHTML = gardenActs(S.tree);
     renderHabits();
     $("log").innerHTML = S.log.map(l => `<li>${esc(l)}</li>`).join("") || `<li>아직 기록이 없어요.</li>`;
-    $("decor").textContent = `꾸미기 재화 ${S.decor}`;
     $("openFarm").innerHTML = `<span class="disc">${FARM_ICON_SVG}${S.farm.length + S.trees.length ? `<b>${S.farm.length + S.trees.length}</b>` : ""}</span><span class="lbl">농장</span>`;
     $("openFarm").setAttribute("aria-label", `농장으로 이동, 나무 ${S.farm.length + S.trees.length}그루`);
-    $("book").innerHTML = S.book.length ? `<div class="shelf">${S.book.map(e => `<div class="jar">${fruitIcon(FRUITS[e.fi ?? 0])}<b>${esc(e.fruit)}</b><span>${esc(e.goal)}</span><span>${e.days}일 · ${e.harvested.slice(5).replace("-", ".")}</span></div>`).join("")}</div>`
-      : `<p class="empty">나무를 끝까지 키워 열매를 수확하면 여기에 하나씩 모여요.</p>`;
+    const newBook = S.book.length > (S.bookSeen || 0); // 아직 안 본 수확 기록이 있으면 빨간 점
+    $("openBook").innerHTML = `<span class="disc">${BOOK_ICON}${newBook ? `<b class="dot"></b>` : ""}</span><span class="lbl">도감</span>`;
+    $("openBook").setAttribute("aria-label", `정원 도감, 수확 ${S.book.length}번${newBook ? ", 새 기록 있음" : ""}`);
     bind();
   }
 
@@ -1421,51 +1533,25 @@ body:has(#farmView:not([hidden])) .toast { background: #fff8ea; color: #5b4030; 
     return ads + main;
   }
 
-  function addHabitBtn() {
-    const can = canAddHabit(), full = S.trees.length >= MAX_HABITS;
-    return `<button class="btn-new" id="addHabit" ${can ? "" : "disabled"}>${can ? `<span class="new">NEW</span>` : ""}습관 추가<small>${can ? `${S.trees.length}/${habitSlots()}칸 사용 중` : full ? `최대 ${MAX_HABITS}개` : ""}</small></button>`;
-  }
-
-  function growSheet(t) {
-    if (t.harvested) return `<div class="alert done"><strong>${FRUITS[t.fruit ?? 0].n} 수확 완료!</strong>
-        <p>'${esc(t.goal)}'을 ${t.days}일 동안 지켜 낸 나무예요. 새로 씨앗을 뿌리면 이 나무는 내 농장으로 옮겨져 계속 남아요.</p></div>
-`;
-    const doneToday = t.lastAch === today(), bonusDone = t.lastBonus === today();
-    const wilt = t.wilting ? `<div class="alert ${t.wilting === 2 ? "danger" : "warn"}">
-        <strong>${t.wilting === 2 ? "나무가 많이 시들었어요" : "잎이 시들기 시작했어요"}</strong>
-        <p>${t.wilting === 2 ? "이틀 넘게 목표를 놓쳤어요." : "어제 목표를 놓쳤어요."} 연속 기록은 끊겼지만 XP와 단계는 그대로예요.</p>
-        <button class="btn-sun" id="adNutrient">${ICON.bottle} 광고 보고 영양제 주기${t.streakBefore ? ` · ${t.streakBefore}일 연속 되살리기` : ""}</button>
-        <p class="note">오늘 목표를 달성해도 시듦은 풀려요. 대신 연속 기록은 1일부터예요.</p></div>` : "";
-    return `${wilt}
-      ${doneToday ? `<p class="note">${bonusDone ? "물 주기까지 끝! 내일 또 만나요." : `나무를 ${TAPS_NEEDED}번 톡톡 눌러 물을 주면 +${BONUS_XP} XP`}</p>` : ""}
-      ${ui.editing ? `<input id="editGoal" type="text" maxlength="20" value="${esc(t.goal)}" aria-label="목표 문구 수정">
-        ${ui.err ? `<p class="err">${esc(ui.err)}</p>` : ""}
-        <div class="grid2"><button class="btn-soft" id="saveGoal">문구만 바꾸기</button><button class="btn-line" id="cancelEdit">취소</button></div>
-        <p class="note">문구만 바뀌고 나무는 그대로 자라요.</p>` : ""}
-      ${!ui.editing ? `<div class="grid2"><button class="btn-line" id="edit">목표 문구 수정</button>${addHabitBtn()}</div>` : ""}`;
-  }
-
   function on(id, fn) { const el = $(id); if (el) el.onclick = fn; }
   const noReward = what => { log(`${what} 광고: 끝까지 안 봐서 보상 없음`); toast("광고를 끝까지 봐야 보상을 받을 수 있어요."); };
   function bind() {
+    on("openBook", openBook);
+    const gp = $("gProg"); gp.classList.toggle("peeking", !!peek); gp.onclick = () => { if (!peek) openStages(); }; gp.onkeydown = e => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); gp.click(); } };
     on("gPlant", openAddHabit); // 마-1: 빈 정원 가운데 "씨앗 심기" → 씨앗 심기 창
-    document.querySelectorAll("[data-preset]").forEach(b => b.onclick = () => { ui.preset = b.dataset.preset; ui.err = ""; render(); if (!ui.preset) $("customGoal")?.focus(); });
-    document.querySelectorAll("[data-fruit]").forEach(b => b.onclick = () => { ui.fruit = +b.dataset.fruit; render(); });
-    document.querySelectorAll("#sheet [data-rg]").forEach(b => b.onclick = () => { const g = b.dataset.rg; if (PRESETS.some(p => p[0] === g)) ui.preset = g; else { ui.preset = ""; ui.custom = g; } ui.fruit = +b.dataset.rf; ui.err = ""; render(); });
-    const ci = $("customGoal"); if (ci) ci.oninput = () => ui.custom = ci.value;
     on("sowNew", () => { if (G.sowNew()) { ui.taps = 0; shownGrowth = null; ui.adding = false; toast("나무를 농장으로 옮겼어요. 새 씨앗을 골라 주세요!"); render(); if (canAddHabit()) openPlant(); return; } render(); });
     on("achieve", () => {
       const lv = S.tree.stage;
-      if (G.achieve()) { ui.taps = 0; floatText(`+${GOAL_XP} XP`, W / 2, 190, "#fff6b0"); burst(W / 2, 220, 14, ["#ffe08a", "#9be58a"]); if (S.tree.stage > lv) celebrate(S.tree.stage); }
+      if (G.achieve()) { ui.taps = 0; floatText(`+${GOAL_XP} XP`, W / 2, fxY(), "#fff6b0"); burst(W / 2, fxY(0), 14, ["#ffe08a", "#9be58a"]); if (S.tree.stage > lv) celebrate(S.tree.stage); }
       render();
     });
     on("adNutrient", () => showAd("영양제", ok => {
-      if (ok && G.canNutrient()) { const r = G.nutrient(); burst(W / 2, 220, 30, ["#9be58a", "#ffffff", "#ffe08a"]); toast(r ? `다시 싱싱해졌어요! ${r}일 연속 기록이 돌아왔어요.` : "다시 싱싱해졌어요!"); }
+      if (ok && G.canNutrient()) { const r = G.nutrient(); burst(W / 2, fxY(0), 30, ["#9be58a", "#ffffff", "#ffe08a"]); toast(r ? `다시 싱싱해졌어요! ${r}일 연속 기록이 돌아왔어요.` : "다시 싱싱해졌어요!"); }
       else if (!ok) noReward("영양제");
       render();
     }));
     on("adSun", () => showAd("햇살", ok => {
-      if (ok) { const lv = S.tree.stage, n = G.sunlight(); floatText(`+${n} XP`, W / 2, 190, "#ffe08a"); burst(292, 92, 20, ["#ffd23f", "#fff3b0"]); if (S.tree.stage > lv) celebrate(S.tree.stage); }
+      if (ok) { const lv = S.tree.stage, n = G.sunlight(); floatText(`+${n} XP`, W / 2, fxY(), "#ffe08a"); burst(292, Math.max(92, hudBottom() + 20), 20, ["#ffd23f", "#fff3b0"]); if (S.tree.stage > lv) celebrate(S.tree.stage); }
       else noReward("햇살");
       render();
     }));
@@ -1475,13 +1561,144 @@ body:has(#farmView:not([hidden])) .toast { background: #fff8ea; color: #5b4030; 
     }));
     on("harvest", () => {
       const fr = FRUITS[S.tree.fruit ?? 0];
-      burst(W / 2, 200, 44, ["#ffd23f", "#ffffff", fr.c]);
+      burst(W / 2, fxY(0), 44, ["#ffd23f", "#ffffff", fr.c]);
       const e = G.harvest(); if (e) toast(`${e.fruit} 수확! 도감에 기록하고 재화 ${HARVEST_DECOR}을 받았어요.`); showLevelUp();
       ui.preset = PRESETS[0][0]; render();
     });
-    on("edit", () => { ui.editing = true; ui.err = ""; render(); $("editGoal")?.focus(); });
-    on("cancelEdit", () => { ui.editing = false; ui.err = ""; render(); });
-    on("saveGoal", () => { const e = G.editGoal($("editGoal").value); ui.err = e || ""; if (!e) ui.editing = false; render(); });
+  }
+
+  // 누를 수 있는 것 알리기(2026-12-10, Claude 기본안 · 동찬 확인 전): 처음 한 번만 손가락 + 말풍선. 아무 곳이나 누르면 사라지고 다시 안 나옴(S.tips)
+  // 정원: 목표 카드(습관 목록) → 진행 카드(성장 단계). 농장: 밭(말풍선) → 동물 → 과일 창고(열매가 들어온 뒤)
+  let coachEl = null, coachT = 0;
+  function coach(id, r, text) { // r = 화면 좌표 사각형(가운데 아래를 가리킴)
+    if (!r || coachEl) return false;
+    S.tips = S.tips || {}; S.tips[id] = 1; save();
+    const el = coachEl = document.createElement("div"); el.className = "coach"; el.setAttribute("role", "status");
+    const x = Math.max(70, Math.min(innerWidth - 70, (r.left + r.right) / 2)), up = r.bottom > innerHeight * .62; // 아래쪽이면 위에서 가리킴
+    el.style.left = x + "px"; el.style.top = (up ? r.top - 8 : r.bottom + 4) + "px"; el.classList.toggle("up", up);
+    el.innerHTML = `<span class="coach-f">👆</span><span class="coach-b">${esc(text)}</span>`;
+    document.body.appendChild(el);
+    const done = () => { if (coachEl !== el) return; coachEl = null; el.classList.add("bye"); setTimeout(() => el.remove(), 250); removeEventListener("pointerdown", done, true); removeEventListener("keydown", done, true); setTimeout(maybeCoach, 1600); }; // 다음 안내는 잠깐 쉬었다가
+    setTimeout(() => { addEventListener("pointerdown", done, true); addEventListener("keydown", done, true); }, 300);
+    setTimeout(done, 7000);
+    return true;
+  }
+  const modalOpen = () => !!document.querySelector(".lvup, .g-menu:not([hidden]), .overlay, .shop.open") || !$("devPanel").hidden;
+  function maybeCoach() {
+    clearTimeout(coachT); coachT = setTimeout(() => {
+      if (coachEl || modalOpen()) return; const tips = S.tips || {};
+      if ($("farmView").hidden) {
+        if (!S.tree || peek) return;
+        if (!tips.goal) coach("goal", $("goalCard").getBoundingClientRect(), "눌러서 내 습관 목록을 열어요");
+        else if (!tips.prog && !$("gProg").hidden) coach("prog", $("gProg").getBoundingClientRect(), "눌러서 성장 단계를 볼 수 있어요");
+        return;
+      }
+      const cr = $("farmCanvas").getBoundingClientRect(), vis = (x, y) => { const X = cr.left + x, Y = cr.top + y; return X > 20 && X < innerWidth - 20 && Y > 90 && Y < innerHeight - 170; };
+      const box = (l, t, r, b) => ({ left: cr.left + l, top: cr.top + t, right: cr.left + r, bottom: cr.top + b });
+      const plot = (FARM.plots || []).find(p => !p.it.empty && vis(p.x, p.y - 40)) || (FARM.plots || []).find(p => vis(p.x, p.y - 40));
+      const pet = (FARM.pets || []).find(q => vis(q.x, q.y - 20));
+      if (!tips.field && plot) coach("field", box(plot.x - 30, plot.y - 90, plot.x + 30, plot.y - 10), "밭을 누르면 나무 이야기가 보여요");
+      else if (!tips.pet && pet) coach("pet", box(pet.x - 15, pet.y - 40, pet.x + 15, pet.y), "동물을 눌러 보세요");
+      else if (!tips.store && bagTotal() > 0 && FARM.store) { const R = FARM.store; coach("store", box(R.l, R.t, R.r, R.b), "동물이 모아 온 열매는 과일 창고에 있어요"); }
+    }, 900);
+  }
+
+  // 마-4(2026-12-10): 정원 도감 창. 아래 버튼 줄 "농장" 옆 "도감" → "나의 습관"과 같은 퀘스트 창 모양
+  // 위: 열매 5종 모음(수확 횟수, 아직이면 흐리게) / 아래: 수확 기록 목록(최근 것부터, 목록만 스크롤)
+  const BOOK_ICON = `<svg viewBox="0 0 48 48" aria-hidden="true"><path d="M7 11c6-3 12-3 17 1v28c-5-4-11-4-17-1z" fill="#fff8ea" stroke="#5b4030" stroke-width="2.4" stroke-linejoin="round"/><path d="M41 11c-6-3-12-3-17 1v28c5-4 11-4 17-1z" fill="#fff8ea" stroke="#5b4030" stroke-width="2.4" stroke-linejoin="round"/><path d="M5 14v28c7-3 13-2 19 1 6-3 12-4 19-1V14" fill="none" stroke="#5b4030" stroke-width="2.6" stroke-linejoin="round"/><circle cx="15.5" cy="22" r="4.6" fill="#e2483d" stroke="#5b4030" stroke-width="1.8"/><path d="M15.5 17.5c.4-1.6 1.6-2.6 3-2.8" fill="none" stroke="#5b4030" stroke-width="1.6" stroke-linecap="round"/><path d="M28 19h8M28 24h8M28 29h6M11 31h8" stroke="#c9a77c" stroke-width="2" stroke-linecap="round"/></svg>`;
+  function openBook() {
+    const el = document.createElement("div"); el.className = "g-menu book-menu"; el.setAttribute("role", "dialog"); el.setAttribute("aria-modal", "true"); el.setAttribute("aria-label", "정원 도감");
+    const cnt = FRUITS.map((_, i) => S.book.filter(e => (e.fi ?? 0) === i).length);
+    const kinds = cnt.filter(n => n).length, md = d => (d || "").slice(5).replace("-", ".");
+    const seen = S.bookSeen || 0, fresh = S.book.length - seen; // book은 최근 것이 앞(unshift)
+    el.innerHTML = `<div class="gm-card"><div class="gm-title">정원 도감</div><button class="gm-close" aria-label="닫기">✕</button>
+      <p class="gm-sum">수확 <b>${S.book.length}번</b> · 모은 열매 <b>${kinds}/${FRUITS.length}가지</b> · 재화 ${S.decor}</p>
+      <div class="bk-fruits">${FRUITS.map((f, i) => `<div class="${cnt[i] ? "" : "none"}">${fruitIcon(f)}<span>${f.n}</span><b>${cnt[i] ? `${cnt[i]}번` : "아직"}</b></div>`).join("")}</div>
+      <div class="gm-list bk-list">${S.book.length ? S.book.map((e, i) => `<div class="bk-row">${fruitIcon(FRUITS[e.fi ?? 0])}<span class="gm-t"><b>${esc(e.goal)}</b><small>${esc(e.fruit)} · ${e.days}일 · ${md(e.planted)} 심음 → ${md(e.harvested)} 수확</small></span>${i < fresh ? `<i class="ok">NEW</i>` : ""}</div>`).join("")
+        : `<p class="bk-empty">나무를 끝까지 키워 열매를 수확하면<br>여기에 하나씩 기록돼요.</p>`}</div>
+      <div class="gm-foot"><button class="gm-add bk-ok">닫기</button></div></div>`;
+    const back = document.activeElement; // 닫으면 누른 버튼으로 포커스 돌려줌(키보드·화면 읽기)
+    const close = () => { removeEventListener("keydown", esc_, true); el.remove(); document.body.classList.remove("menu-open"); back?.focus?.(); };
+    const esc_ = e => { if (e.key === "Escape") { e.stopPropagation(); close(); } };
+    el.querySelector(".gm-close").onclick = close; el.querySelector(".bk-ok").onclick = close;
+    el.onclick = e => { if (e.target === el) close(); };
+    addEventListener("keydown", esc_, true);
+    document.body.appendChild(el); document.body.classList.add("menu-open"); el.querySelector(".gm-close").focus();
+    if (fresh > 0) { S.bookSeen = S.book.length; render(); } // 연 순간 본 것으로 → 빨간 점 사라짐(목록의 NEW는 이번 창에서만)
+  }
+
+  // 마-5(2026-12-10): 진행 카드를 누르면 다섯 단계 그림·조건 창. 줄을 누르면 그 단계를 정원에서 크게 미리보기(예전 단계 미리보기와 같음)
+  function openStages() {
+    const t = S.tree; if (!t) return;
+    const el = document.createElement("div"); el.className = "g-menu"; el.setAttribute("role", "dialog"); el.setAttribute("aria-modal", "true"); el.setAttribute("aria-label", "성장 단계");
+    const now = t.harvested ? 5 : t.stage, fr = FRUITS[t.fruit ?? 0].n;
+    const row = (n, i) => { const done = i < now || (i === 4 && t.harvested), cur = i === now, lock = i > now;
+      const cond = i ? `XP ${MIN_XP[i]} + 달성 ${MIN_DAYS[i]}일` : "씨앗을 심은 날";
+      // 상태는 카드 오른쪽 위 뱃지(2026-12-10 동찬), 남은 단계만 아래에 진행 숫자
+      const [bk, bt] = done ? ["done", "✓ 지났어요"] : cur ? (i < 4 ? ["cur", "지금 여기"] : ["ripe", "수확 가능"]) : [null, "남은 단계"]; // 남은 단계는 뱃지 없음(2026-12-10 동찬)
+      const left = lock ? `<span class="st-c">XP ${Math.min(t.xp, MIN_XP[i])}/${MIN_XP[i]} · 달성 ${Math.min(t.days, MIN_DAYS[i])}/${MIN_DAYS[i]}일</span>` : "";
+      return `<button class="st-row ${cur ? "now" : ""} ${lock ? "lock" : ""}" data-st="${i}" aria-pressed="false" aria-label="${n} 그림 보기, ${bt}"><canvas></canvas><span class="gm-t"><b>${i + 1}. ${n}</b><small>${cond}</small>${left}</span>${bk ? `<span class="st-badge ${bk}">${bt}</span>` : ""}</button>`; };
+    el.innerHTML = `<div class="gm-card"><div class="gm-title">${fr} 나무 성장 단계</div>
+      <p class="gm-sum">지금 <b>${t.harvested ? "수확 완료" : STAGES[t.stage]}</b> · XP ${t.xp} · 달성 ${t.days}일</p>
+      <div class="st-big"><canvas></canvas><div><b class="st-bn"></b><small class="st-bd"></small></div></div>
+      <div class="gm-list">${STAGES.map(row).join("")}</div>
+      <p class="gm-sum" style="margin:8px 0 0">XP와 달성 일수를 <b>둘 다</b> 채워야 다음 단계예요. 줄을 누르면 위 그림이 바뀌어요.</p>
+      <div class="gm-foot"><button class="gm-add st-ok">닫기</button></div></div>`;
+    const back = document.activeElement; // 닫으면 누른 버튼으로 포커스 돌려줌(키보드·화면 읽기)
+    const close = () => { removeEventListener("keydown", esc_, true); el.remove(); document.body.classList.remove("menu-open"); back?.focus?.(); };
+    const esc_ = e => { if (e.key === "Escape") { e.stopPropagation(); close(); } };
+    el.querySelector(".st-ok").onclick = close; // ✕는 없앰, 아래 "닫기"만(2026-12-10 동찬)
+    el.onclick = e => { if (e.target === el) close(); };
+    addEventListener("keydown", esc_, true);
+    document.body.appendChild(el); document.body.classList.add("menu-open"); el.querySelector(".st-ok").focus();
+    // 2026-12-10 동찬: 줄을 누르면 정원 화면으로 넘어가지 않고, 팝업 위쪽 큰 그림만 그 단계로 바뀜(고른 줄은 진하게)
+    const mine = i => i === t.stage && !t.harvested ? t : null;
+    const show = i => {
+      drawThumb(el.querySelector(".st-big canvas"), i, mine(i), true);
+      el.querySelector(".st-bn").textContent = `${i + 1}. ${STAGES[i]}${mine(i) ? " · 지금 내 나무" : ""}`;
+      el.querySelector(".st-bd").textContent = STAGE_DESC[i];
+      el.querySelectorAll("[data-st]").forEach(b => { const on = +b.dataset.st === i; b.classList.toggle("sel", on); b.setAttribute("aria-pressed", on); });
+    };
+    el.querySelectorAll("[data-st]").forEach(b => {
+      const i = +b.dataset.st; drawThumb(b.querySelector("canvas"), i, mine(i), true);
+      b.onclick = () => show(i);
+    });
+    show(Math.min(4, now));
+  }
+
+  // 마-2(2026-12-10): 목표 문구 수정 창. "나의 습관" 팝업의 고른 줄 ✏ → 이 창(팝업 위에 뜸). 진행도는 그대로
+  function openEditGoal() {
+    const t = S.tree; if (!t || t.harvested) return;
+    const el = document.createElement("div"); el.className = "lvup"; el.setAttribute("role", "dialog"); el.setAttribute("aria-modal", "true"); el.setAttribute("aria-label", "목표 문구 수정");
+    let val = t.goal, err = "";
+    const draw = () => {
+      el.innerHTML = `<div class="lvup-card edit-card"><b>목표 문구 수정</b>
+        <p class="edit-who">${fruitIcon(FRUITS[t.fruit ?? 0])}${FRUITS[t.fruit ?? 0].n} 나무 · ${STAGES[t.stage]} · ${t.days}일째</p>
+        <input id="egGoal" type="text" maxlength="20" value="${esc(val)}" placeholder="2~20자" aria-label="새 목표 문구">
+        ${err ? `<p class="err">${esc(err)}</p>` : ""}
+        <div class="presets">${PRESETS.filter(([p]) => p !== t.goal).map(([p, ic]) => `<button data-eg="${esc(p)}">${ICON[ic]}${esc(p)}</button>`).join("")}</div>
+        <p class="note">문구만 바뀌고 나무·XP·연속 기록은 그대로예요.</p>
+        <button class="fh-btn" id="egSave">문구 바꾸기</button>
+        <button class="fh-btn ghost" id="egCancel">취소</button></div>`;
+      const inp = el.querySelector("#egGoal");
+      inp.oninput = () => val = inp.value;
+      inp.onkeydown = e => { if (e.key === "Enter") save(); };
+      el.querySelectorAll("[data-eg]").forEach(b => b.onclick = () => { val = b.dataset.eg; err = ""; draw(); el.querySelector("#egGoal").focus(); });
+      el.querySelector("#egSave").onclick = save;
+      el.querySelector("#egCancel").onclick = close;
+    };
+    const save = () => {
+      if (val.trim() === t.goal) { close(); return; }
+      const e = G.editGoal(val); if (e) { err = e; draw(); el.querySelector("#egGoal").focus(); return; }
+      close(); render(); toast("목표 문구를 바꿨어요. 나무는 그대로 자라요!");
+    };
+    const back = document.activeElement;
+    const close = () => { removeEventListener("keydown", esc_, true); el.remove(); back?.focus?.(); };
+    const esc_ = e => { if (e.key === "Escape") { e.stopPropagation(); close(); } };
+    draw(); document.body.appendChild(el); requestAnimationFrame(() => el.classList.add("on"));
+    addEventListener("keydown", esc_, true);
+    el.onclick = e => { if (e.target === el) close(); };
+    const inp = el.querySelector("#egGoal"); inp.focus(); inp.select();
   }
 
   // 가짜 보상형 광고: 끝까지(3초) 봐야 보상. 토스 userEarnedReward와 같은 규칙.
@@ -1569,6 +1786,8 @@ body:has(#farmView:not([hidden])) .toast { background: #fff8ea; color: #5b4030; 
   $("testHour").innerHTML = `<option value="">실제 시간</option>` + Array.from({ length: 24 }, (_, h) => `<option value="${h}">${String(h).padStart(2, "0")}시 ${h >= NIGHT_FROM || h < NIGHT_TO ? "🌙 밤" : "☀️ 낮"}</option>`).join("");
   $("testHour").value = testHour;
   $("fhHour").innerHTML = $("testHour").innerHTML; $("fhHour").value = testHour; // 농장 날짜도 정원과 같은 시간 고르기
+  $("devOpen").onclick = () => { const p = $("devPanel"); p.hidden = !p.hidden; };
+  $("devClose").onclick = () => { $("devPanel").hidden = true; };
   const applyMode = (redraw = true) => {
     $("modeTest").setAttribute("aria-pressed", testing()); $("modeReal").setAttribute("aria-pressed", !testing());
     $("toolsFold").hidden = !testing();
@@ -1586,14 +1805,14 @@ body:has(#farmView:not([hidden])) .toast { background: #fff8ea; color: #5b4030; 
   const peekTree = () => ({ seed: S.tree?.seed ?? 20261204, fruit: S.tree?.fruit ?? 0, stage: peek.stage, wilting: peekWilt,
     xp: MIN_XP[peek.stage] + (peek.stage < 4 ? Math.round((MIN_XP[peek.stage + 1] - MIN_XP[peek.stage]) * .6) : 0),
     days: MIN_DAYS[peek.stage] + (peek.stage < 4 ? Math.round((MIN_DAYS[peek.stage + 1] - MIN_DAYS[peek.stage]) * .6) : 0) });
-  function drawThumb(c, stage, tree) {
+  function drawThumb(c, stage, tree, zoom) {
     const r = c.getBoundingClientRect(), dpr = Math.min(2, devicePixelRatio || 1);
     c.width = Math.max(1, Math.round(r.width * dpr)); c.height = Math.max(1, Math.round(r.height * dpr));
     const keep = ctx, keepPeek = peek, keepWilt = peekWilt; ctx = c.getContext("2d"); peek = { stage };
     const keepStyle = curStyle;
     if (tree) peekWilt = 0;
     const t = tree || peekTree(), g = growthOf(t); curStyle = styleOf(t);
-    const k = c.width / W; ctx.setTransform(k, 0, 0, k, 0, -60 * k); // 정원 아래쪽 정사각형만
+    const k = c.width / (zoom ? 200 : W); ctx.setTransform(k, 0, 0, k, zoom ? -(W / 2 - 100) * k : 0, -(GROUND - (zoom ? 172 : 290)) * k); // 땅 둘레 정사각형만(정원 세로가 화면 비율대로 바뀌어도 나무가 보이게, 2026-12-10)
     drawSky(peekWilt / 2); drawLand(peekWilt / 2);
     if (g < 1) drawSeed(g); else if (g < 2) drawSprout(g, peekWilt); else drawTree(t, g, peekWilt);
     ctx = keep; peek = keepPeek; curStyle = keepStyle; peekWilt = keepWilt;
@@ -1604,7 +1823,7 @@ body:has(#farmView:not([hidden])) .toast { background: #fff8ea; color: #5b4030; 
     $("stageList").innerHTML = STAGES.map((n, i) => `<button data-stage="${i}" class="${i === mine ? "mine" : ""}" aria-pressed="${peek?.stage === i}"><canvas></canvas><b>${n}</b><span>${i ? MIN_DAYS[i] + "일+" : "시작"}</span></button>`).join("");
     document.querySelectorAll("[data-stage]").forEach(b => {
       drawThumb(b.querySelector("canvas"), +b.dataset.stage);
-      b.onclick = () => { peek = { stage: +b.dataset.stage }; shownGrowth = null; renderHud(); renderStages(); $("stage").scrollIntoView({ behavior: reduce ? "auto" : "smooth", block: "start" }); };
+      b.onclick = () => { $("devPanel").hidden = true; peek = { stage: +b.dataset.stage }; shownGrowth = null; renderHud(); renderStages(); $("stage").scrollIntoView({ behavior: reduce ? "auto" : "smooth", block: "start" }); };
     });
     document.querySelectorAll("[data-wilt]").forEach(b => {
       b.setAttribute("aria-pressed", String(+b.dataset.wilt === peekWilt));
@@ -1612,12 +1831,12 @@ body:has(#farmView:not([hidden])) .toast { background: #fff8ea; color: #5b4030; 
     });
   }
   const baseRender = render;
-  render = function () { baseRender(); renderStages(); };
+  render = function () { baseRender(); renderStages(); maybeCoach(); };
 
   // ───────── 농장 화면 (비스듬히 내려다본 울타리 마당, 좌우 스크롤) ─────────
   // 수확한 나무가 한 칸씩 늘어나고, 맨 끝에 다음 나무 자리(빈 밭) 1칸. 아무것도 없으면 빈 밭 1칸만.
   const FARM = { DX: 188, SX: 0, TOP_W: .70, FAR_S: .86, DY: 196, TREE_H: 128, TREE_W: 150, plots: [] };
-  const spriteCache = {};
+  const spriteCache = {}, SPRITE_GROUND = 352;
   // full: 다 자란 모습(크기 기준용). 아니면 지금 단계 모습 그대로 (씨앗·새싹·어린 나무…)
   function treeSprite(t, full) {
     const g = full || t.harvested ? 4.99 : growthOf(t), w = full || t.harvested ? 0 : (t.wilting || 0) / 2;
@@ -1625,19 +1844,22 @@ body:has(#farmView:not([hidden])) .toast { background: #fff8ea; color: #5b4030; 
     const k = `${t.seed}-${t.fruit ?? 0}-${t.harvested ? 1 : 0}-${full ? "F" : g.toFixed(2)}-${w}-${rg}`;
     if (spriteCache[k]) return spriteCache[k];
     const c = document.createElement("canvas"); c.width = 720; c.height = 900;
+    // 농장 그림판은 세로 450 고정 → 땅 높이도 예전 값(352)으로 고정해서 그림. 정원 GROUND는 화면 비율대로 바뀌어서(2026-12-09)
+    // 키 큰 화면에선 씨앗·둔덕이 그림판 아래로 빠져 잘렸음(2026-12-10 동찬 "씨앗이 깨짐")
+    const kG = GROUND, kP = plantTop; GROUND = SPRITE_GROUND;
     const keep = ctx, ks = curStyle, kc = treeCache; ctx = c.getContext("2d"); ctx.setTransform(2, 0, 0, 2, 0, 0);
     curStyle = styleOf(t); treeCache = { seed: null };
     const tt = full ? { ...t, stage: 4, harvested: true } : rg >= FARM_FRUIT_MAX ? { ...t, stage: 4, harvested: null } : t; // 다 차면 수확 가능 그림
     if (g < 1) drawSeed(g); else if (g < 2) drawSprout(g, w); else drawTree(tt, g, w);
-    ctx = keep; curStyle = ks; treeCache = kc;
+    ctx = keep; curStyle = ks; treeCache = kc; GROUND = kG; plantTop = kP;
     const d = c.getContext("2d").getImageData(0, 0, c.width, c.height).data;
     let top = c.height, l = c.width, r = 0;
     for (let y = 0; y < c.height; y += 2) for (let x = 0; x < c.width; x += 2) if (d[(y * c.width + x) * 4 + 3] > 20) { if (y < top) top = y; if (x < l) l = x; if (x > r) r = x; }
     if (rg > 0 && rg < FARM_FRUIT_MAX) { // 1~2개: 수확 후 나무 잎 위에 열매를 하나씩 (자리는 나무 크기 비율로 고정)
-      const keep2 = ctx; ctx = c.getContext("2d"); ctx.setTransform(1, 0, 0, 1, 0, 0); const h = (GROUND - 6) * 2 - top, wd = r - l;
+      const keep2 = ctx; ctx = c.getContext("2d"); ctx.setTransform(1, 0, 0, 1, 0, 0); const h = (SPRITE_GROUND - 6) * 2 - top, wd = r - l;
       [[.36, .3], [.64, .38]].slice(0, rg).forEach(([fx, fy]) => fruit(l + wd * fx, top + h * fy, Math.max(22, wd * .07), FRUITS[t.fruit ?? 0], 0));
       ctx = keep2; }
-    return spriteCache[k] = { c, top, l, r, bx: 360, by: (GROUND - 6) * 2 };
+    return spriteCache[k] = { c, top, l, r, bx: 360, by: (SPRITE_GROUND - 6) * 2 };
   }
   // 칸 순서: 첫 칸 주위로 하나씩 (뒤/앞 두 줄, 좌우로 번갈아 넓어짐)
   function farmCell(i) {
@@ -1767,7 +1989,8 @@ body:has(#farmView:not([hidden])) .toast { background: #fff8ea; color: #5b4030; 
           const [px, py] = isoP(z.x0 + 1.5 + (j % cols) * PLOT_GAP, z.y0 + 1.5 + Math.floor(j / cols) * PLOT_GAP);
           FARM.plots.push({ x: px, y: py, it: e, k: 1, zi: i });
           const ref = treeSprite(e.t, true), sp = treeSprite(e.t), s = .82 * Math.min(FARM.TREE_H / (ref.by - ref.top), FARM.TREE_W / (ref.r - ref.l));
-          add(py + 6, () => { shadow(px, py + 7, 38, 12, .22); g.drawImage(sp.c, px - sp.bx * s, py + 6 - sp.by * s, 720 * s, 900 * s); });
+          const up = 18; // 밭 안 둔덕(씨앗·새싹·나무 모두)을 조금 위로(2026-12-10 동찬: 앞 울타리에 너무 붙어 보임)
+          add(py + 6, () => { shadow(px, py + 7 - up, 38, 12, .22); g.drawImage(sp.c, px - sp.bx * s, py + 6 - up - sp.by * s, 720 * s, 900 * s); });
         });
         const last = it.trees[n - 1], t = last.t, growing = last.growing && !t.harvested, done = it.trees.filter(e => e.t.harvested).length;
         const ripe = it.trees.filter(e => !e.growing && (e.t.regrow || 0) >= FARM_FRUIT_MAX).map(e => e.t); FARM.ripe[i] = ripe; // 딸 수 있는 농장 나무
@@ -1808,7 +2031,8 @@ body:has(#farmView:not([hidden])) .toast { background: #fff8ea; color: #5b4030; 
       add(sy, () => { shadow(sx, sy + 1, 10, 3);
         g.fillStyle = C.woodDk; g.strokeStyle = C.ink; g.lineWidth = 1.3; g.beginPath(); g.rect(sx - 2.5, sy - 24, 5, 24); g.fill(); g.stroke();
         g.fillStyle = "#e9c48f"; g.beginPath(); g.roundRect(sx - 33, sy - 46, 66, 24, 5); g.fill(); g.stroke();
-        g.fillStyle = C.ink; g.font = "400 14px Jua, sans-serif"; g.textAlign = "center"; g.textBaseline = "middle"; g.fillText("과일 창고", sx, sy - 33.5); });
+        g.fillStyle = C.ink; g.font = "400 14px Jua, sans-serif"; g.textAlign = "center"; g.textBaseline = "middle"; g.fillText("과일 창고", sx, sy - 33.5);
+        if (bagTotal() > (S.bagSeen || 0)) { g.fillStyle = "#e2483d"; g.strokeStyle = "#fff8ea"; g.lineWidth = 2; g.beginPath(); g.arc(sx + 31, sy - 46, 6, 0, 7); g.fill(); g.stroke(); } }); // 새 열매가 들어오면 빨간 점(창고를 열면 사라짐)
       FARM.storeSign = { l: sx - 34, r: sx + 34, t: sy - 47, b: sy }; }
     // 우편함 (첫 밭 옆 오솔길 쪽)
     { const [x, y] = isoP(zones[0].x1 + 1.1, zones[0].y1 + 1.4); add(y, () => { shadow(x + 3, y + 1, 14, 4.5);
@@ -2455,12 +2679,12 @@ body:has(#farmView:not([hidden])) .toast { background: #fff8ea; color: #5b4030; 
   }
   function openFarm() {
     peek = null;
-    $("farmView").hidden = false; document.body.style.overflow = "hidden"; document.body.classList.add("on-farm");
+    $("farmView").hidden = false; document.body.style.overflow = "hidden"; document.body.classList.add("on-farm"); $("devPanel").hidden = true;
     try { if (!history.state?.farm) history.pushState({ farm: 1 }, ""); } catch {} // 휴대폰 뒤로가기 = 정원으로
     farmHud();
     drawFarm(); const sc = $("farmScroll");
     sc.scrollTop = 0; sc.scrollLeft = FARM.side; // 맨 위, 좌우 가운데부터
-    farmArrows();
+    farmArrows(); maybeCoach();
     const all = [...S.farm, ...S.trees];
     $("farmScroll").setAttribute("aria-label", `내 농장: ${all.length ? all.map(t => `${t.goal}(${FRUITS[t.fruit ?? 0].n} ${t.days}일)`).join(", ") : "아직 나무가 없어요"}`);
   }

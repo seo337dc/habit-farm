@@ -1,4 +1,6 @@
 using MiniGarden.Bridge.Ads;
+using MiniGarden.Bridge.Storage;
+using MiniGarden.FruitHabit.Presentation.Save;
 using MiniGarden.Core.Time;
 using MiniGarden.FruitHabit.Domain;
 using MiniGarden.FruitHabit.Logic;
@@ -7,7 +9,8 @@ using UnityEngine;
 namespace MiniGarden.FruitHabit.Presentation.DebugTools
 {
     /// 로직 확인용 임시 화면. 아무 씬에서나 Play를 누르면 자동으로 뜸.
-    /// 저장 기능 전이라 Play를 멈추면 초기화됨.
+    /// 저장(2026-12-10): 시작할 때 불러오고, 버튼을 누를 때마다·앱이 멈출 때 저장(PlayerPrefs, 토스 SDK가 있으면 토스 저장소).
+    /// "하루 넘기기"로 넘긴 날짜는 저장 안 함(테스트용).
     public sealed class FruitHabitDebugPanel : MonoBehaviour
     {
         OffsetClock clock;
@@ -18,6 +21,8 @@ namespace MiniGarden.FruitHabit.Presentation.DebugTools
         int fruitIndex;
         string log = "";
         Vector2 scroll;
+        SaveSystem saves;
+        bool loaded;
 
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.AfterSceneLoad)]
         static void AutoCreate()
@@ -28,12 +33,28 @@ namespace MiniGarden.FruitHabit.Presentation.DebugTools
             go.AddComponent<FruitHabitDebugPanel>();
         }
 
-        void Awake() => ResetGame();
+        void Awake()
+        {
+#if APPS_IN_TOSS_SDK
+            ISaveStore store = new MiniGarden.Bridge.Toss.TossSaveStore();
+#else
+            ISaveStore store = new PlayerPrefsSaveStore();
+#endif
+            saves = new SaveSystem(store, new JsonUtilitySaveCodec());
+            StartGame(new SaveData());
+            saves.Load((data, result) => { StartGame(data); loaded = true; Log($"불러오기: {result}"); });
+        }
 
         void ResetGame()
         {
+            saves.Clear();
+            StartGame(new SaveData());
+        }
+
+        void StartGame(SaveData data)
+        {
             clock = new OffsetClock();
-            habit = new HabitService(new SaveData(), clock);
+            habit = new HabitService(data, clock);
             ads = new MockRewardAdService();
             rewards = new RewardAdController(habit, ads);
             log = "";
@@ -101,7 +122,11 @@ namespace MiniGarden.FruitHabit.Presentation.DebugTools
 
             GUILayout.EndScrollView();
             GUILayout.EndArea();
+            if (loaded && GUI.changed) saves.Save(habit.Data); // 버튼을 누르면 저장(바뀐 게 없으면 안 씀)
         }
+
+        void OnApplicationPause(bool paused) { if (paused && loaded) saves.Save(habit.Data); }
+        void OnApplicationQuit() { if (loaded) saves.Save(habit.Data); }
 
         static bool Btn(string label) => GUILayout.Button(label, GUILayout.Height(44));
     }

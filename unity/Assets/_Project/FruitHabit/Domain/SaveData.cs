@@ -44,7 +44,7 @@ namespace MiniGarden.FruitHabit.Domain
     [Serializable]
     public class SaveData
     {
-        public int schemaVersion = 2;            // 2: 여러 습관(growingTrees)으로 바뀜
+        public int schemaVersion = 3;            // 2: 여러 습관(growingTrees), 3: 레벨·열린 집·열매 보관함(SaveSystem.CurrentSchema)
         public List<TreeProgress> growingTrees = new List<TreeProgress>(); // 정원에서 키우는 나무들 (수확 후 아직 안 옮긴 나무 포함)
         public string selectedTreeId;            // 화면에서 고른 나무
         public List<TreeProgress> farmTrees = new List<TreeProgress>(); // 수확 후에도 농장에 남는 나무들
