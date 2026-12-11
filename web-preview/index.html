@@ -575,7 +575,7 @@ body:has(#farmView:not([hidden])) .toast { background: #fff8ea; color: #5b4030; 
 
 <script>
 (() => {
-  // ───────── 규칙 (Unity C# GrowthRules / HabitService와 동일) ─────────
+  // ───────── 규칙 (게임 규칙은 여기 한 곳) ─────────
   const GOAL_XP = 100, BONUS_XP = 20, SUN_MIN = 50, SUN_MAX = 80, HARVEST_DECOR = 100, DECOR_AD = 30;
   const MIN_XP = [0, 100, 300, 500, 700], MIN_DAYS = [0, 1, 3, 5, 7]; // 2026-12-04: 수확까지 7일(일주일)
   const STAGES = ["씨앗", "새싹", "어린 나무", "꽃봉오리", "수확 가능"];
@@ -737,7 +737,7 @@ body:has(#farmView:not([hidden])) .toast { background: #fff8ea; color: #5b4030; 
   const firstFreeFruit = () => { const i = FRUITS.findIndex((_, f) => !fruitInUse(f)); return i < 0 ? 0 : i; };
   const habitSlots = () => MAX_HABITS; // 처음부터 최대(열매 수)까지 자유롭게 추가 (2026-12-04 동찬 결정)
   const canAddHabit = () => S.trees.length < habitSlots();
-  // 등록할 수 있는 습관 종류(목표+열매) 수 (2026-12-09 동찬): 처음 5가지, 다 차면 레벨 업 전까지 새 습관 금지. 예전 습관 다시 심기는 됨. 레벨 업마다 +1(임시). C# GrowthRules.HabitKindLimit
+  // 등록할 수 있는 습관 종류(목표+열매) 수 (2026-12-09 동찬): 처음 5가지, 다 차면 레벨 업 전까지 새 습관 금지. 예전 습관 다시 심기는 됨. 레벨 업마다 +1(임시).
   const HABIT_KINDS_START = 5, HABIT_KINDS_PER_LEVEL = 1;
   const hKey = (goal, fruit) => `${(goal || "").trim()}|${fruit ?? 0}`;
   const habitKinds = () => new Set([...S.farm, ...S.trees].map(t => hKey(t.goal, t.fruit))).size;
@@ -803,7 +803,7 @@ body:has(#farmView:not([hidden])) .toast { background: #fff8ea; color: #5b4030; 
       const t = S.tree; if (!t) return "고른 나무가 없어요.";
       if (t.harvested) return "수확한 나무는 문구를 바꿀 수 없어요.";
       if (!validGoal(goal)) return "목표는 2~20자로 적어 주세요.";
-      // 문구를 바꾸면 습관 종류(목표+열매)가 바뀜 → 새 종류가 늘어나는데 이미 다 찼으면 막음 (C# EditGoalText와 같음)
+      // 문구를 바꾸면 습관 종류(목표+열매)가 바뀜 → 새 종류가 늘어나는데 이미 다 찼으면 막음
       const keys = new Set([...S.farm, ...S.trees].map(x => x === t ? hKey(goal, t.fruit) : hKey(x.goal, x.fruit)));
       if (keys.size > habitKinds() && keys.size > habitKindLimit()) return `새 습관은 레벨이 오르면 더 등록할 수 있어요(${habitKinds()}/${habitKindLimit()}). 예전에 등록한 문구로는 바꿀 수 있어요.`;
       t.goal = goal.trim(); log(`목표 문구 수정: ${goal.trim()}`); return null;

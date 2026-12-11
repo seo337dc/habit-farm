@@ -22,7 +22,7 @@ description: habit farm 농장 화면의 그림(집·우체통·우물·창고·
 - 그림 상수: `XXX_SVG`(따라 그린 path 문자열), `XXX_VB`(viewBox: 그림을 감싸는 [x, y, w, h]), 기준점 `XXX_BASE`(땅에 닿는 점), 크기 `XXX_K`, `XXX_IMG = new Image()`(svg data URL). 예: `MAIL_*`(우체통), `FIELD_*`(빈 밭), `WELL_*`(우물), `HOUSE_ART`(집).
 - `drawFarm` 안에서 `add(y, () => …)`로 그리면 y 순서로 동물·울타리와 겹침이 맞춰짐. 땅에 까는 그림은 `add(-1e6, …)`.
 - 마름모 땅(밭 등)에 맞출 땐 그림의 윗면 꼭짓점 3개를 `isoP(...)` 꼭짓점 3개에 맞추는 변환(`g.transform`)을 씀(빈 밭 `FIELD_L/T/B` 참고).
-- 동물이 피해 가야 하면 `ISO_*` 구역과 `busy`/`blocks`에 넣는다. C# `FarmLayout`에도 같은 자리가 있으면 같이 고친다.
+- 동물이 피해 가야 하면 `ISO_*` 구역과 `busy`/`blocks`에 넣는다.
 
 ## 3. 크기·위치 바꾸기
 - **건물은 모두 같은 크기 배율**(2026-12-09 동찬): 집 4채·레벨로 열린 집·과일 창고 등 **건물**은 `BUILDING_GROW` 하나로 같이 키우고 줄인다. 한 건물만 따로 키우지 말 것.
