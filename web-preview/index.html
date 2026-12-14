@@ -453,6 +453,8 @@ body.on-farm .app { display: none; }
 .shop-cat { margin: 14px 2px 8px; font-family: var(--font-display); font-weight: 400; font-size: 16px; } .shop-cat:first-child { margin-top: 2px; }
 .deco-pic { position: relative; width: 100%; aspect-ratio: 16 / 10; border-radius: 12px; background: linear-gradient(#bfe6f6, #fdf1cf); display: grid; place-items: center; font-size: 40px; }
 .deco-pic span { position: absolute; right: 6px; bottom: 5px; font-size: 10px; color: #8a7360; background: rgba(255,248,234,.85); padding: 1px 6px; border-radius: 999px; }
+.deco-pic .pic-tag { right: auto; bottom: auto; font-size: 10.5px; padding: 2px 7px; background: #5b8f3a; color: #fff; }
+.deco-pic .pic-tag.up { background: #c98a1b; }
 .shop-item.locked img { filter: grayscale(.85) brightness(1.05); opacity: .6; }
 .shop-item.locked b, .shop-item.locked small { color: var(--muted); }
 /* 농장 스타일(크림 바탕 + 갈색 테두리)로 맞춤: 상점·토스트·씨앗 심기 창 (2026-12-09 동찬) */
@@ -605,7 +607,7 @@ body:has(#farmView:not([hidden])) .toast { background: #fff8ea; color: #5b4030; 
   </div>
   <button class="fhud fh-plant" id="fhPlant">씨앗 심기</button>
   <div class="fhud fh-editbar" id="fhEditBar" hidden><p id="fhEditMsg">끌어서 옮겨요 · 꾸미기는 눌러서 치울 수 있어요</p>
-    <div><button class="fh-btn ghost" id="fhEditReset">처음 배치로</button><button class="fh-btn" id="fhEditUp" style="display:none"></button><button class="fh-btn ghost remove" id="fhEditRemove" style="display:none">치우기</button><button class="fh-btn ghost" id="fhEditCancel">취소</button><button class="fh-btn" id="fhEditDone">완료</button></div></div>
+    <div><button class="fh-btn ghost" id="fhEditReset">처음 배치로</button><button class="fh-btn ghost remove" id="fhEditRemove" style="display:none">치우기</button><button class="fh-btn ghost" id="fhEditCancel">취소</button><button class="fh-btn" id="fhEditDone">완료</button></div></div>
   <div class="shop" id="shop" hidden role="dialog" aria-label="상점"></div>
 </div>
 <div id="overlayRoot"></div>
@@ -795,9 +797,8 @@ body:has(#farmView:not([hidden])) .toast { background: #fff8ea; color: #5b4030; 
   // 다른 꾸미기 위에만 놓는 것(q.on = 그 꾸미기 id). 2026-12-14 동찬: 낚시터는 연못에만 → 낚시터 가운데가 연못 바닥 칸 안에 있어야 함
   const zCenterIn = (z, h) => { const cx = (z.x0 + z.x1) / 2, cy = (z.y0 + z.y1) / 2; return cx > h.x0 && cx < h.x1 && cy > h.y0 && cy < h.y1; };
   const hasHost = q => !q.on || S.deco.some(d => d.id === q.on && !d.pending);
-  // 업그레이드(2026-12-14 동찬: 낚시터는 연못 업그레이드): d.up = 단 업그레이드 id 목록. 배치 중 단 것(FARM.edit.upg)도 그림에 보임(완료해야 재화가 나감)
-  const upsOf = d => [...(d.up || []), ...((FARM.edit && FARM.edit.upg) || []).filter(u => u.uid === d.uid).map(u => u.id)].map(id => DECOR.find(q => q.id === id)).filter(Boolean);
-  const upsFor = d => DECOR.filter(q => q.upOf === d.id && !upsOf(d).some(u => u.id === q.id)); // 아직 안 단 업그레이드
+  // 업그레이드(2026-12-14 동찬: 낚시터는 연못 업그레이드): d.up = 단 업그레이드 id 목록(상점에서 달기, 2026-12-14 동찬)
+  const upsOf = d => (d.up || []).map(id => DECOR.find(q => q.id === id)).filter(Boolean);
 
   function attach(o) {
     if (!Array.isArray(o.trees)) o.trees = o.tree ? [o.tree] : [];
@@ -2911,6 +2912,7 @@ body:has(#farmView:not([hidden])) .toast { background: #fff8ea; color: #5b4030; 
     on("closeShop", closeShop);
     document.querySelectorAll("[data-tab]").forEach(b => b.onclick = () => { if (shopTab === b.dataset.tab) return; shopTab = b.dataset.tab; renderShop(); $("shop").querySelector(".shop-body").scrollTop = 0; });
     document.querySelectorAll("[data-deco]").forEach(b => b.onclick = e => { e.stopPropagation(); shopDetail = null; buyDeco(b.dataset.deco); });
+    document.querySelectorAll("[data-upg]").forEach(b => b.onclick = e => { e.stopPropagation(); shopDetail = null; upgradeDeco(b.dataset.upg); });
     document.querySelectorAll("[data-detail]").forEach(c => { const open = () => { shopDetail = c.dataset.detail; renderShop(); };
       c.onclick = e => { if (!e.target.closest("button")) open(); }; c.onkeydown = e => { if ((e.key === "Enter" || e.key === " ") && e.target === c) { e.preventDefault(); open(); } }; });
     on("sdClose", () => { shopDetail = null; renderShop(); });
@@ -2952,8 +2954,14 @@ body:has(#farmView:not([hidden])) .toast { background: #fff8ea; color: #5b4030; 
     if (st.lockedNow) return `<button disabled>🔒 레벨이 오르면 열려요</button>`;
     return st.on ? `<button disabled>농장에 있어요</button>` : st.own ? `<button class="use" data-use="${h.id}">이 집으로 바꾸기</button>`
       : `<button class="buy" data-buy="${h.id}" ${poor ? "disabled" : ""}>재화 ${h.price}${poor ? " · 부족해요" : "로 사기"}</button>`; }
-  const decoPic = q => DECOR_ART[q.id] ? `<img src="${DECOR_ART[q.id].src}" alt="">` : `${q.e}<span>임시 그림</span>`; // 그림이 있으면 그림, 없으면 임시 이모지
-  function decoBtn(q) { if (!hasHost(q)) return `<button class="buy" disabled>${decoOf({ id: q.on }).n}이 있어야 해요</button>`;
+  const decoPic = q => { const A = DECOR_ART[q.art || q.id]; return A ? `<img src="${A.src}" alt="">` : `${q.e}<span>임시 그림</span>`; }; // 그림이 있으면 그림(업그레이드는 바뀐 모습), 없으면 임시 이모지
+  // 업그레이드(2026-12-14 동찬: 상점에서 업그레이드): 아직 안 단 연못이 있으면 그중 첫 연못에 바로 달기
+  const upTargets = q => S.deco.filter(d => !d.pending && d.id === q.upOf && !(d.up || []).includes(q.id));
+  function decoBtn(q) { if (q.upOf) { const host = decoOf({ id: q.upOf }).n, n = upTargets(q).length, poor = S.decor < q.price;
+      if (!S.deco.some(d => !d.pending && d.id === q.upOf)) return `<button class="buy" disabled>${host}이 있어야 해요</button>`;
+      if (!n) return `<button disabled>모든 ${host}에 달았어요</button>`;
+      return `<button class="buy" data-upg="${q.id}" ${poor ? "disabled" : ""}>재화 ${q.price}${poor ? " · 부족해요" : "로 업그레이드"}</button>`; }
+    if (!hasHost(q)) return `<button class="buy" disabled>${decoOf({ id: q.on }).n}이 있어야 해요</button>`;
     const poor = S.decor < q.price; return `<button class="buy" data-deco="${q.id}" ${poor ? "disabled" : ""}>재화 ${q.price}${poor ? " · 부족해요" : "로 사기"}</button>`; }
   function detailHtml() {
     const [kind, id] = shopDetail.split(":");
@@ -2964,13 +2972,13 @@ body:has(#farmView:not([hidden])) .toast { background: #fff8ea; color: #5b4030; 
     const q = DECOR.find(x => x.id === id); if (!q) return ""; const have = S.deco.filter(d => d.id === q.id).length;
     return `<div class="shop-detail" role="dialog" aria-label="${q.n}"><div class="sd-card"><button class="sd-close" id="sdClose" aria-label="닫기">닫기</button>
       <div class="deco-pic" aria-hidden="true">${decoPic(q)}</div><h3>${q.n}</h3><p>${q.d}</p>
-      <p class="sd-meta">${(DECOR_CATS.find(c => c[0] === q.cat) || [, ""])[1]} · 크기 ${q.size[0]}×${q.size[1]}칸${have ? ` · ${have}개 있음` : ""}<br>가격 재화 ${q.price} · 가진 재화 ${S.decor}</p>${decoBtn(q)}</div></div>`;
+      <p class="sd-meta">${q.upOf ? `${decoOf({ id: q.upOf }).n} 업그레이드 · 연못 그림이 바뀌어요${upTargets(q).length ? ` · 안 단 연못 ${upTargets(q).length}개` : ""}` : `${(DECOR_CATS.find(c => c[0] === q.cat) || [, ""])[1]} · 크기 ${q.size[0]}×${q.size[1]}칸${have ? ` · ${have}개 있음` : ""}`}<br>가격 재화 ${q.price} · 가진 재화 ${S.decor}</p>${decoBtn(q)}</div></div>`;
   }
   // 꾸미기 탭: 종류별 목록(임시 그림 = 이모지). 같은 것을 여러 개 살 수 있음
   function decoShop() {
-    return DECOR_CATS.map(([cat, name]) => `<h3 class="shop-cat">${name}</h3><div class="shop-list">${DECOR.filter(q => q.cat === cat && !q.upOf).map(q => {
-      const have = S.deco.filter(d => d.id === q.id).length;
-      return `<div class="shop-item deco" data-detail="deco:${q.id}" role="button" tabindex="0" aria-label="${q.n} 자세히 보기"><div class="deco-pic" aria-hidden="true">${decoPic(q)}${have ? `<span class="pic-tag">${have}개 있음</span>` : ""}</div><b>${q.n}</b><small>${q.d}</small>${decoBtn(q)}</div>`; }).join("")}</div>`).join("");
+    return DECOR_CATS.map(([cat, name]) => `<h3 class="shop-cat">${name}</h3><div class="shop-list">${DECOR.filter(q => q.cat === cat).map(q => {
+      const have = q.upOf ? S.deco.filter(d => d.id === q.upOf && (d.up || []).includes(q.id)).length : S.deco.filter(d => d.id === q.id).length;
+      return `<div class="shop-item deco" data-detail="deco:${q.id}" role="button" tabindex="0" aria-label="${q.n} 자세히 보기"><div class="deco-pic" aria-hidden="true">${decoPic(q)}${q.upOf ? `<span class="pic-tag up">${decoOf({ id: q.upOf }).n} 업그레이드</span>` : have ? `<span class="pic-tag">${have}개 있음</span>` : ""}</div><b>${q.n}</b><small>${q.d}</small>${decoBtn(q)}</div>`; }).join("")}</div>`).join("");
   }
   // 사기 → 바로 놓지 않고 배치 화면에서 자리를 고른 뒤 "설치"(2026-12-14 동찬). 설치를 눌러야 재화가 나가고, 취소하면 없던 일
   function buyDeco(id) {
@@ -2993,6 +3001,13 @@ body:has(#farmView:not([hidden])) .toast { background: #fff8ea; color: #5b4030; 
     redrawKeep(); const [x, y] = isoP((z.x0 + z.x1) / 2, (z.y0 + z.y1) / 2);
     sc.scrollTo({ left: x - sc.clientWidth / 2, top: Math.max(0, y - sc.clientHeight / 2), behavior: reduce ? "auto" : "smooth" });
   }
+  // 상점에서 업그레이드 → 바로 재화가 나가고 연못 그림이 바뀜, 상점을 닫고 그 연못을 보여 줌
+  function upgradeDeco(id) { const q = DECOR.find(x => x.id === id), d = q && upTargets(q)[0]; if (!d || S.decor < q.price) return;
+    if (FARM.edit) endEdit(false);
+    S.decor -= q.price; (d.up ||= []).push(q.id); log(`${decoOf(d).n}에 ${q.n} 달기 (재화 -${q.price})`); save(); farmHud();
+    closeShop(); redrawKeep(); toast(`${decoOf(d).n}에 ${josa(q.n, "을", "를")} 달았어요`);
+    const sc = $("farmScroll"), [w, h] = decoOf(d).size, [x, y] = isoP(d.at[0] + w / 2, d.at[1] + h / 2);
+    sc.scrollTo({ left: x - sc.clientWidth / 2, top: Math.max(0, y - sc.clientHeight / 2), behavior: reduce ? "auto" : "smooth" }); }
   function openShop() { const el = $("shop"); clearTimeout(shopTimer); renderShop(); el.hidden = false;
     el.getBoundingClientRect(); el.classList.add("open"); } // 한 번 그린 뒤 open → 아래에서 슬라이드
   function closeShop() { shopDetail = null; const el = $("shop"); el.classList.remove("open"); clearTimeout(shopTimer); shopTimer = setTimeout(() => { el.hidden = true; }, 360); }
@@ -3047,10 +3062,7 @@ body:has(#farmView:not([hidden])) .toast { background: #fff8ea; color: #5b4030; 
       if (keep && d && S.decor >= q.price) { S.decor -= q.price; delete d.pending; log(`꾸미기 ${q.n} 설치 (재화 -${q.price})`); }
       else { S.deco = S.deco.filter(x => x.uid !== placing); keep = false; if (d) toast(`${josa(q.n, "을", "를")} 설치하지 않았어요`); }
       $("fhEditMsg").textContent = EDIT_MSG; $("fhEditDone").textContent = "완료"; $("fhEditReset").style.display = ""; farmHud(); }
-    const rm = FARM.edit.removed || [], upg = (FARM.edit.upg || []).filter(u => !rm.includes(u.uid));
-    if (keep) upg.forEach(u => { const d = S.deco.find(x => x.uid === u.uid), q = DECOR.find(x => x.id === u.id); if (!d || !q || S.decor < q.price) return;
-      S.decor -= q.price; (d.up ||= []).push(u.id); log(`${decoOf(d).n}에 ${q.n} 달기 (재화 -${q.price})`); toast(`${josa(q.n, "을", "를")} 달았어요`); farmHud(); });
-    FARM.edit.upg = [];
+    const rm = FARM.edit.removed || [];
     if (keep && rm.length) { const back = rm.reduce((a, u) => { const d = S.deco.find(x => x.uid === u); return a + (d ? Math.floor([decoOf(d), ...upsOf(d)].reduce((s2, q) => s2 + q.price, 0) / 2) : 0); }, 0);
       rm.forEach(u => { const d = S.deco.find(x => x.uid === u); if (d) log(`꾸미기 ${decoOf(d).n} 치움`); if (L) delete L.obj[`d:${u}`]; });
       S.deco = S.deco.filter(d => !rm.includes(d.uid)); S.decor += back; farmHud(); toast(`${rm.length}개를 치웠어요 · 재화 +${back} (산 값의 절반)`); }
@@ -3059,18 +3071,13 @@ body:has(#farmView:not([hidden])) .toast { background: #fff8ea; color: #5b4030; 
     else if (placing) save();
     FARM.edit = null; editSel(null); setEditing(false); redrawKeep(); }
   // 꾸미기 치우기(2026-12-14 동찬): 배치 중 꾸미기를 누르면 골라지고 "치우기" → 완료를 눌러야 정말 없어짐(산 값의 절반을 돌려받음), 취소하면 그대로
-  const EDIT_MSG = "끌어서 옮겨요 · 꾸미기를 누르면 치우기·달기";
+  const EDIT_MSG = "끌어서 옮겨요 · 꾸미기는 눌러서 치울 수 있어요";
   function editSel(uid) { const ED = FARM.edit; if (ED) ED.sel = uid;
     const d = uid && S.deco.find(x => x.uid === uid), b = $("fhEditRemove");
-    const up = d && !ED?.placing ? upsFor(d)[0] : null, ub = $("fhEditUp");
     b.style.display = d ? "" : "none"; $("fhEditReset").style.display = d || ED?.placing ? "none" : "";
-    ub.style.display = up ? "" : "none"; if (up) { ub.textContent = `${up.n} 달기`; ub.disabled = S.decor < up.price; }
     if (ED?.placing) return;
     const back = d ? Math.floor([decoOf(d), ...upsOf(d)].reduce((a, q) => a + q.price, 0) / 2) : 0;
-    $("fhEditMsg").textContent = d ? (up ? `${decoOf(d).n} · ${up.n} 달기는 재화 ${up.price}` : `${decoOf(d).n} · 치우면 재화 ${back}을 돌려받아요`) : EDIT_MSG; }
-  $("fhEditUp").onclick = () => { const ED = FARM.edit; if (!ED || !ED.sel) return; const d = S.deco.find(x => x.uid === ED.sel), up = d && upsFor(d)[0]; if (!up) return;
-    if (S.decor < up.price) { toast(`재화가 ${up.price - S.decor} 모자라요`); return; }
-    (ED.upg ||= []).push({ uid: d.uid, id: up.id }); editSel(d.uid); redrawKeep(); toast(`${josa(up.n, "을", "를")} 달았어요. 완료를 누르면 재화 ${up.price}이 나가요`); };
+    $("fhEditMsg").textContent = d ? `${decoOf(d).n} · 치우면 재화 ${back}을 돌려받아요` : EDIT_MSG; }
   $("fhEditRemove").onclick = () => { const ED = FARM.edit; if (!ED || !ED.sel) return; const d = S.deco.find(x => x.uid === ED.sel);
     const me = FARM.objs.find(o => o.id === `d:${ED.sel}`), kids = me ? kidsOf(me).map(k => k.id.slice(2)) : [];
     (ED.removed ||= []).push(ED.sel, ...kids); editSel(null); if (kids.length) toast(`위에 있던 낚시터도 같이 치웠어요`); redrawKeep(); if (d) toast(`${josa(decoOf(d).n, "을", "를")} 치웠어요. 완료를 누르면 저장돼요`); };
