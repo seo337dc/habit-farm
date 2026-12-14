@@ -832,9 +832,9 @@ body:has(#farmView:not([hidden])) .toast { background: #fff8ea; color: #5b4030; 
       S.farm.forEach(o => { if (o.goal === t.goal && (o.fruit ?? 0) === (t.fruit ?? 0) && (o.regrow || 0) < FARM_FRUIT_MAX) o.regrow = (o.regrow || 0) + 1; });
       return true;
     },
-    pick(o) { // 농장 나무 열매 따기: 다 찼을 때만, 보관함(S.bag)으로
-      if (!o || (o.regrow || 0) < FARM_FRUIT_MAX) return 0;
-      const n = o.regrow, f = o.fruit ?? 0; o.regrow = 0; S.bag[f] = (S.bag[f] || 0) + n;
+    pick(o, max = Infinity) { // 농장 나무 열매 따기 → 과일 창고(S.bag). 1개만 열려도 딸 수 있음(2026-12-14 동찬), max = 한 번에 딸 수(동물은 1개씩 나름)
+      const have = o ? o.regrow || 0 : 0; if (!have) return 0;
+      const n = Math.min(have, max), f = o.fruit ?? 0; o.regrow = have - n; S.bag[f] = (S.bag[f] || 0) + n;
       log(`농장 ${FRUITS[f].n} ${n}개 따기`); return n;
     },
     bonus() {
@@ -2052,7 +2052,7 @@ body:has(#farmView:not([hidden])) .toast { background: #fff8ea; color: #5b4030; 
           add(py + 6, () => { shadow(px, py + 7 - up, 38, 12, .22); g.drawImage(sp.c, px - sp.bx * s, py + 6 - up - sp.by * s, 720 * s, 900 * s); });
         });
         const last = it.trees[n - 1], t = last.t, growing = last.growing && !t.harvested, done = it.trees.filter(e => e.t.harvested).length;
-        const ripe = it.trees.filter(e => !e.growing && (e.t.regrow || 0) >= FARM_FRUIT_MAX).map(e => e.t); FARM.ripe[i] = ripe; // 딸 수 있는 농장 나무
+        const ripe = it.trees.filter(e => !e.growing && (e.t.regrow || 0) > 0).map(e => e.t); FARM.ripe[i] = ripe; // 딸 수 있는 농장 나무(열매 1개 이상, 2026-12-14 동찬)
         if (ripe.length) FARM.ripeZone[i] = { z, fruit: t.fruit ?? 0 }; // 그 열매를 좋아하는 동물이 수거하러 옴(2026-12-08 동찬)
         const most = Math.max(0, ...it.trees.filter(e => !e.growing).map(e => e.t.regrow || 0));
         const fr = FRUITS[t.fruit ?? 0].n;
@@ -2074,7 +2074,7 @@ body:has(#farmView:not([hidden])) .toast { background: #fff8ea; color: #5b4030; 
         // 밭 위 작은 표시: 수확 가능 > 시듦 > 오늘 아직 안 함 (오늘 했으면 표시 없음)
         const icon = ripe.length ? "fruit" : !growing ? null : t.stage >= 4 ? "fruit" : t.wilting ? "wilt" : t.lastAch !== today() ? "drop" : null;
         const fullTxt = it.trees.every(e => e.t.done6) && n >= FIELD_MAX ? " · 밭 완성!" : ""; // 6그루를 다 채운 밭 → 나중에 등급·레벨이 오르는 조건(레벨 디자인 미정)
-        const regrowTxt = done && !(last.growing && t.harvested) && S.farm.some(o => habitKey(o) === it.key) ? ` · 열매 ${ripe.length ? `다 열렸어요(${josa((ANIMALS.find(a => a.fi === (t.fruit ?? 0)) || {}).n || "동물", "이", "가")} 모으러 와요)` : `${most}/${FARM_FRUIT_MAX}`}` : "";
+        const regrowTxt = done && !(last.growing && t.harvested) && S.farm.some(o => habitKey(o) === it.key) ? ` · 열매 ${most >= FARM_FRUIT_MAX ? `다 열렸어요(${josa((ANIMALS.find(a => a.fi === (t.fruit ?? 0)) || {}).n || "동물", "이", "가")} 모으러 와요)` : `${most}/${FARM_FRUIT_MAX}`}` : "";
         tags.push({ zi: i, go: growing ? last : null, icon, fruit: t.fruit ?? 0, x: tx, y: ty - 14, kind: "tree", a: t.goal, b: growing ? `· ${done ? `${fr} ${done}그루 · ` : ""}${STAGES[t.stage]} ${t.days}일째${regrowTxt}` : `· ${fr} ${done}${n >= FIELD_MAX ? `/${FIELD_MAX}` : ""}그루${last.growing ? " 수확 완료" : ""}${fullTxt}${regrowTxt}` });
       }
     });
@@ -2608,19 +2608,33 @@ body:has(#farmView:not([hidden])) .toast { background: #fff8ea; color: #5b4030; 
   const josa = (w, a, b) => { const c = w.charCodeAt(w.length - 1) - 0xac00; return w + (c >= 0 && c < 11172 && c % 28 ? a : b); }; // 받침 있으면 a(이), 없으면 b(가)
   function happyPet(p) { if (p.rb) rabbitHappy(p); else if (p.sh) sheepHappy(p); else if (p.ck) chickHappy(p); else if (p.pg) pigHappy(p); else if (p.sq) squirrelHappy(p); }
   const FETCH_DELAY = 4000; // 농장을 열고 4초 뒤에 동물이 열매를 따러 옴(2026-12-14 동찬: 그 전엔 사람이 눌러서 딸 수 있게)
-  function fetchFruits() {
+  function fetchFruits() { // 열매가 열린 밭 → 좋아하는 동물이 1개씩 따서 과일 창고로 나름(2026-12-14 동찬: 계속 나르기)
     if (performance.now() - (FARM.openedAt || 0) < FETCH_DELAY) return;
     pets.forEach(p => {
+      const near = at => Math.hypot(at[0] - p.u, at[1] - p.v) < .5;
+      if (p.carry != null) { // 열매를 들고 창고로 가는 중
+        if (!p.fetch || p.fetch.zi !== "store") { const at = fetchSpot(ISO_STORE); if (!at) { p.carry = null; return; } p.fetch = { zi: "store", at }; p.tu = p.u; p.tv = p.v; }
+        p.wait = Math.min(p.wait, .3);
+        if (near(p.fetch.at)) { const f = p.carry; p.carry = null; p.fetch = null; happyPet(p);
+          toast(`${josa(p.a.n, "이", "가")} ${josa(FRUITS[f].n, "을", "를")} 과일 창고에 넣었어요 · ${S.bag[f]}개`); }
+        return;
+      }
       const rz = Object.entries(FARM.ripeZone || {}).find(([, r]) => r.fruit === p.a.fi);
       if (!rz) { p.fetch = null; return; }
       if (!p.fetch || p.fetch.zi !== +rz[0]) { const at = fetchSpot(rz[1].z); if (!at) return; p.fetch = { zi: +rz[0], at };
         p.wait = Math.min(p.wait, .4); p.tu = p.u; p.tv = p.v; } // 쉬던 동물도 곧 출발
-      p.wait = Math.min(p.wait, .5); // 수거하러 갈 땐 오래 쉬지 않음
-      if (Math.hypot(p.fetch.at[0] - p.u, p.fetch.at[1] - p.v) < .5) { // 도착 → 열매 모으기
-        const ripe = FARM.ripe[p.fetch.zi] || [], f = p.a.fi, n = ripe.reduce((a, o) => a + G.pick(o), 0); p.fetch = null;
-        if (n) { save(); happyPet(p); toast(`${josa(p.a.n, "이", "가")} ${FRUITS[f].n} ${n}개를 모아 왔어요 · 과일 창고 ${S.bag[f]}개`); setTimeout(drawFarm, 900); }
+      p.wait = Math.min(p.wait, .5); // 따러 갈 땐 오래 쉬지 않음
+      if (near(p.fetch.at)) { // 도착 → 열매 1개 따서 들기
+        const o = (FARM.ripe[p.fetch.zi] || []).find(o => (o.regrow || 0) > 0); p.fetch = null;
+        if (o && G.pick(o, 1)) { p.carry = o.fruit ?? 0; p.wait = .4; save(); drawFarm(); }
       }
     });
+  }
+  function drawFruitAt(g, f, cx, cy, size) { // 과일 아이콘(40x40 SVG path)을 캔버스 한 점에
+    const FR = FRUITS[f]; g.save(); g.translate(cx - size / 2, cy - size / 2); g.scale(size / 40, size / 40);
+    FR.parts.forEach(pt => { g.globalAlpha = pt.a ?? 1; const col = fruitColor(FR, pt.fill || pt.stroke);
+      if (pt.fill) { g.fillStyle = col; g.fill(P2(pt.d)); } else { g.strokeStyle = col; g.lineWidth = pt.w || 1.5; g.lineCap = "round"; g.stroke(P2(pt.d)); } });
+    g.restore(); g.globalAlpha = 1;
   }
   function stepAnimals(dt) {
     fetchFruits();
@@ -2644,13 +2658,14 @@ body:has(#farmView:not([hidden])) .toast { background: #fff8ea; color: #5b4030; 
     const g = sc.g; g.clearRect(0, 0, sc.Wd, sc.Hv); g.drawImage(sc.bgC, 0, 0, sc.Wd, sc.Hv);
     const s = ANIMAL_H / 200;
     FARM.pets = pets.map(p => { const [x, y] = yardXY(p.u, p.v); return { p, x, y }; });
-    const petDraws = FARM.pets.map(({ p, x, y }) => ({ y, f: () => { const k = sc.yard.sAt(y); if (p.rb) return drawRabbit(g, p, x, y, k, now); if (p.sh) return drawSheep(g, p, x, y, k, now); if (p.ck) return drawChick(g, p, x, y, k, now); if (p.pg) return drawPig(g, p, x, y, k, now); if (p.sq) return drawSquirrel(g, p, x, y, k, now);
+    const petDraws = FARM.pets.map(({ p, x, y }) => ({ y, f: () => { petBody(p, x, y); if (p.carry != null) { const k = sc.yard.sAt(y); drawFruitAt(g, p.carry, x, y - (p.ck ? 34 : 50) * k + Math.sin(now / 160) * 1.5, 20 * k); } } })); // 나르는 열매는 머리 위에
+    function petBody(p, x, y) { const k = sc.yard.sAt(y); if (p.rb) return drawRabbit(g, p, x, y, k, now); if (p.sh) return drawSheep(g, p, x, y, k, now); if (p.ck) return drawChick(g, p, x, y, k, now); if (p.pg) return drawPig(g, p, x, y, k, now); if (p.sq) return drawSquirrel(g, p, x, y, k, now);
       const moving = p.wait <= 0, hop = moving ? Math.abs(Math.sin(p.phase)) * 5 : 0, squish = moving ? 1 - Math.abs(Math.sin(p.phase)) * .04 : 1 + Math.sin(now / 600 + p.phase) * .015;
       g.fillStyle = "rgba(40,60,20,.2)"; g.beginPath(); g.ellipse(x, y, (17 - hop) * k, 5 * k, 0, 0, 7); g.fill();
       g.save(); g.translate(x, y - hop); g.scale(p.face * (2 - squish) * k, squish * k);
       if (p.a.img.complete) g.drawImage(p.a.img, -100 * s, -184 * s, 200 * s, 200 * s);
       g.restore();
-    } }));
+    }
     [...sc.draws, ...petDraws].sort((a, b) => a.y - b.y).forEach(d => d.f());
     if (isNight()) farmNight(g, sc, now);
     if (FARM.edit) sc.drawEdit(); else sc.drawTags();
