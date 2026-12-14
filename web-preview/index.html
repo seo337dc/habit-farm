@@ -543,6 +543,7 @@ body:has(#farmView:not([hidden])) .toast { background: #fff8ea; color: #5b4030; 
       </div>
       <button class="btn-soft" id="dayAchieve" style="width:100%;margin-top:8px">하루 넘기고 목표 달성<small>다음 날로 넘어가 달성 +100, 물 주기 +20까지 해요</small></button>
       <button class="btn-soft" id="readyHarvest" style="width:100%;margin-top:8px">바로 수확 가능 상태로<small>7일 달성, 700 XP로 맞춰요</small></button>
+      <button class="btn-soft" id="demoAll" style="width:100%;margin-top:8px">농장 시험: 다섯 과일 나무 열매<small>사과·복숭아·귤·자두·포도 나무를 3그루씩, 열매 1개·2개·3개로 만들어요(지금 기록은 지워져요)</small></button>
       <button class="btn-soft" id="demoFruit" style="width:100%;margin-top:8px">농장 시험: 농장 나무 열매 가득<small>농장에 옮긴 나무마다 열매를 3개씩 채워요(다른 기록은 그대로). 농장이 비어 있으면 사과 3그루를 만들어요</small></button>
       <button class="btn-soft" id="demoFull" style="width:100%;margin-top:8px">농장 시험: 사과 6그루 꽉 찬 밭<small>한 습관을 6번 수확해 밭 하나를 다 채운 상태로 바꿔요(다른 기록은 지워져요)</small></button>
       <button class="btn-soft" id="demoPlot" style="width:100%;margin-top:8px">농장 시험: 사과 3그루 + 씨앗<small>한 습관을 3번 수확하고 새 씨앗을 심은 상태로 바꿔요(다른 기록은 지워져요)</small></button>
@@ -1139,6 +1140,16 @@ body:has(#farmView:not([hidden])) .toast { background: #fff8ea; color: #5b4030; 
   };
   TREE_ART["1-2"] = TREE_ART["0-2"]; // 복숭아 어린 나무 = 사과와 같은 그림
   for (const key in TREE_ART) { const A = TREE_ART[key]; A.mImg = svgSized(A.mound, A.mvb); A.tImg = svgSized(A.tree, A.tvb); }
+  // 농장 나무에 다시 열린 열매(1~3개) 자리: 각 열매 수확 그림(tools/animal/parts/*-harvest.js, plum-trees.js, grape-trees.js)의 열매 자리 중 3곳 [x, y, 반지름] (그 파일 좌표, 그림은 1.0667배)
+  // 2026-12-14 동찬: 나무 하나에 열매 3개까지만 + 수확 그림처럼 잎 위에 자연스럽게
+  const ART_FRUIT_SPOTS = [
+    [[795, 650, 30], [1155, 662, 30], [897, 735, 30]],      // 사과
+    [[868, 733, 40], [1228, 818, 40], [1078, 718, 40]],     // 복숭아
+    [[862, 655, 40], [1122, 815, 40], [1218, 728, 40]],     // 귤
+    [[885, 603, 34], [1150, 695, 34], [872, 755, 34]],      // 자두
+    [[887, 645, 46], [1128, 774, 46], [789, 779, 46]],      // 포도
+  ];
+  let artFruits = null; // { f: 열매번호, n: 개수 } — treeSprite가 농장 나무를 그릴 때만 채움
   function drawTreeArt(A, g, w) {
     if (!A.mImg.complete || !A.mImg.naturalWidth || !A.tImg.complete || !A.tImg.naturalWidth) return [];
     const k = A.k, cx = W / 2, by = GROUND + 29 - (A.bottom - A.base[1]) * k; // 밑동 화면 위치 (둔덕 아래 끝을 씨앗 둔덕과 맞춤)
@@ -1148,6 +1159,8 @@ body:has(#farmView:not([hidden])) .toast { background: #fff8ea; color: #5b4030; 
     ctx.save(); ctx.translate(cx, by); ctx.rotate(sway + droop);
     if (w) ctx.filter = `sepia(${w * .45}) saturate(${1 - w * .3})`;
     ctx.drawImage(A.tImg, (A.tvb[0] - A.base[0]) * s, (A.tvb[1] - A.base[1]) * s, A.tvb[2] * s, A.tvb[3] * s);
+    if (artFruits) (ART_FRUIT_SPOTS[artFruits.f] || []).slice(0, artFruits.n).forEach(([x, y, r]) =>
+      fruit((x * 1.0667 - A.base[0]) * s, (y * 1.0667 - A.base[1]) * s, r * 1.0667 * s, FRUITS[artFruits.f], 0));
     plantTop = Math.min(by + (A.tvb[1] - A.base[1]) * s, by + (A.mvb[1] - A.base[1]) * k + 10); // 포도 시렁(둔덕 쪽)도 포함
     ctx.restore();
     // 잎 자리(물방울·잎 떨어짐 효과용): 나무 윗부분 몇 점
@@ -1792,6 +1805,15 @@ body:has(#farmView:not([hidden])) .toast { background: #fff8ea; color: #5b4030; 
     if ($("farmView").hidden) openFarm(); else { FARM.openedAt = performance.now(); drawFarm(); farmHud(); }
     toast(`농장 나무 ${S.farm.length}그루에 열매를 ${FARM_FRUIT_MAX}개씩 채웠어요`);
   };
+  $("demoAll").onclick = () => { // 다섯 과일 나무 열매 확인용(2026-12-14 동찬): 열매마다 1·2·3개 열린 농장 나무
+    particles = []; ui = { fruit: 0, preset: PRESETS[0][0], custom: "", editing: false, adding: false, taps: 0, err: "" }; S = fresh();
+    const day = n => keyOf(Date.now() + (S.dayOffset - n) * DAY), goals = ["물 1L 마시기", "영단어 10개 외우기", "30분 걷기·운동", "취침 전 독서 15분", "스트레칭 10분"];
+    FRUITS.forEach((_, fi) => [1, 2, 3].forEach((n, i) => { const ago = 40 - fi * 6 - i * 2; G.plant(goals[fi], fi); const t = S.tree; t.planted = day(ago); t.xp = MIN_XP[4]; t.days = MIN_DAYS[4]; t.stage = 4; t.seed = 101 + fi * 50 + i * 13;
+      G.harvest(); t.harvested = day(ago - 7); G.sowNew(); }));
+    S.farm.forEach(o => { const same = S.farm.filter(x => x.fruit === o.fruit); o.regrow = same.indexOf(o) + 1; });
+    save(); log("테스트: 다섯 과일 나무 열매 1·2·3개"); shownGrowth = null; render(); openFarm(); FARM.hold = true;
+    toast("열매 1·2·3개 나무 · 지금은 동물이 안 따 가요");
+  };
   $("demoFull").onclick = () => { // 밭 하나 최대 6그루(2026-12-08 동찬): 같은 목표·사과 나무 6그루를 모두 수확해 농장으로
     particles = []; ui = { fruit: 0, preset: PRESETS[0][0], custom: "", editing: false, adding: false, taps: 0, err: "" }; S = fresh();
     const goal = PRESETS[0][0], day = n => keyOf(Date.now() + (S.dayOffset - n) * DAY);
@@ -1885,15 +1907,13 @@ body:has(#farmView:not([hidden])) .toast { background: #fff8ea; color: #5b4030; 
     const keep = ctx, ks = curStyle, kc = treeCache; ctx = c.getContext("2d"); ctx.setTransform(2, 0, 0, 2, 0, 0);
     curStyle = styleOf(t); treeCache = { seed: null };
     const tt = full ? { ...t, stage: 4, harvested: true } : t; // 열매가 다 차도 수확 후 나무 + 열매 아이콘 3개까지만(2026-12-14 동찬: 나무 하나에 과일 3개까지만)
+    artFruits = rg > 0 ? { f: t.fruit ?? 0, n: rg } : null;
     if (g < 1) drawSeed(g); else if (g < 2) drawSprout(g, w); else drawTree(tt, g, w);
+    artFruits = null;
     ctx = keep; curStyle = ks; treeCache = kc; GROUND = kG; plantTop = kP;
     const d = c.getContext("2d").getImageData(0, 0, c.width, c.height).data;
     let top = c.height, l = c.width, r = 0;
     for (let y = 0; y < c.height; y += 2) for (let x = 0; x < c.width; x += 2) if (d[(y * c.width + x) * 4 + 3] > 20) { if (y < top) top = y; if (x < l) l = x; if (x > r) r = x; }
-    if (rg > 0) { // 1~3개: 수확 후 나무 잎 위에 열매를 하나씩 (자리는 나무 크기 비율로 고정)
-      const keep2 = ctx; ctx = c.getContext("2d"); ctx.setTransform(1, 0, 0, 1, 0, 0); const h = (SPRITE_GROUND - 6) * 2 - top, wd = r - l;
-      [[.36, .3], [.64, .38], [.5, .52]].slice(0, rg).forEach(([fx, fy]) => fruit(l + wd * fx, top + h * fy, Math.max(22, wd * .07), FRUITS[t.fruit ?? 0], 0));
-      ctx = keep2; }
     return spriteCache[k] = { c, top, l, r, bx: 360, by: (SPRITE_GROUND - 6) * 2 };
   }
   // 칸 순서: 첫 칸 주위로 하나씩 (뒤/앞 두 줄, 좌우로 번갈아 넓어짐)
@@ -2634,7 +2654,7 @@ body:has(#farmView:not([hidden])) .toast { background: #fff8ea; color: #5b4030; 
   function happyPet(p) { if (p.rb) rabbitHappy(p); else if (p.sh) sheepHappy(p); else if (p.ck) chickHappy(p); else if (p.pg) pigHappy(p); else if (p.sq) squirrelHappy(p); }
   const FETCH_DELAY = 4000; // 농장을 열고 4초 뒤에 동물이 열매를 따러 옴(2026-12-14 동찬: 그 전엔 사람이 눌러서 딸 수 있게)
   function fetchFruits() { // 열매가 열린 밭 → 좋아하는 동물이 1개씩 따서 과일 창고로 나름(2026-12-14 동찬: 계속 나르기)
-    if (performance.now() - (FARM.openedAt || 0) < FETCH_DELAY) return;
+    if (FARM.hold || performance.now() - (FARM.openedAt || 0) < FETCH_DELAY) return; // hold: "다섯 과일 나무 열매" 시험 중엔 동물이 안 따 감(확인용)
     pets.forEach(p => {
       const near = at => Math.hypot(at[0] - p.u, at[1] - p.v) < .5;
       if (p.carry != null) { // 열매를 들고 창고로 가는 중
@@ -2917,7 +2937,7 @@ body:has(#farmView:not([hidden])) .toast { background: #fff8ea; color: #5b4030; 
   function closeFarm(fromBack) {
     if (fromBack !== true && !IN_FRAME) { try { if (history.state?.farm) { history.back(); setTimeout(() => { if (!$("farmView").hidden) closeFarm(true); }, 400); return; } } catch {} } // 뒤로가기로 닫아 기록도 정리 → popstate에서 다시 불림. 안 불리면 0.4초 뒤 직접 닫음
     if (FARM.edit) { FARM.edit = null; setEditing(false); }
-    document.body.classList.remove("on-farm"); clearTimeout(shopTimer); $("shop").classList.remove("open"); $("shop").hidden = true; cancelAnimationFrame(farmRaf); farmLast = 0; $("farmView").hidden = true; document.body.style.overflow = ""; render(); }
+    document.body.classList.remove("on-farm"); clearTimeout(shopTimer); $("shop").classList.remove("open"); $("shop").hidden = true; cancelAnimationFrame(farmRaf); farmLast = 0; $("farmView").hidden = true; FARM.hold = false; document.body.style.overflow = ""; render(); }
   // 좌우 이동: 손가락(기본 스크롤) + 마우스 끌기 + 마우스 휠 + 화살표 버튼
   const fsc = $("farmScroll");
   let drag = null, dragged = false;
