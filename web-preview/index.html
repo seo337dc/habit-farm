@@ -2936,8 +2936,10 @@ body:has(#farmView:not([hidden])) .toast { background: #fff8ea; color: #5b4030; 
     const hit = tg ? { zi: tg.zi, it: { empty: tg.kind === "empty" } } : FARM.plots.find(p => Math.abs(x - p.x) < 70 && y > p.y - FARM.TREE_H && y < p.y + 70);
     if (!hit) { if (FARM.openTag) { FARM.openTag = null; if (reduce) farmFrame(performance.now()); } return; }
     const ripe = FARM.ripe[hit.zi] || []; // 열매가 다 열린 밭을 누르면 사람이 직접 땀(2026-12-14 동찬) → 과일 창고로
-    if (ripe.length) { const f = ripe[0].fruit ?? 0, n = ripe.reduce((a, o) => a + G.pick(o), 0);
-      if (n) { save(); FARM.openTag = null; toast(`${FRUITS[f].n} ${n}개를 땄어요 · 과일 창고 ${S.bag[f]}개`); drawFarm(); return; } }
+    if (ripe.length) { // 한 번 누르면 1개씩(2026-12-14 동찬). 누른 나무에 열매가 있으면 그 나무에서, 아니면 그 밭의 다른 나무에서
+      const o = hit.it?.t && (hit.it.t.regrow || 0) > 0 && ripe.includes(hit.it.t) ? hit.it.t : ripe[0], f = o.fruit ?? 0;
+      if (G.pick(o, 1)) { save(); FARM.openTag = null; const left = ripe.reduce((a, t) => a + (t.regrow || 0), 0);
+        toast(`${FRUITS[f].n} 1개를 땄어요 · 과일 창고 ${S.bag[f]}개${left ? ` · 남은 열매 ${left}개` : ""}`); drawFarm(); return; } }
     // 밭(빈 밭 포함)을 누르면 그 밭 말풍선을 3초 동안 띄움 (한 번 더 누르면 닫힘). 빈 밭 말풍선을 누르면 씨앗 심기
     FARM.openTag = FARM.openTag && FARM.openTag.zi === hit.zi ? null : { zi: hit.zi, until: performance.now() + 3000 };
     if (reduce) { farmFrame(performance.now()); setTimeout(() => farmFrame(performance.now()), 3050); }
