@@ -465,6 +465,7 @@ body:has(#farmView:not([hidden])) .toast { background: #fff8ea; color: #5b4030; 
 .lvup-lv { display: inline-block; background: #fff1c9; color: #8a5a00; border-radius: 999px; padding: 6px 14px; font-size: 15px; margin-bottom: 10px; }
 .lvup-lv strong { font-size: 18px; }
 .lvup-house { display: flex; align-items: center; gap: 10px; background: #eef6e4; border-radius: 14px; padding: 8px 10px; margin-bottom: 12px; text-align: left; }
+.lvup-house.hd-ask span { font-size: clamp(12px, 3.9vw, 14px); white-space: nowrap; letter-spacing: -.2px; } /* 습관 완료 창: 한 줄로(2026-12-14 동찬) */
 .lvup-house img { width: 64px; height: 64px; object-fit: contain; }
 .lvup-house span { font-size: 16px; font-weight: 700; color: #3e6b2c; display: flex; flex-direction: column; }
 .lvup-house small { font-size: 12px; font-weight: 500; color: #7a6252; }
@@ -1368,7 +1369,7 @@ body:has(#farmView:not([hidden])) .toast { background: #fff8ea; color: #5b4030; 
   function habitDone(t, e) {
     const el = document.createElement("div"); el.className = "lvup"; el.setAttribute("role", "dialog"); el.setAttribute("aria-label", "습관 완료");
     el.innerHTML = `<div class="lvup-card"><div class="lvup-burst">🎉</div><b>습관 완료!</b><p>"${esc(t.goal)}"<br>${e.days}일 동안 해냈어요. 재화 +${HARVEST_DECOR}</p>
-      <div class="lvup-house"><span class="store-ic">${fruitIconSvg(FRUITS[e.fi])}</span><span><small>${e.fruit} 나무는 농장으로 옮겨요</small>같은 습관으로 새 씨앗을 심을까요?</span></div>
+      <div class="lvup-house hd-ask"><span class="store-ic">${fruitIconSvg(FRUITS[e.fi])}</span><span><small>${e.fruit} 나무는 농장으로 옮겨요</small>같은 습관으로 새 씨앗을 심을까요?</span></div>
       <button class="fh-btn" id="hdSame">네, 같은 습관으로 심기</button>
       <button class="fh-btn ghost" id="hdOther">다른 습관 심기</button>
       <button class="fh-btn ghost" id="hdLater">나중에</button></div>`;
