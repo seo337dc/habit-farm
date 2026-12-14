@@ -2970,11 +2970,11 @@ body:has(#farmView:not([hidden])) .toast { background: #fff8ea; color: #5b4030; 
     const taken = (FARM.objs || []).map(o => o.z), [w, h] = q.size, sc = $("farmScroll");
     const [vx, vy] = toGrid(sc.scrollLeft + sc.clientWidth / 2, sc.scrollTop + sc.clientHeight / 2); // 지금 보는 화면 가운데 근처의 빈 곳
     let z = nearFree(isoZ(Math.round((vx - w / 2) * 2) / 2, Math.round((vy - h / 2) * 2) / 2, w, h), taken);
-    if (q.on) { // 연못 위 빈 곳(연못 오른쪽 가장자리에 걸치는 자리부터)
+    if (q.on) { // 연못 위 빈 곳(연못 오른쪽 위 가장자리에 걸치는 자리부터)
       const cand = []; (FARM.objs || []).filter(o => o.kind === q.on).forEach(o => { const hz = o.z;
         for (let a = hz.x0 - w / 2 + .5; a <= hz.x1 - w / 2 - .5; a += .5) for (let b = hz.y0 - h / 2 + .5; b <= hz.y1 - h / 2 - .5; b += .5) {
           const c = isoZ(a, b, w, h), cx = a + w / 2, cy = b + h / 2;
-          if (zInBounds(c) && !(FARM.objs || []).some(x => x !== o && zOverlap(c, x.z))) cand.push({ c, s: Math.hypot(cx - hz.x1 + .6, cy - (hz.y0 + hz.y1) / 2) }); } });
+          if (zInBounds(c) && !(FARM.objs || []).some(x => x !== o && zOverlap(c, x.z))) cand.push({ c, s: Math.hypot(cx - hz.x1 + .6, cy - hz.y0 - 1.2) }); } }); // 연못 오른쪽 위 가장자리(2026-12-14 동찬: 좀 더 위로)
       if (!cand.length) { toast("낚시터를 놓을 빈 연못이 없어요"); return; }
       z = cand.sort((a, b) => a.s - b.s)[0].c; }
     const uid = Date.now().toString(36) + Math.random().toString(36).slice(2, 5);
