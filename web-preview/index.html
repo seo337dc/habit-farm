@@ -2607,7 +2607,9 @@ body:has(#farmView:not([hidden])) .toast { background: #fff8ea; color: #5b4030; 
   }
   const josa = (w, a, b) => { const c = w.charCodeAt(w.length - 1) - 0xac00; return w + (c >= 0 && c < 11172 && c % 28 ? a : b); }; // 받침 있으면 a(이), 없으면 b(가)
   function happyPet(p) { if (p.rb) rabbitHappy(p); else if (p.sh) sheepHappy(p); else if (p.ck) chickHappy(p); else if (p.pg) pigHappy(p); else if (p.sq) squirrelHappy(p); }
+  const FETCH_DELAY = 4000; // 농장을 열고 4초 뒤에 동물이 열매를 따러 옴(2026-12-14 동찬: 그 전엔 사람이 눌러서 딸 수 있게)
   function fetchFruits() {
+    if (performance.now() - (FARM.openedAt || 0) < FETCH_DELAY) return;
     pets.forEach(p => {
       const rz = Object.entries(FARM.ripeZone || {}).find(([, r]) => r.fruit === p.a.fi);
       if (!rz) { p.fetch = null; return; }
@@ -2616,7 +2618,7 @@ body:has(#farmView:not([hidden])) .toast { background: #fff8ea; color: #5b4030; 
       p.wait = Math.min(p.wait, .5); // 수거하러 갈 땐 오래 쉬지 않음
       if (Math.hypot(p.fetch.at[0] - p.u, p.fetch.at[1] - p.v) < .5) { // 도착 → 열매 모으기
         const ripe = FARM.ripe[p.fetch.zi] || [], f = p.a.fi, n = ripe.reduce((a, o) => a + G.pick(o), 0); p.fetch = null;
-        if (n) { save(); happyPet(p); toast(`${josa(p.a.n, "이", "가")} ${FRUITS[f].n} ${n}개를 모아 왔어요 · 보관함 ${S.bag[f]}개`); setTimeout(drawFarm, 900); }
+        if (n) { save(); happyPet(p); toast(`${josa(p.a.n, "이", "가")} ${FRUITS[f].n} ${n}개를 모아 왔어요 · 과일 창고 ${S.bag[f]}개`); setTimeout(drawFarm, 900); }
       }
     });
   }
@@ -2748,7 +2750,7 @@ body:has(#farmView:not([hidden])) .toast { background: #fff8ea; color: #5b4030; 
     peek = null;
     $("farmView").hidden = false; document.body.style.overflow = "hidden"; document.body.classList.add("on-farm"); $("devPanel").hidden = true;
     try { if (!history.state?.farm) history.pushState({ farm: 1 }, ""); } catch {} // 휴대폰 뒤로가기 = 정원으로
-    farmHud();
+    farmHud(); FARM.openedAt = performance.now();
     drawFarm(); const sc = $("farmScroll");
     sc.scrollTop = 0; sc.scrollLeft = FARM.side; // 맨 위, 좌우 가운데부터
     farmArrows(); maybeCoach();
@@ -2895,6 +2897,9 @@ body:has(#farmView:not([hidden])) .toast { background: #fff8ea; color: #5b4030; 
     const tg = (FARM.scene?.tags || []).find(t => Math.hypot(x - t.x, y - (t.y - 18)) < 20);
     const hit = tg ? { zi: tg.zi, it: { empty: tg.kind === "empty" } } : FARM.plots.find(p => Math.abs(x - p.x) < 70 && y > p.y - FARM.TREE_H && y < p.y + 70);
     if (!hit) { if (FARM.openTag) { FARM.openTag = null; if (reduce) farmFrame(performance.now()); } return; }
+    const ripe = FARM.ripe[hit.zi] || []; // 열매가 다 열린 밭을 누르면 사람이 직접 땀(2026-12-14 동찬) → 과일 창고로
+    if (ripe.length) { const f = ripe[0].fruit ?? 0, n = ripe.reduce((a, o) => a + G.pick(o), 0);
+      if (n) { save(); FARM.openTag = null; toast(`${FRUITS[f].n} ${n}개를 땄어요 · 과일 창고 ${S.bag[f]}개`); drawFarm(); return; } }
     // 밭(빈 밭 포함)을 누르면 그 밭 말풍선을 3초 동안 띄움 (한 번 더 누르면 닫힘). 빈 밭 말풍선을 누르면 씨앗 심기
     FARM.openTag = FARM.openTag && FARM.openTag.zi === hit.zi ? null : { zi: hit.zi, until: performance.now() + 3000 };
     if (reduce) { farmFrame(performance.now()); setTimeout(() => farmFrame(performance.now()), 3050); }
