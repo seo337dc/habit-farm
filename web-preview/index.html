@@ -543,6 +543,7 @@ body:has(#farmView:not([hidden])) .toast { background: #fff8ea; color: #5b4030; 
       </div>
       <button class="btn-soft" id="dayAchieve" style="width:100%;margin-top:8px">하루 넘기고 목표 달성<small>다음 날로 넘어가 달성 +100, 물 주기 +20까지 해요</small></button>
       <button class="btn-soft" id="readyHarvest" style="width:100%;margin-top:8px">바로 수확 가능 상태로<small>7일 달성, 700 XP로 맞춰요</small></button>
+      <button class="btn-soft" id="demoFruit" style="width:100%;margin-top:8px">농장 시험: 농장 나무 열매 가득<small>농장에 옮긴 나무마다 열매를 3개씩 채워요(다른 기록은 그대로). 농장이 비어 있으면 사과 3그루를 만들어요</small></button>
       <button class="btn-soft" id="demoFull" style="width:100%;margin-top:8px">농장 시험: 사과 6그루 꽉 찬 밭<small>한 습관을 6번 수확해 밭 하나를 다 채운 상태로 바꿔요(다른 기록은 지워져요)</small></button>
       <button class="btn-soft" id="demoPlot" style="width:100%;margin-top:8px">농장 시험: 사과 3그루 + 씨앗<small>한 습관을 3번 수확하고 새 씨앗을 심은 상태로 바꿔요(다른 기록은 지워져요)</small></button>
       <p class="note">목표를 안 하고 2번 넘기면 시듦 주의, 3번 이상이면 심각한 시듦이에요. 광고는 가짜이고 기록은 이 브라우저에만 남아요.</p>
@@ -1784,6 +1785,12 @@ body:has(#farmView:not([hidden])) .toast { background: #fff8ea; color: #5b4030; 
       G.harvest(); t.harvested = day(ago - 7); G.sowNew(); });
     G.plant(goal, 0); S.tree.seed = 777;
     log("테스트: 사과 3그루 수확 + 새 씨앗"); shownGrowth = null; render(); openFarm();
+  };
+  $("demoFruit").onclick = () => { // 열매 따기·동물 나르기 시험용(2026-12-14 동찬)
+    if (!S.farm.length) $("demoPlot").click(); // 농장이 비었으면 사과 3그루 + 씨앗(농장이 열림)
+    S.farm.forEach(o => o.regrow = FARM_FRUIT_MAX); save(); log("테스트: 농장 나무 열매 가득"); render();
+    if ($("farmView").hidden) openFarm(); else { FARM.openedAt = performance.now(); drawFarm(); farmHud(); }
+    toast(`농장 나무 ${S.farm.length}그루에 열매를 ${FARM_FRUIT_MAX}개씩 채웠어요`);
   };
   $("demoFull").onclick = () => { // 밭 하나 최대 6그루(2026-12-08 동찬): 같은 목표·사과 나무 6그루를 모두 수확해 농장으로
     particles = []; ui = { fruit: 0, preset: PRESETS[0][0], custom: "", editing: false, adding: false, taps: 0, err: "" }; S = fresh();
