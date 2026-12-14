@@ -1147,7 +1147,7 @@ body:has(#farmView:not([hidden])) .toast { background: #fff8ea; color: #5b4030; 
     [[868, 733, 40], [1228, 818, 40], [1078, 718, 40]],     // 복숭아
     [[862, 655, 40], [1122, 815, 40], [1218, 728, 40]],     // 귤
     [[885, 603, 34], [1150, 695, 34], [872, 755, 34]],      // 자두
-    [[887, 645, 46], [1128, 774, 46], [789, 779, 46]],      // 포도
+    [[760, 905, 52], [1125, 900, 52], [935, 985, 52]],      // 포도: 잎 덩어리 아래 양옆·가운데에 매달림(2026-12-14 동찬: 위쪽 잎 속은 어색)
   ];
   let artFruits = null; // { f: 열매번호, n: 개수 } — treeSprite가 농장 나무를 그릴 때만 채움
   function drawTreeArt(A, g, w) {
@@ -2975,7 +2975,7 @@ body:has(#farmView:not([hidden])) .toast { background: #fff8ea; color: #5b4030; 
   };
   addEventListener("resize", () => { if (!$("farmView").hidden) drawFarm(); });
   addEventListener("keydown", e => { if (e.key === "Escape" && !$("farmView").hidden) closeFarm(); });
-  window.__fh.openFarm = openFarm; window.__fh.FARM = FARM;
+  window.__fh.openFarm = openFarm; window.__fh.FARM = FARM; window.__fh.treeSprite = treeSprite;
 
   resize(); render(); requestAnimationFrame(frame);
   if (document.fonts) document.fonts.ready.then(resize);
