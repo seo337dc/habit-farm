@@ -603,7 +603,7 @@ body:has(#farmView:not([hidden])) .toast { background: #fff8ea; color: #5b4030; 
     <button class="fh-round" id="fhEdit"><span class="disc"><svg width="40" height="40" viewBox="0 0 40 40" aria-hidden="true"><path d="M20 6 L33 13.5 L20 21 L7 13.5 Z" fill="#a9c27a" stroke="#5b4030" stroke-width="1.8" stroke-linejoin="round"/><path d="M20 21 L20 34 M20 34 L16 30 M20 34 L24 30 M7 22 L33 22 M7 22 L11 19 M7 22 L11 25 M33 22 L29 19 M33 22 L29 25" stroke="#5b4030" stroke-width="2.2" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg></span><span class="lbl">배치</span></button>
   </div>
   <button class="fhud fh-plant" id="fhPlant">씨앗 심기</button>
-  <div class="fhud fh-editbar" id="fhEditBar" hidden><p>밭이나 건물을 끌어서 옮겨요</p>
+  <div class="fhud fh-editbar" id="fhEditBar" hidden><p id="fhEditMsg">밭이나 건물을 끌어서 옮겨요</p>
     <div><button class="fh-btn ghost" id="fhEditReset">처음 배치로</button><button class="fh-btn ghost" id="fhEditCancel">취소</button><button class="fh-btn" id="fhEditDone">완료</button></div></div>
   <div class="shop" id="shop" hidden role="dialog" aria-label="상점"></div>
 </div>
@@ -799,7 +799,7 @@ body:has(#farmView:not([hidden])) .toast { background: #fff8ea; color: #5b4030; 
     o.houses = o.houses || ["cottage"]; o.house = o.house || "cottage"; // 꾸미기: 가진 집, 농장에 세운 집. 처음 집은 평범한 빨간 지붕 집(2026-12-08 동찬: 초가집은 아닌 듯)
     o.houses = o.houses.filter(h => h !== "hanok"); if (o.house === "hanok" || !o.houses.includes(o.house)) o.house = "cottage"; // 초가집은 없앰(2026-12-08 동찬) → 가진 집에서 빼고 세운 집이면 빨간 지붕 집으로
     if (!o.houses.includes("cottage")) o.houses.unshift("cottage");
-    o.deco = (o.deco || []).filter(d => DECOR.some(q => q.id === d.id)); // 꾸미기 아이템(2026-12-14): [{ uid, id, at: [x0, y0] }] 산 만큼 농장에 놓임
+    o.deco = (o.deco || []).filter(d => DECOR.some(q => q.id === d.id) && !d.pending); // pending = 배치 화면에서 아직 "설치" 안 누른 것(돈 안 냄) // 꾸미기 아이템(2026-12-14): [{ uid, id, at: [x0, y0] }] 산 만큼 농장에 놓임
     o.sel = Math.max(0, Math.min(o.sel || 0, o.trees.length - 1));
     Object.defineProperty(o, "tree", { enumerable: false, configurable: true,
       get() { return ui.adding ? null : (this.trees[this.sel] ?? null); },
@@ -2298,7 +2298,7 @@ body:has(#farmView:not([hidden])) .toast { background: #fff8ea; color: #5b4030; 
       { id: "house", z: ISO_HOUSE, h: 200, n: "집" }, { id: "store", z: ISO_STORE, h: 140, n: "과일 창고" }, { id: "well", z: ISO_WELL, h: 110, n: "우물" }, { id: "mail", z: ISO_MAIL, h: 70, n: "우체통" },
       ...S.deco.map((d, i) => ({ id: decoKey(d), z: decoZ[i], h: 40 + 20 * Math.min(decoZ[i].x1 - decoZ[i].x0, 3), n: decoOf(d).n }))];
     scene.drawEdit = () => { if (!FARM.edit) return; const dr = FARM.edit.drag;
-      FARM.objs.forEach(o => { const p = corners(o.z), on = dr && dr.id === o.id;
+      FARM.objs.forEach(o => { const p = corners(o.z), on = (dr && dr.id === o.id) || (!dr && FARM.edit.placing && o.id === `d:${FARM.edit.placing}`);
         g.save(); g.beginPath(); p.forEach(([a, b], i) => i ? g.lineTo(a, b) : g.moveTo(a, b)); g.closePath();
         if (on) { g.fillStyle = FARM.edit.bad ? "rgba(226,72,61,.38)" : "rgba(111,190,80,.38)"; g.fill(); }
         g.setLineDash(on ? [] : [7, 5]); g.lineWidth = on ? 3 : 2; g.strokeStyle = on ? (FARM.edit.bad ? "#e2483d" : "#4f9a45") : "rgba(255,253,246,.95)"; g.stroke(); g.restore(); }); };
@@ -2954,17 +2954,19 @@ body:has(#farmView:not([hidden])) .toast { background: #fff8ea; color: #5b4030; 
       const have = S.deco.filter(d => d.id === q.id).length;
       return `<div class="shop-item deco" data-detail="deco:${q.id}" role="button" tabindex="0" aria-label="${q.n} 자세히 보기"><div class="deco-pic" aria-hidden="true">${decoPic(q)}${have ? `<span class="pic-tag">${have}개 있음</span>` : ""}</div><b>${q.n}</b><small>${q.d}</small>${decoBtn(q)}</div>`; }).join("")}</div>`).join("");
   }
-  // 사면 농장의 빈 곳(우물 앞쪽부터 가까운 곳)에 놓고, 상점을 닫아 그 자리를 보여 줌
+  // 사기 → 바로 놓지 않고 배치 화면에서 자리를 고른 뒤 "설치"(2026-12-14 동찬). 설치를 눌러야 재화가 나가고, 취소하면 없던 일
   function buyDeco(id) {
     const q = DECOR.find(x => x.id === id); if (!q || S.decor < q.price) return;
-    const taken = (FARM.objs || []).map(o => o.z), [w, h] = q.size;
-    const z = nearFree(isoZ(ISO_WELL.x0, ISO_WELL.y1 + 1.5, w, h), taken);
+    if (FARM.edit) endEdit(false);
+    const taken = (FARM.objs || []).map(o => o.z), [w, h] = q.size, sc = $("farmScroll");
+    const [vx, vy] = toGrid(sc.scrollLeft + sc.clientWidth / 2, sc.scrollTop + sc.clientHeight / 2); // 지금 보는 화면 가운데 근처의 빈 곳
+    const z = nearFree(isoZ(Math.round((vx - w / 2) * 2) / 2, Math.round((vy - h / 2) * 2) / 2, w, h), taken);
     const uid = Date.now().toString(36) + Math.random().toString(36).slice(2, 5);
-    S.decor -= q.price; S.deco.push({ uid, id, at: [z.x0, z.y0] }); save(); log(`꾸미기 ${q.n} 구입 (재화 -${q.price})`);
-    closeShop(); drawFarm(); farmHud();
-    const [x, y] = isoP((z.x0 + z.x1) / 2, (z.y0 + z.y1) / 2), sc = $("farmScroll");
+    S.deco.push({ uid, id, at: [z.x0, z.y0], pending: true });
+    closeShop(); startEdit(); FARM.edit.placing = uid;
+    $("fhEditMsg").textContent = `${josa(q.n, "을", "를")} 끌어서 놓을 곳을 정해요 · 재화 ${q.price}`; $("fhEditDone").textContent = "설치"; $("fhEditReset").style.display = "none";
+    redrawKeep(); const [x, y] = isoP((z.x0 + z.x1) / 2, (z.y0 + z.y1) / 2);
     sc.scrollTo({ left: x - sc.clientWidth / 2, top: Math.max(0, y - sc.clientHeight / 2), behavior: reduce ? "auto" : "smooth" });
-    toast(`${josa(q.n, "을", "를")} 놓았어요 · 배치로 옮겨요`);
   }
   function openShop() { const el = $("shop"); clearTimeout(shopTimer); renderShop(); el.hidden = false;
     el.getBoundingClientRect(); el.classList.add("open"); } // 한 번 그린 뒤 open → 아래에서 슬라이드
@@ -3015,9 +3017,14 @@ body:has(#farmView:not([hidden])) .toast { background: #fff8ea; color: #5b4030; 
   function redrawKeep() { const sc = $("farmScroll"), before = FARM.side; drawFarm(); sc.scrollLeft += FARM.side - before; } // 맵 폭이 바뀌어도 보던 곳 그대로
   function setEditing(on) { $("farmView").classList.toggle("editing", on); $("fhEditBar").hidden = !on; FARM.openTag = null; }
   function startEdit() { if (FARM.edit) return; FARM.edit = { L: S.layout ? JSON.parse(JSON.stringify(S.layout)) : null }; setEditing(true); redrawKeep(); }
-  function endEdit(keep) { if (!FARM.edit) return; const L = FARM.edit.L;
+  function endEdit(keep) { if (!FARM.edit) return; const L = FARM.edit.L, placing = FARM.edit.placing;
+    if (placing) { const d = S.deco.find(x => x.uid === placing), q = d && decoOf(d);
+      if (keep && d && S.decor >= q.price) { S.decor -= q.price; delete d.pending; log(`꾸미기 ${q.n} 설치 (재화 -${q.price})`); }
+      else { S.deco = S.deco.filter(x => x.uid !== placing); keep = false; if (d) toast(`${josa(q.n, "을", "를")} 설치하지 않았어요`); }
+      $("fhEditMsg").textContent = "밭이나 건물을 끌어서 옮겨요"; $("fhEditDone").textContent = "완료"; $("fhEditReset").style.display = ""; farmHud(); }
     if (keep) { if (L) S.deco.forEach(d => { const p = L.obj[decoKey(d)]; if (p) d.at = [...p]; delete L.obj[decoKey(d)]; }); // 꾸미기 자리는 아이템에 저장("처음 배치로"를 해도 그대로)
-      S.layout = L; save(); toast(L ? "배치를 저장했어요" : "처음 배치로 돌아갔어요"); }
+      S.layout = L; save(); toast(placing ? `${josa(decoOf(S.deco.find(x => x.uid === placing)).n, "을", "를")} 설치했어요` : L ? "배치를 저장했어요" : "처음 배치로 돌아갔어요"); }
+    else if (placing) save();
     FARM.edit = null; setEditing(false); redrawKeep(); }
   $("fhEdit").onclick = startEdit;
   $("fhEditDone").onclick = () => endEdit(true);
@@ -3068,7 +3075,7 @@ body:has(#farmView:not([hidden])) .toast { background: #fff8ea; color: #5b4030; 
   var IN_FRAME = (() => { try { return window.top !== window; } catch { return true; } })();
   function closeFarm(fromBack) {
     if (fromBack !== true && !IN_FRAME) { try { if (history.state?.farm) { history.back(); setTimeout(() => { if (!$("farmView").hidden) closeFarm(true); }, 400); return; } } catch {} } // 뒤로가기로 닫아 기록도 정리 → popstate에서 다시 불림. 안 불리면 0.4초 뒤 직접 닫음
-    if (FARM.edit) { FARM.edit = null; setEditing(false); }
+    if (FARM.edit) { if (FARM.edit.placing) endEdit(false); FARM.edit = null; setEditing(false); }
     document.body.classList.remove("on-farm"); clearTimeout(shopTimer); $("shop").classList.remove("open"); $("shop").hidden = true; cancelAnimationFrame(farmRaf); farmLast = 0; $("farmView").hidden = true; FARM.hold = false; document.body.style.overflow = ""; render(); }
   // 좌우 이동: 손가락(기본 스크롤) + 마우스 끌기 + 마우스 휠 + 화살표 버튼
   const fsc = $("farmScroll");
