@@ -429,6 +429,12 @@ body.on-farm .app { display: none; }
 .shop-item small { font-size: 11.5px; color: var(--muted); line-height: 1.35; }
 .shop-item button { margin-top: 4px; font-size: 13.5px; padding: 8px; border-radius: 12px; }
 .shop-item.locked .lock-pic { position: relative; }
+.shop-tabs button { font: inherit; font-size: 13px; padding: 5px 12px; border-radius: 999px; cursor: pointer; }
+.farm-view .shop-tabs button { background: #f3e2c0; color: #5b4030; border: 1.5px solid #5b4030; font-family: var(--font-display); font-weight: 400; }
+.farm-view .shop-tabs button.off { background: transparent; color: #a08670; border-color: #d9c6a6; }
+.shop-cat { margin: 14px 2px 8px; font-family: var(--font-display); font-weight: 400; font-size: 16px; } .shop-cat:first-child { margin-top: 2px; }
+.deco-pic { position: relative; width: 100%; aspect-ratio: 16 / 10; border-radius: 12px; background: linear-gradient(#bfe6f6, #fdf1cf); display: grid; place-items: center; font-size: 40px; }
+.deco-pic span { position: absolute; right: 6px; bottom: 5px; font-size: 10px; color: #8a7360; background: rgba(255,248,234,.85); padding: 1px 6px; border-radius: 999px; }
 .shop-item.locked img { filter: grayscale(.85) brightness(1.05); opacity: .6; }
 .shop-item.locked b, .shop-item.locked small { color: var(--muted); }
 /* 농장 스타일(크림 바탕 + 갈색 테두리)로 맞춤: 상점·토스트·씨앗 심기 창 (2026-12-09 동찬) */
@@ -729,6 +735,48 @@ body:has(#farmView:not([hidden])) .toast { background: #fff8ea; color: #5b4030; 
   // 여러 습관: S.trees(정원 나무들) + S.sel(고른 나무). S.tree는 고른 나무를 가리키는 바로가기(저장 안 됨).
   // S.tree = 새 나무 → 추가하고 고름, S.tree = null → 고른 나무를 정원에서 뺌.
   const fresh = () => attach({ trees: [], sel: 0, farm: [], book: [], decor: 0, dayOffset: 0, log: [] });
+  // ───────── 꾸미기 아이템(2026-12-14 동찬): 31가지, 상점 "꾸미기" 탭에서 사면 농장에 놓이고 "배치"로 옮김 ─────────
+  // 그림은 동찬이 제미나이로 새로 만들 예정(요청 문구 docs/DECOR-PROMPTS.md, 받을 파일 docs/references/farm/<id>-gemini.png).
+  // 그림이 오기 전까지는 임시 그림(둥근 나무 받침 + 이모지). 그림이 오면 따라 그려 DECOR_ART[id]에 넣고 drawDecor가 그걸 씀.
+  // size = 바닥 칸 [가로, 세로](격자), h = 누르는 영역 높이(px), price = 재화(임시)
+  const DECOR_CATS = [["water", "물가"], ["home", "동물 집"], ["farm", "농장 시설"], ["deco", "장식"], ["season", "계절·특별"]];
+  const DECOR = [
+    { id: "pond", cat: "water", n: "연못", e: "🦆", size: [3, 3], price: 300, d: "연잎과 아기 오리가 있는 작은 연못" },
+    { id: "fishing", cat: "water", n: "낚시터", e: "🎣", size: [2, 2], price: 250, d: "나무 데크와 낚싯대" },
+    { id: "bridge", cat: "water", n: "작은 나무 다리", e: "🌉", size: [2, 2], price: 150, d: "둥글게 휜 나무 아치 다리" },
+    { id: "fountain", cat: "water", n: "분수", e: "⛲", size: [2, 2], price: 350, d: "물이 퐁퐁 솟는 돌 분수" },
+    { id: "watermill", cat: "water", n: "물레방아", e: "🛖", size: [3, 2.5], price: 400, d: "나무 오두막과 큰 물레방아" },
+    { id: "rabbit-house", cat: "home", n: "토끼 굴집", e: "🐰", size: [2, 2], price: 200, d: "풀 언덕에 둥근 나무 문" },
+    { id: "pig-pen", cat: "home", n: "돼지 우리", e: "🐷", size: [3, 2.5], price: 250, d: "진흙 웅덩이와 작은 돼지 집" },
+    { id: "chick-coop", cat: "home", n: "병아리 닭장", e: "🐤", size: [2, 2], price: 200, d: "빨간 지붕 닭장과 달걀" },
+    { id: "squirrel-house", cat: "home", n: "다람쥐 나무 집", e: "🐿️", size: [2, 2], price: 200, d: "그루터기에 둥근 구멍 문" },
+    { id: "sheep-fence", cat: "home", n: "양 목장 울타리", e: "🐑", size: [3, 3], price: 250, d: "흰 울타리 풀밭과 건초" },
+    { id: "scarecrow", cat: "farm", n: "허수아비", e: "🧑‍🌾", size: [1, 1], price: 80, d: "밀짚모자 쓴 웃는 허수아비" },
+    { id: "beehive", cat: "farm", n: "벌통", e: "🐝", size: [1.5, 1.5], price: 150, d: "노란 벌통과 꿀단지" },
+    { id: "haystack", cat: "farm", n: "건초 더미", e: "🌾", size: [1.5, 1.5], price: 80, d: "황금색 건초와 쇠스랑" },
+    { id: "cart", cat: "farm", n: "손수레", e: "🛒", size: [1.5, 1.5], price: 120, d: "과일이 가득한 나무 손수레" },
+    { id: "compost", cat: "farm", n: "퇴비통", e: "🪣", size: [1.5, 1.5], price: 60, d: "나무 퇴비 상자와 삽" },
+    { id: "mini-windmill", cat: "farm", n: "작은 풍차", e: "🎐", size: [1.5, 1.5], price: 300, d: "빨간 지붕 작은 풍차" },
+    { id: "market-stall", cat: "farm", n: "시장 노점", e: "🏪", size: [3, 2], price: 400, d: "줄무늬 천막 과일 진열대" },
+    { id: "flowerbed-tulip", cat: "deco", n: "튤립 꽃밭", e: "🌷", size: [2, 1.5], price: 60, d: "빨강·노랑·분홍 튤립 화단" },
+    { id: "flowerbed-sunflower", cat: "deco", n: "해바라기 꽃밭", e: "🌻", size: [2, 1.5], price: 60, d: "키 큰 해바라기 3송이" },
+    { id: "bench", cat: "deco", n: "나무 벤치", e: "🪑", size: [1.5, 1], price: 70, d: "쿠션 놓인 나무 벤치" },
+    { id: "swing", cat: "deco", n: "그네", e: "🎠", size: [2, 1.5], price: 120, d: "덩굴 감긴 나무 그네" },
+    { id: "rose-arch", cat: "deco", n: "장미 아치", e: "🌹", size: [1.5, 1], price: 100, d: "분홍 장미 덩굴 아치" },
+    { id: "flowerpots", cat: "deco", n: "화분 모음", e: "🪴", size: [1, 1], price: 40, d: "꽃·다육이·허브 화분 3개" },
+    { id: "stone-path", cat: "deco", n: "돌길", e: "🪨", size: [2, 1], price: 30, d: "디딤돌이 이어진 짧은 길" },
+    { id: "signpost", cat: "deco", n: "표지판", e: "🪧", size: [1, 1], price: 40, d: "화살표 나무 표지판" },
+    { id: "lamp", cat: "deco", n: "가로등", e: "🏮", size: [1, 1], price: 60, d: "따뜻한 불빛 옛날 가로등" },
+    { id: "xmas-tree", cat: "season", n: "크리스마스 트리", e: "🎄", size: [1.5, 1.5], price: 200, d: "별과 장식 공, 선물 상자" },
+    { id: "snowman", cat: "season", n: "눈사람", e: "⛄", size: [1, 1], price: 100, d: "빨간 목도리 3단 눈사람" },
+    { id: "cherry-tree", cat: "season", n: "벚꽃나무", e: "🌸", size: [1.5, 1.5], price: 200, d: "분홍 벚꽃이 가득한 나무" },
+    { id: "pumpkins", cat: "season", n: "할로윈 호박", e: "🎃", size: [1.5, 1.5], price: 100, d: "웃는 호박 등불과 작은 호박" },
+    { id: "golden-trophy", cat: "season", n: "황금 열매 트로피", e: "🏆", size: [1, 1], price: 1000, d: "반짝이는 황금 사과 트로피" },
+  ];
+  const DECOR_ART = {}; // 제미나이 그림을 따라 그리면 여기에 { img, vb, base, k } (지금은 비어 있음 → 임시 그림)
+  const decoOf = d => DECOR.find(q => q.id === d.id);
+  const decoKey = d => `d:${d.uid}`;
+
   function attach(o) {
     if (!Array.isArray(o.trees)) o.trees = o.tree ? [o.tree] : [];
     delete o.tree; o.farm = o.farm || []; o.bag = o.bag || []; // bag[열매번호] = 농장 나무에서 딴 열매 수
@@ -736,6 +784,7 @@ body:has(#farmView:not([hidden])) .toast { background: #fff8ea; color: #5b4030; 
     o.houses = o.houses || ["cottage"]; o.house = o.house || "cottage"; // 꾸미기: 가진 집, 농장에 세운 집. 처음 집은 평범한 빨간 지붕 집(2026-12-08 동찬: 초가집은 아닌 듯)
     o.houses = o.houses.filter(h => h !== "hanok"); if (o.house === "hanok" || !o.houses.includes(o.house)) o.house = "cottage"; // 초가집은 없앰(2026-12-08 동찬) → 가진 집에서 빼고 세운 집이면 빨간 지붕 집으로
     if (!o.houses.includes("cottage")) o.houses.unshift("cottage");
+    o.deco = (o.deco || []).filter(d => DECOR.some(q => q.id === d.id)); // 꾸미기 아이템(2026-12-14): [{ uid, id, at: [x0, y0] }] 산 만큼 농장에 놓임
     o.sel = Math.max(0, Math.min(o.sel || 0, o.trees.length - 1));
     Object.defineProperty(o, "tree", { enumerable: false, configurable: true,
       get() { return ui.adding ? null : (this.trees[this.sel] ?? null); },
@@ -2011,11 +2060,14 @@ body:has(#farmView:not([hidden])) .toast { background: #fff8ea; color: #5b4030; 
     if (L) { const before = JSON.stringify(L), moved = applyLayout(L, items, zones, !!ED); pathX = L.path ?? pathX;
       if (!ED && JSON.stringify(L) !== before) { save(); if (moved.length) toast("밭이 커져서 가까운 빈 자리로 옮겼어요"); } }
     FARM.cur = { path: pathX, obj: Object.fromEntries([...items.map((it, i) => [it.id, [zones[i].x0, zones[i].y0]]), ["well", [ISO_WELL.x0, ISO_WELL.y0]], ["house", [ISO_HOUSE.x0, ISO_HOUSE.y0]], ["store", [ISO_STORE.x0, ISO_STORE.y0]], ["mail", [ISO_MAIL.x0, ISO_MAIL.y0]]]) };
-    FARM.items = items; FARM.zones = zones;
+    // 꾸미기 아이템 자리: 배치 중이면 배치 값, 아니면 저장된 배치, 없으면 산 때 놓인 자리
+    const decoZ = S.deco.map(d => { const [w, h] = decoOf(d).size, p = (L && L.obj[decoKey(d)]) || d.at; return isoZ(p[0], p[1], w, h); });
+    S.deco.forEach((d, i) => FARM.cur.obj[decoKey(d)] = [decoZ[i].x0, decoZ[i].y0]);
+    FARM.items = items; FARM.zones = zones; FARM.decoZ = decoZ;
     // 맵 폭: 가장 바깥 밭(+우물·집)까지 보이도록 자동으로 넓힘. 기본은 화면 + 양옆 ISO_SIDE, 밭이 커지면 양옆을 똑같이 늘림(가운데 유지)
-    const reach = Math.max(...[...zones, ISO_WELL, ISO_HOUSE, ISO_STORE, ISO_MAIL].map(z => Math.max(z.y1 - z.x0, z.x1 - z.y0))) * ISO.TW / 2 + 70;
+    const reach = Math.max(...[...zones, ...decoZ, ISO_WELL, ISO_HOUSE, ISO_STORE, ISO_MAIL].map(z => Math.max(z.y1 - z.x0, z.x1 - z.y0))) * ISO.TW / 2 + 70;
     let side = Math.ceil(Math.max(ISO_SIDE, reach - Wv / 2));
-    const lastY = Math.max(...[...zones, ISO_WELL, ISO_HOUSE, ISO_STORE, ISO_MAIL].map(z => isoP(z.x1, z.y1)[1]));
+    const lastY = Math.max(...[...zones, ...decoZ, ISO_WELL, ISO_HOUSE, ISO_STORE, ISO_MAIL].map(z => isoP(z.x1, z.y1)[1]));
     let WH = Math.max(Hv, lastY + 190); // 맨 아래 밭 + 아래 버튼 자리
     if (ED) { ED.side = Math.max(ED.side || 0, side + 240); ED.WH = Math.max(ED.WH || 0, WH + 360); side = ED.side; WH = ED.WH; } // 배치 모드: 옮길 땅을 넉넉히, 끄는 동안 크기 고정
     FARM.side = side; const Wd = Wv + side * 2;
@@ -2140,8 +2192,21 @@ body:has(#farmView:not([hidden])) .toast { background: #fff8ea; color: #5b4030; 
     { const [x, y] = isoP(ISO_MAIL.x0 + .6, ISO_MAIL.y0 + .6); add(y, () => { shadow(x + 3, y + 1, 14, 4.5);
       if (MAIL_IMG.complete && MAIL_IMG.naturalWidth) g.drawImage(MAIL_IMG, x - (MAIL_BASE[0] - MAIL_VB[0]) * MAIL_K, y - (MAIL_BASE[1] - MAIL_VB[1]) * MAIL_K, MAIL_VB[2] * MAIL_K, MAIL_VB[3] * MAIL_K); }); }
 
+    // 꾸미기 아이템(임시 그림: 바닥 마름모 + 둥근 나무 받침 + 이모지, 제미나이 그림이 오면 DECOR_ART로)
+    S.deco.forEach((d, i) => { const z = decoZ[i], q = decoOf(d), p = corners(z), [cx, cy] = isoP((z.x0 + z.x1) / 2, (z.y0 + z.y1) / 2), A = DECOR_ART[d.id];
+      const sz = Math.min(z.x1 - z.x0, z.y1 - z.y0), fs = Math.round(24 + sz * 12);
+      add(p[2][1] - 2, () => {
+        if (A && A.img.complete && A.img.naturalWidth) { g.drawImage(A.img, cx - (A.base[0] - A.vb[0]) * A.k, cy - (A.base[1] - A.vb[1]) * A.k, A.vb[2] * A.k, A.vb[3] * A.k); return; }
+        g.save(); g.beginPath(); p.forEach(([a, b], k) => k ? g.lineTo(a, b) : g.moveTo(a, b)); g.closePath(); g.fillStyle = "rgba(233,196,143,.45)"; g.fill();
+        g.setLineDash([5, 4]); g.strokeStyle = "rgba(91,64,48,.55)"; g.lineWidth = 1.5; g.stroke(); g.restore();
+        shadow(cx, cy + 2, fs * .55, fs * .2, .22);
+        g.fillStyle = "#e9c48f"; g.strokeStyle = C.ink; g.lineWidth = 1.8; g.beginPath(); g.ellipse(cx, cy - 2, fs * .55, fs * .22, 0, 0, 7); g.fill(); g.stroke();
+        g.font = `${fs}px "Apple Color Emoji","Segoe UI Emoji","Noto Color Emoji",sans-serif`; g.textAlign = "center"; g.textBaseline = "alphabetic"; g.fillText(q.e, cx, cy - 4);
+        g.font = "400 11px Jua, sans-serif"; const tw = g.measureText(q.n).width + 10; g.fillStyle = "rgba(255,248,234,.92)"; g.beginPath(); g.roundRect(cx - tw / 2, cy + 6, tw, 16, 5); g.fill(); g.lineWidth = 1; g.stroke();
+        g.fillStyle = C.ink; g.textBaseline = "middle"; g.fillText(q.n, cx, cy + 14.5); }); });
+
     // 둥근 나무·덤불·꽃: 화면 가장자리에, 밭·구역과 겹치지 않는 곳만
-    const busy = [...zones, ISO_WELL, ISO_HOUSE, ISO_STORE, ISO_MAIL].map(z => { const p = corners(z); return { l: p[3][0] - 30, r: p[1][0] + 30, t: p[0][1] - 40, b: p[2][1] + 30 }; });
+    const busy = [...zones, ...decoZ, ISO_WELL, ISO_HOUSE, ISO_STORE, ISO_MAIL].map(z => { const p = corners(z); return { l: p[3][0] - 30, r: p[1][0] + 30, t: p[0][1] - 40, b: p[2][1] + 30 }; });
     const free = (x, y) => !busy.some(b => x > b.l && x < b.r && y > b.t && y < b.b);
     const canopy = (x, y, blobs, col, dk) => { g.strokeStyle = C.ink; g.lineWidth = 3; blobs.forEach(([a, b, r]) => { g.beginPath(); g.arc(x + a, y + b, r, 0, 7); g.stroke(); });
       g.fillStyle = col; blobs.forEach(([a, b, r]) => { g.beginPath(); g.arc(x + a, y + b, r, 0, 7); g.fill(); });
@@ -2165,7 +2230,7 @@ body:has(#farmView:not([hidden])) .toast { background: #fff8ea; color: #5b4030; 
 
     g = c.getContext("2d"); g.setTransform(dpr, 0, 0, dpr, 0, 0);
     // 동물이 돌아다닐 수 있는 땅: 화면(월드) 안 + 밭·우물·집 구역 밖 (격자 좌표, 조금 넓혀서 피함)
-    const blocks = [...zones, ISO_WELL, ISO_HOUSE, ISO_STORE, ISO_MAIL].map(z => isoZ(z.x0 - .5, z.y0 - .5, z.x1 - z.x0 + 1, z.y1 - z.y0 + 1));
+    const blocks = [...zones, ...decoZ, ISO_WELL, ISO_HOUSE, ISO_STORE, ISO_MAIL].map(z => isoZ(z.x0 - .5, z.y0 - .5, z.x1 - z.x0 + 1, z.y1 - z.y0 + 1));
     const scene = FARM.scene = { g, bgC, Wd, Hv: WH, draws, tags, yard: { sAt: () => 1, blocks, minX: 30, maxX: Wd - 30, minY: ISO.OY + 60, maxY: WH - 150 } };
     // 말풍선 (나무 이름표): 시안처럼 흰 말풍선 + 갈색 외곽선 + 꼬리
     // 평소엔 밭 위에 작은 표시만, 밭을 누르면 말풍선이 3초 동안 뜸(2026-12-08 동찬: 말풍선이 화면을 너무 가림)
@@ -2211,7 +2276,8 @@ body:has(#farmView:not([hidden])) .toast { background: #fff8ea; color: #5b4030; 
     }); };
     // 배치 모드: 옮길 수 있는 것 목록(누르는 영역 = 바닥 마름모 + 위로 그림 높이)
     FARM.objs = [...items.map((it, i) => ({ id: it.id, z: zones[i], h: it.empty ? 50 : 120, n: it.empty ? "새 습관 밭" : `${it.trees[0].t.goal} 밭` })),
-      { id: "house", z: ISO_HOUSE, h: 200, n: "집" }, { id: "store", z: ISO_STORE, h: 140, n: "과일 창고" }, { id: "well", z: ISO_WELL, h: 110, n: "우물" }, { id: "mail", z: ISO_MAIL, h: 70, n: "우체통" }];
+      { id: "house", z: ISO_HOUSE, h: 200, n: "집" }, { id: "store", z: ISO_STORE, h: 140, n: "과일 창고" }, { id: "well", z: ISO_WELL, h: 110, n: "우물" }, { id: "mail", z: ISO_MAIL, h: 70, n: "우체통" },
+      ...S.deco.map((d, i) => ({ id: decoKey(d), z: decoZ[i], h: 40 + 20 * Math.min(decoZ[i].x1 - decoZ[i].x0, 3), n: decoOf(d).n }))];
     scene.drawEdit = () => { if (!FARM.edit) return; const dr = FARM.edit.drag;
       FARM.objs.forEach(o => { const p = corners(o.z), on = dr && dr.id === o.id;
         g.save(); g.beginPath(); p.forEach(([a, b], i) => i ? g.lineTo(a, b) : g.moveTo(a, b)); g.closePath();
@@ -2800,13 +2866,15 @@ body:has(#farmView:not([hidden])) .toast { background: #fff8ea; color: #5b4030; 
   function renderShop() {
     const top = document.querySelector("#shop .shop-body")?.scrollTop || 0; // 다시 그려도 스크롤 위치 유지
     $("shop").innerHTML = `<div class="shop-head"><h2>상점</h2><span class="farm-coin" style="padding:6px 12px;border-radius:999px">재화 ${S.decor}</span><button id="closeShop">닫기</button></div>
-      <div class="shop-tabs"><span>집</span><span class="off">꾸미기 (준비 중)</span><span class="off">동물 간식 (준비 중)</span></div>
-      <div class="shop-body"><div class="shop-list">${ALL_HOUSES.map(h => { const own = S.houses.includes(h.id), on = S.house === h.id, opened = h.locked && S.unlocked.includes(h.id);
+      <div class="shop-tabs"><button class="${shopTab === "house" ? "" : "off"}" data-tab="house">집</button><button class="${shopTab === "deco" ? "" : "off"}" data-tab="deco">꾸미기</button><span class="off">동물 간식 (준비 중)</span></div>
+      <div class="shop-body">${shopTab === "deco" ? decoShop() : `<div class="shop-list">${ALL_HOUSES.map(h => { const own = S.houses.includes(h.id), on = S.house === h.id, opened = h.locked && S.unlocked.includes(h.id);
         if (h.locked && !opened) return `<div class="shop-item locked"><div class="lock-pic"><img src="${h.url}" alt=""><span class="lock-badge" aria-hidden="true">🔒</span></div><b>${h.n}</b><small>${h.d}</small><button disabled>🔒 레벨이 오르면 열려요</button></div>`;
-        return `<div class="shop-item ${on ? "on" : ""}"><img src="${h.url}" alt=""><b>${h.n}${opened && !own ? `<span class="new">레벨로 열림</span>` : ""}</b><small>${h.d}</small>${on ? `<button disabled>농장에 있어요</button>` : own ? `<button class="use" data-use="${h.id}">이 집으로 바꾸기</button>` : `<button class="buy" data-buy="${h.id}" ${S.decor < h.price ? "disabled" : ""}>재화 ${h.price}${S.decor < h.price ? " · 부족해요" : "로 사기"}</button>`}</div>`; }).join("")}</div>
-      ${testing() ? `<button class="btn-line" id="shopCoin" style="width:100%;margin-top:12px">테스트: 재화 +500</button>` : ""}<p class="note" style="margin:8px 2px 0">가격은 임시예요. 산 집은 언제든 바꿔 세울 수 있어요. 🔒 집은 밭 하나(6그루)를 다 채워 레벨이 오를 때마다 하나씩 열려요.</p></div>`;
+        return `<div class="shop-item ${on ? "on" : ""}"><img src="${h.url}" alt=""><b>${h.n}${opened && !own ? `<span class="new">레벨로 열림</span>` : ""}</b><small>${h.d}</small>${on ? `<button disabled>농장에 있어요</button>` : own ? `<button class="use" data-use="${h.id}">이 집으로 바꾸기</button>` : `<button class="buy" data-buy="${h.id}" ${S.decor < h.price ? "disabled" : ""}>재화 ${h.price}${S.decor < h.price ? " · 부족해요" : "로 사기"}</button>`}</div>`; }).join("")}</div>`}
+      ${testing() ? `<button class="btn-line" id="shopCoin" style="width:100%;margin-top:12px">테스트: 재화 +500</button>` : ""}<p class="note" style="margin:8px 2px 0">${shopTab === "deco" ? "가격·그림은 임시예요(그림은 제미나이로 새로 만들 예정). 산 꾸미기는 농장 빈 곳에 놓이고, 아래 \"배치\"로 옮길 수 있어요." : "가격은 임시예요. 산 집은 언제든 바꿔 세울 수 있어요. 🔒 집은 밭 하나(6그루)를 다 채워 레벨이 오를 때마다 하나씩 열려요."}</p></div>`;
     $("shop").querySelector(".shop-body").scrollTop = top;
     on("closeShop", closeShop);
+    document.querySelectorAll("[data-tab]").forEach(b => b.onclick = () => { if (shopTab === b.dataset.tab) return; shopTab = b.dataset.tab; renderShop(); $("shop").querySelector(".shop-body").scrollTop = 0; });
+    document.querySelectorAll("[data-deco]").forEach(b => b.onclick = () => buyDeco(b.dataset.deco));
     on("shopCoin", () => { S.decor += 500; save(); renderShop(); farmHud(); });
     document.querySelectorAll("[data-buy]").forEach(b => b.onclick = () => { const h = ALL_HOUSES.find(q => q.id === b.dataset.buy); if (S.decor < h.price) return;
       S.decor -= h.price; S.houses.push(h.id); S.house = h.id; save(); log(`${h.n} 구입 (재화 -${h.price})`); toast(`${h.n}을(를) 농장에 세웠어요`); renderShop(); farmHud(); });
@@ -2835,7 +2903,26 @@ body:has(#farmView:not([hidden])) .toast { background: #fff8ea; color: #5b4030; 
     // 아래 "정원" 버튼(2026-12-09 동찬: "습관 이동"과 같은 일이라 하나로, 이름은 정원)
     $("fhPlant").classList.toggle("full", !canAddHabit());
   }
-  let shopTimer = 0;
+  let shopTimer = 0, shopTab = "house";
+  // 꾸미기 탭: 종류별 목록(임시 그림 = 이모지). 같은 것을 여러 개 살 수 있음
+  function decoShop() {
+    return DECOR_CATS.map(([cat, name]) => `<h3 class="shop-cat">${name}</h3><div class="shop-list">${DECOR.filter(q => q.cat === cat).map(q => {
+      const have = S.deco.filter(d => d.id === q.id).length, poor = S.decor < q.price;
+      return `<div class="shop-item deco"><div class="deco-pic" aria-hidden="true">${q.e}<span>임시 그림</span></div><b>${q.n}${have ? `<span class="new">${have}개 있음</span>` : ""}</b><small>${q.d}</small>
+        <button class="buy" data-deco="${q.id}" ${poor ? "disabled" : ""}>재화 ${q.price}${poor ? " · 부족해요" : "로 사기"}</button></div>`; }).join("")}</div>`).join("");
+  }
+  // 사면 농장의 빈 곳(우물 앞쪽부터 가까운 곳)에 놓고, 상점을 닫아 그 자리를 보여 줌
+  function buyDeco(id) {
+    const q = DECOR.find(x => x.id === id); if (!q || S.decor < q.price) return;
+    const taken = (FARM.objs || []).map(o => o.z), [w, h] = q.size;
+    const z = nearFree(isoZ(ISO_WELL.x0, ISO_WELL.y1 + 1.5, w, h), taken);
+    const uid = Date.now().toString(36) + Math.random().toString(36).slice(2, 5);
+    S.decor -= q.price; S.deco.push({ uid, id, at: [z.x0, z.y0] }); save(); log(`꾸미기 ${q.n} 구입 (재화 -${q.price})`);
+    closeShop(); drawFarm(); farmHud();
+    const [x, y] = isoP((z.x0 + z.x1) / 2, (z.y0 + z.y1) / 2), sc = $("farmScroll");
+    sc.scrollTo({ left: x - sc.clientWidth / 2, top: Math.max(0, y - sc.clientHeight / 2), behavior: reduce ? "auto" : "smooth" });
+    toast(`${josa(q.n, "을", "를")} 놓았어요 · 배치로 옮겨요`);
+  }
   function openShop() { const el = $("shop"); clearTimeout(shopTimer); renderShop(); el.hidden = false;
     el.getBoundingClientRect(); el.classList.add("open"); } // 한 번 그린 뒤 open → 아래에서 슬라이드
   function closeShop() { const el = $("shop"); el.classList.remove("open"); clearTimeout(shopTimer); shopTimer = setTimeout(() => { el.hidden = true; }, 360); }
@@ -2886,7 +2973,8 @@ body:has(#farmView:not([hidden])) .toast { background: #fff8ea; color: #5b4030; 
   function setEditing(on) { $("farmView").classList.toggle("editing", on); $("fhEditBar").hidden = !on; FARM.openTag = null; }
   function startEdit() { if (FARM.edit) return; FARM.edit = { L: S.layout ? JSON.parse(JSON.stringify(S.layout)) : null }; setEditing(true); redrawKeep(); }
   function endEdit(keep) { if (!FARM.edit) return; const L = FARM.edit.L;
-    if (keep) { S.layout = L; save(); toast(L ? "배치를 저장했어요" : "처음 배치로 돌아갔어요"); }
+    if (keep) { if (L) S.deco.forEach(d => { const p = L.obj[decoKey(d)]; if (p) d.at = [...p]; delete L.obj[decoKey(d)]; }); // 꾸미기 자리는 아이템에 저장("처음 배치로"를 해도 그대로)
+      S.layout = L; save(); toast(L ? "배치를 저장했어요" : "처음 배치로 돌아갔어요"); }
     FARM.edit = null; setEditing(false); redrawKeep(); }
   $("fhEdit").onclick = startEdit;
   $("fhEditDone").onclick = () => endEdit(true);
