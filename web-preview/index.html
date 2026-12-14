@@ -1364,6 +1364,20 @@ body:has(#farmView:not([hidden])) .toast { background: #fff8ea; color: #5b4030; 
     el.querySelector("#lvupOk").onclick = () => { el.remove(); if (!$("farmView").hidden) { drawFarm(); farmHud(); } };
   }
 
+  // 습관 완료 창(2026-12-14 동찬): 수확하면 "습관 완료!" → 같은 습관으로 새 씨앗을 심을지 물어봄
+  function habitDone(t, e) {
+    const el = document.createElement("div"); el.className = "lvup"; el.setAttribute("role", "dialog"); el.setAttribute("aria-label", "습관 완료");
+    el.innerHTML = `<div class="lvup-card"><div class="lvup-burst">🎉</div><b>습관 완료!</b><p>"${esc(t.goal)}"<br>${e.days}일 동안 해냈어요. 재화 +${HARVEST_DECOR}</p>
+      <div class="lvup-house"><span class="store-ic">${fruitIconSvg(FRUITS[e.fi])}</span><span><small>${e.fruit} 나무는 농장으로 옮겨요</small>같은 습관으로 새 씨앗을 심을까요?</span></div>
+      <button class="fh-btn" id="hdSame">네, 같은 습관으로 심기</button>
+      <button class="fh-btn ghost" id="hdOther">다른 습관 심기</button>
+      <button class="fh-btn ghost" id="hdLater">나중에</button></div>`;
+    document.body.appendChild(el); requestAnimationFrame(() => el.classList.add("on"));
+    const done = () => { el.remove(); ui.taps = 0; shownGrowth = null; ui.adding = false; render(); showLevelUp(); };
+    el.querySelector("#hdSame").onclick = () => { G.sowNew(); const err = G.plant(t.goal, t.fruit ?? 0); done(); toast(err || `${e.fruit} 씨앗을 다시 심었어요. 오늘부터 하루 한 번!`); };
+    el.querySelector("#hdOther").onclick = () => { G.sowNew(); done(); if (canAddHabit()) openPlant(); };
+    el.querySelector("#hdLater").onclick = () => { done(); toast("나무는 정원에 그대로 있어요. '새로 씨앗 뿌리기'로 언제든 심을 수 있어요"); };
+  }
   // 과일 창고 보관함 창(2026-12-08 동찬): 동물이 모아 온 열매(S.bag) 목록
   const bagTotal = () => FRUITS.reduce((a, _, i) => a + (S.bag[i] || 0), 0);
   function openStore() {
@@ -1575,8 +1589,8 @@ body:has(#farmView:not([hidden])) .toast { background: #fff8ea; color: #5b4030; 
     on("harvest", () => {
       const fr = FRUITS[S.tree.fruit ?? 0];
       burst(W / 2, fxY(0), 44, ["#ffd23f", "#ffffff", fr.c]);
-      const e = G.harvest(); if (e) toast(`${e.fruit} 수확! 도감에 기록하고 재화 ${HARVEST_DECOR}을 받았어요.`); showLevelUp();
-      ui.preset = PRESETS[0][0]; render();
+      const t = S.tree, e = G.harvest(); ui.preset = PRESETS[0][0]; render();
+      if (e) habitDone(t, e); else showLevelUp();
     });
   }
 
@@ -2658,7 +2672,12 @@ body:has(#farmView:not([hidden])) .toast { background: #fff8ea; color: #5b4030; 
     const g = sc.g; g.clearRect(0, 0, sc.Wd, sc.Hv); g.drawImage(sc.bgC, 0, 0, sc.Wd, sc.Hv);
     const s = ANIMAL_H / 200;
     FARM.pets = pets.map(p => { const [x, y] = yardXY(p.u, p.v); return { p, x, y }; });
-    const petDraws = FARM.pets.map(({ p, x, y }) => ({ y, f: () => { petBody(p, x, y); if (p.carry != null) { const k = sc.yard.sAt(y); drawFruitAt(g, p.carry, x, y - (p.ck ? 34 : 50) * k + Math.sin(now / 160) * 1.5, 20 * k); } } })); // 나르는 열매는 머리 위에
+    const petDraws = FARM.pets.map(({ p, x, y }) => ({ y, f: () => { petBody(p, x, y); if (p.carry != null) carryBubble(p, x, y); } })); // 나르는 열매는 머리 위 말풍선으로(2026-12-14 동찬)
+    function carryBubble(p, x, y) { const k = sc.yard.sAt(y), by = y - (p.ck ? 52 : 70) * k + Math.sin(now / 300) * 1.5, r = 15 * k;
+      g.save(); g.fillStyle = "#fff"; g.strokeStyle = "#5b4030"; g.lineWidth = 1.6; g.lineJoin = "round";
+      g.beginPath(); g.roundRect(x - r, by - r, r * 2, r * 2, 9 * k); g.moveTo(x - 4 * k, by + r); g.lineTo(x, by + r + 7 * k); g.lineTo(x + 4 * k, by + r); g.fill(); g.stroke();
+      g.fillStyle = "#fff"; g.fillRect(x - 3.2 * k, by + r - 1.5, 6.4 * k, 2.5); g.restore();
+      drawFruitAt(g, p.carry, x, by, 22 * k); }
     function petBody(p, x, y) { const k = sc.yard.sAt(y); if (p.rb) return drawRabbit(g, p, x, y, k, now); if (p.sh) return drawSheep(g, p, x, y, k, now); if (p.ck) return drawChick(g, p, x, y, k, now); if (p.pg) return drawPig(g, p, x, y, k, now); if (p.sq) return drawSquirrel(g, p, x, y, k, now);
       const moving = p.wait <= 0, hop = moving ? Math.abs(Math.sin(p.phase)) * 5 : 0, squish = moving ? 1 - Math.abs(Math.sin(p.phase)) * .04 : 1 + Math.sin(now / 600 + p.phase) * .015;
       g.fillStyle = "rgba(40,60,20,.2)"; g.beginPath(); g.ellipse(x, y, (17 - hop) * k, 5 * k, 0, 0, 7); g.fill();
