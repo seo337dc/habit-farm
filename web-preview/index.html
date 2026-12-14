@@ -429,6 +429,22 @@ body.on-farm .app { display: none; }
 .shop-item small { font-size: 11.5px; color: var(--muted); line-height: 1.35; }
 .shop-item button { margin-top: 4px; font-size: 13.5px; padding: 8px; border-radius: 12px; }
 .shop-item.locked .lock-pic { position: relative; }
+/* 상점 카드 모양 고정(2026-12-14 동찬): 이름·설명 1줄(…), 버튼은 카드 맨 아래 → 같은 줄 카드의 버튼 높이가 같음 */
+.shop-item { cursor: pointer; min-width: 0; }
+.shop-item b, .shop-item small { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.shop-item button { margin-top: auto !important; }
+.shop-item .lock-pic, .shop-item .deco-pic { position: relative; }
+.pic-tag { position: absolute; left: 6px; top: 6px; font-size: 10.5px; padding: 2px 7px; border-radius: 999px; background: #5b8f3a; color: #fff; }
+.shop-detail { position: absolute; inset: 0; background: rgba(60,40,25,.35); display: grid; place-items: center; padding: 18px; z-index: 5; border-radius: inherit; }
+.sd-card { position: relative; width: 100%; max-width: 340px; max-height: 100%; overflow-y: auto; background: #fff8ea; border: 2px solid #5b4030; border-radius: 18px; padding: 14px; display: flex; flex-direction: column; gap: 6px; box-sizing: border-box; color: #5b4030; }
+.sd-card img, .sd-card .deco-pic { width: 100%; aspect-ratio: 260 / 190; border-radius: 12px; background: linear-gradient(#bfe6f6, #fdf1cf); object-fit: contain; padding: 4px; box-sizing: border-box; }
+.sd-card .deco-pic { font-size: 70px; }
+.sd-card.locked img { filter: grayscale(.85) brightness(1.05); opacity: .6; }
+.sd-card h3 { margin: 4px 0 0; font-family: var(--font-display); font-weight: 400; font-size: 20px; }
+.sd-card p { margin: 0; font-size: 13.5px; line-height: 1.5; }
+.sd-card .sd-meta { font-size: 12px; color: #8a7360; }
+.sd-card > button:last-child { margin-top: 6px; font-size: 15px; padding: 11px; border-radius: 12px; }
+.sd-close { position: absolute; right: 10px; top: 10px; z-index: 1; background: #fff8ea; color: #5b4030; border: 2px solid #5b4030; border-radius: 999px; padding: 4px 11px; font-family: var(--font-display); font-size: 13px; }
 .shop-tabs button { font: inherit; font-size: 13px; padding: 5px 12px; border-radius: 999px; cursor: pointer; }
 .farm-view .shop-tabs button { background: #f3e2c0; color: #5b4030; border: 1.5px solid #5b4030; font-family: var(--font-display); font-weight: 400; }
 .farm-view .shop-tabs button.off { background: transparent; color: #a08670; border-color: #d9c6a6; }
@@ -446,9 +462,9 @@ body.on-farm .app { display: none; }
 .farm-view .shop-item { background: #f6efe0; border: 2px solid #e4d3b4; }
 .farm-view .shop-item.on { border-color: #6fa64a; }
 .farm-view .shop-item b { color: #5b4030; } .farm-view .shop-item small, .farm-view .shop .note { color: #7a6252; }
-.farm-view .shop-item button, .farm-view .shop-item button.buy, .fh-btn { font-family: var(--font-display); font-weight: 400; background: linear-gradient(#93c36a, #6fa64a); border: 2px solid #3f6a2a; box-shadow: 0 2px 0 #3f6a2a; color: #fff; -webkit-text-stroke: 2.5px #3f6a2a; paint-order: stroke fill; }
-.farm-view .shop-item button:disabled { background: #e4d3b4; border-color: #b9a07e; box-shadow: none; color: #7a6252; -webkit-text-stroke: 0; }
-.farm-view .shop-item button.use { background: linear-gradient(#ffd77a, #f0b443); border-color: #8a5a00; box-shadow: 0 2px 0 #8a5a00; -webkit-text-stroke: 2.5px #8a5a00; }
+.farm-view .shop-item button, .farm-view .shop-item button.buy, .farm-view .sd-card > button:last-child, .fh-btn { font-family: var(--font-display); font-weight: 400; background: linear-gradient(#93c36a, #6fa64a); border: 2px solid #3f6a2a; box-shadow: 0 2px 0 #3f6a2a; color: #fff; -webkit-text-stroke: 2.5px #3f6a2a; paint-order: stroke fill; }
+.farm-view .shop-item button:disabled, .farm-view .sd-card > button:last-child:disabled { background: #e4d3b4; border-color: #b9a07e; box-shadow: none; color: #7a6252; -webkit-text-stroke: 0; }
+.farm-view .shop-item button.use, .farm-view .sd-card > button.use { background: linear-gradient(#ffd77a, #f0b443); border-color: #8a5a00; box-shadow: 0 2px 0 #8a5a00; -webkit-text-stroke: 2.5px #8a5a00; }
 .farm-view #shopCoin { border-color: #d9c6a6; color: #7a6252; }
 body:has(#farmView:not([hidden])) .toast { background: #fff8ea; color: #5b4030; border: 2px solid #5b4030; box-shadow: 0 3px 0 rgb(91 64 48 / .25); font-family: var(--font-display); font-weight: 400; font-size: 15px; bottom: calc(150px + env(safe-area-inset-bottom, 0px)); white-space: nowrap; }
 .fh-btn { display: block; width: 100%; height: 48px; border-radius: 14px; font-size: 19px; }
@@ -2867,18 +2883,22 @@ body:has(#farmView:not([hidden])) .toast { background: #fff8ea; color: #5b4030; 
     const top = document.querySelector("#shop .shop-body")?.scrollTop || 0; // 다시 그려도 스크롤 위치 유지
     $("shop").innerHTML = `<div class="shop-head"><h2>상점</h2><span class="farm-coin" style="padding:6px 12px;border-radius:999px">재화 ${S.decor}</span><button id="closeShop">닫기</button></div>
       <div class="shop-tabs"><button class="${shopTab === "house" ? "" : "off"}" data-tab="house">집</button><button class="${shopTab === "deco" ? "" : "off"}" data-tab="deco">꾸미기</button><span class="off">동물 간식 (준비 중)</span></div>
-      <div class="shop-body">${shopTab === "deco" ? decoShop() : `<div class="shop-list">${ALL_HOUSES.map(h => { const own = S.houses.includes(h.id), on = S.house === h.id, opened = h.locked && S.unlocked.includes(h.id);
-        if (h.locked && !opened) return `<div class="shop-item locked"><div class="lock-pic"><img src="${h.url}" alt=""><span class="lock-badge" aria-hidden="true">🔒</span></div><b>${h.n}</b><small>${h.d}</small><button disabled>🔒 레벨이 오르면 열려요</button></div>`;
-        return `<div class="shop-item ${on ? "on" : ""}"><img src="${h.url}" alt=""><b>${h.n}${opened && !own ? `<span class="new">레벨로 열림</span>` : ""}</b><small>${h.d}</small>${on ? `<button disabled>농장에 있어요</button>` : own ? `<button class="use" data-use="${h.id}">이 집으로 바꾸기</button>` : `<button class="buy" data-buy="${h.id}" ${S.decor < h.price ? "disabled" : ""}>재화 ${h.price}${S.decor < h.price ? " · 부족해요" : "로 사기"}</button>`}</div>`; }).join("")}</div>`}
+      <div class="shop-body">${shopTab === "deco" ? decoShop() : `<div class="shop-list">${ALL_HOUSES.map(h => { const st = houseState(h);
+        return `<div class="shop-item ${st.on ? "on" : ""} ${st.lockedNow ? "locked" : ""}" data-detail="house:${h.id}" role="button" tabindex="0" aria-label="${h.n} 자세히 보기"><div class="lock-pic"><img src="${h.url}" alt="">${st.lockedNow ? `<span class="lock-badge" aria-hidden="true">🔒</span>` : ""}${st.opened && !st.own ? `<span class="pic-tag">레벨로 열림</span>` : ""}</div><b>${h.n}</b><small>${h.d}</small>${houseBtn(h)}</div>`; }).join("")}</div>`}
+      ${shopDetail ? detailHtml() : ""}
       ${testing() ? `<button class="btn-line" id="shopCoin" style="width:100%;margin-top:12px">테스트: 재화 +500</button>` : ""}<p class="note" style="margin:8px 2px 0">${shopTab === "deco" ? "가격·그림은 임시예요(그림은 제미나이로 새로 만들 예정). 산 꾸미기는 농장 빈 곳에 놓이고, 아래 \"배치\"로 옮길 수 있어요." : "가격은 임시예요. 산 집은 언제든 바꿔 세울 수 있어요. 🔒 집은 밭 하나(6그루)를 다 채워 레벨이 오를 때마다 하나씩 열려요."}</p></div>`;
     $("shop").querySelector(".shop-body").scrollTop = top;
     on("closeShop", closeShop);
     document.querySelectorAll("[data-tab]").forEach(b => b.onclick = () => { if (shopTab === b.dataset.tab) return; shopTab = b.dataset.tab; renderShop(); $("shop").querySelector(".shop-body").scrollTop = 0; });
-    document.querySelectorAll("[data-deco]").forEach(b => b.onclick = () => buyDeco(b.dataset.deco));
+    document.querySelectorAll("[data-deco]").forEach(b => b.onclick = e => { e.stopPropagation(); shopDetail = null; buyDeco(b.dataset.deco); });
+    document.querySelectorAll("[data-detail]").forEach(c => { const open = () => { shopDetail = c.dataset.detail; renderShop(); };
+      c.onclick = e => { if (!e.target.closest("button")) open(); }; c.onkeydown = e => { if ((e.key === "Enter" || e.key === " ") && e.target === c) { e.preventDefault(); open(); } }; });
+    on("sdClose", () => { shopDetail = null; renderShop(); });
+    const sd = $("shop").querySelector(".shop-detail"); if (sd) sd.onclick = e => { if (e.target === sd) { shopDetail = null; renderShop(); } };
     on("shopCoin", () => { S.decor += 500; save(); renderShop(); farmHud(); });
-    document.querySelectorAll("[data-buy]").forEach(b => b.onclick = () => { const h = ALL_HOUSES.find(q => q.id === b.dataset.buy); if (S.decor < h.price) return;
+    document.querySelectorAll("[data-buy]").forEach(b => b.onclick = e => { e.stopPropagation(); shopDetail = null; const h = ALL_HOUSES.find(q => q.id === b.dataset.buy); if (S.decor < h.price) return;
       S.decor -= h.price; S.houses.push(h.id); S.house = h.id; save(); log(`${h.n} 구입 (재화 -${h.price})`); toast(`${h.n}을(를) 농장에 세웠어요`); renderShop(); farmHud(); });
-    document.querySelectorAll("[data-use]").forEach(b => b.onclick = () => { S.house = b.dataset.use; save(); toast(`${ALL_HOUSES.find(q => q.id === S.house).n}(으)로 바꿨어요`); renderShop(); });
+    document.querySelectorAll("[data-use]").forEach(b => b.onclick = e => { e.stopPropagation(); shopDetail = null; S.house = b.dataset.use; save(); toast(`${ALL_HOUSES.find(q => q.id === S.house).n}(으)로 바꿨어요`); renderShop(); });
   }
   function openFarm() {
     peek = null;
@@ -2904,12 +2924,31 @@ body:has(#farmView:not([hidden])) .toast { background: #fff8ea; color: #5b4030; 
     $("fhPlant").classList.toggle("full", !canAddHabit());
   }
   let shopTimer = 0, shopTab = "house";
+  // 상점 카드(2026-12-14 동찬: 글 길이 때문에 카드·버튼이 제각각) → 카드는 그림·이름 1줄·설명 1줄·버튼(맨 아래 고정)만,
+  // 카드를 누르면 자세히 보기 창(큰 그림·전체 설명·사기 버튼). 집·꾸미기 같은 틀
+  let shopDetail = null; // "house:<id>" | "deco:<id>"
+  const houseState = h => { const own = S.houses.includes(h.id), on = S.house === h.id, opened = h.locked && S.unlocked.includes(h.id); return { own, on, opened, lockedNow: h.locked && !opened }; };
+  function houseBtn(h) { const st = houseState(h), poor = S.decor < h.price;
+    if (st.lockedNow) return `<button disabled>🔒 레벨이 오르면 열려요</button>`;
+    return st.on ? `<button disabled>농장에 있어요</button>` : st.own ? `<button class="use" data-use="${h.id}">이 집으로 바꾸기</button>`
+      : `<button class="buy" data-buy="${h.id}" ${poor ? "disabled" : ""}>재화 ${h.price}${poor ? " · 부족해요" : "로 사기"}</button>`; }
+  function decoBtn(q) { const poor = S.decor < q.price; return `<button class="buy" data-deco="${q.id}" ${poor ? "disabled" : ""}>재화 ${q.price}${poor ? " · 부족해요" : "로 사기"}</button>`; }
+  function detailHtml() {
+    const [kind, id] = shopDetail.split(":");
+    if (kind === "house") { const h = ALL_HOUSES.find(x => x.id === id), st = houseState(h); if (!h) return "";
+      return `<div class="shop-detail" role="dialog" aria-label="${h.n}"><div class="sd-card ${st.lockedNow ? "locked" : ""}"><button class="sd-close" id="sdClose" aria-label="닫기">닫기</button>
+        <div class="lock-pic"><img src="${h.url}" alt="">${st.lockedNow ? `<span class="lock-badge" aria-hidden="true">🔒</span>` : ""}</div><h3>${h.n}</h3><p>${h.d}</p>
+        <p class="sd-meta">${st.lockedNow ? "밭 하나(6그루)를 다 채워 레벨이 오르면 열려요" : st.on ? "지금 농장에 세운 집이에요" : st.own ? "가지고 있는 집이에요 · 언제든 바꿔 세울 수 있어요" : `가격 재화 ${h.price} · 가진 재화 ${S.decor}`}</p>${houseBtn(h)}</div></div>`; }
+    const q = DECOR.find(x => x.id === id); if (!q) return ""; const have = S.deco.filter(d => d.id === q.id).length;
+    return `<div class="shop-detail" role="dialog" aria-label="${q.n}"><div class="sd-card"><button class="sd-close" id="sdClose" aria-label="닫기">닫기</button>
+      <div class="deco-pic" aria-hidden="true">${q.e}<span>임시 그림</span></div><h3>${q.n}</h3><p>${q.d}</p>
+      <p class="sd-meta">${(DECOR_CATS.find(c => c[0] === q.cat) || [, ""])[1]} · 크기 ${q.size[0]}×${q.size[1]}칸${have ? ` · ${have}개 있음` : ""}<br>가격 재화 ${q.price} · 가진 재화 ${S.decor}</p>${decoBtn(q)}</div></div>`;
+  }
   // 꾸미기 탭: 종류별 목록(임시 그림 = 이모지). 같은 것을 여러 개 살 수 있음
   function decoShop() {
     return DECOR_CATS.map(([cat, name]) => `<h3 class="shop-cat">${name}</h3><div class="shop-list">${DECOR.filter(q => q.cat === cat).map(q => {
-      const have = S.deco.filter(d => d.id === q.id).length, poor = S.decor < q.price;
-      return `<div class="shop-item deco"><div class="deco-pic" aria-hidden="true">${q.e}<span>임시 그림</span></div><b>${q.n}${have ? `<span class="new">${have}개 있음</span>` : ""}</b><small>${q.d}</small>
-        <button class="buy" data-deco="${q.id}" ${poor ? "disabled" : ""}>재화 ${q.price}${poor ? " · 부족해요" : "로 사기"}</button></div>`; }).join("")}</div>`).join("");
+      const have = S.deco.filter(d => d.id === q.id).length;
+      return `<div class="shop-item deco" data-detail="deco:${q.id}" role="button" tabindex="0" aria-label="${q.n} 자세히 보기"><div class="deco-pic" aria-hidden="true">${q.e}<span>임시 그림</span>${have ? `<span class="pic-tag">${have}개 있음</span>` : ""}</div><b>${q.n}</b><small>${q.d}</small>${decoBtn(q)}</div>`; }).join("")}</div>`).join("");
   }
   // 사면 농장의 빈 곳(우물 앞쪽부터 가까운 곳)에 놓고, 상점을 닫아 그 자리를 보여 줌
   function buyDeco(id) {
@@ -2925,7 +2964,7 @@ body:has(#farmView:not([hidden])) .toast { background: #fff8ea; color: #5b4030; 
   }
   function openShop() { const el = $("shop"); clearTimeout(shopTimer); renderShop(); el.hidden = false;
     el.getBoundingClientRect(); el.classList.add("open"); } // 한 번 그린 뒤 open → 아래에서 슬라이드
-  function closeShop() { const el = $("shop"); el.classList.remove("open"); clearTimeout(shopTimer); shopTimer = setTimeout(() => { el.hidden = true; }, 360); }
+  function closeShop() { shopDetail = null; const el = $("shop"); el.classList.remove("open"); clearTimeout(shopTimer); shopTimer = setTimeout(() => { el.hidden = true; }, 360); }
   $("openShop").onclick = openShop;
   // "키우는 습관 n/5"를 누르면 정원과 같은 "나의 습관" 팝업 → 고르면 그 나무의 정원으로(2026-12-09 동찬)
   $("fhHabits").onclick = () => { if (!S.trees.length) { toast("아직 키우는 습관이 없어요. 씨앗을 심어 보세요!"); return; } ui.menu = true; render(); };
