@@ -1884,15 +1884,15 @@ body:has(#farmView:not([hidden])) .toast { background: #fff8ea; color: #5b4030; 
     const kG = GROUND, kP = plantTop; GROUND = SPRITE_GROUND;
     const keep = ctx, ks = curStyle, kc = treeCache; ctx = c.getContext("2d"); ctx.setTransform(2, 0, 0, 2, 0, 0);
     curStyle = styleOf(t); treeCache = { seed: null };
-    const tt = full ? { ...t, stage: 4, harvested: true } : rg >= FARM_FRUIT_MAX ? { ...t, stage: 4, harvested: null } : t; // 다 차면 수확 가능 그림
+    const tt = full ? { ...t, stage: 4, harvested: true } : t; // 열매가 다 차도 수확 후 나무 + 열매 아이콘 3개까지만(2026-12-14 동찬: 나무 하나에 과일 3개까지만)
     if (g < 1) drawSeed(g); else if (g < 2) drawSprout(g, w); else drawTree(tt, g, w);
     ctx = keep; curStyle = ks; treeCache = kc; GROUND = kG; plantTop = kP;
     const d = c.getContext("2d").getImageData(0, 0, c.width, c.height).data;
     let top = c.height, l = c.width, r = 0;
     for (let y = 0; y < c.height; y += 2) for (let x = 0; x < c.width; x += 2) if (d[(y * c.width + x) * 4 + 3] > 20) { if (y < top) top = y; if (x < l) l = x; if (x > r) r = x; }
-    if (rg > 0 && rg < FARM_FRUIT_MAX) { // 1~2개: 수확 후 나무 잎 위에 열매를 하나씩 (자리는 나무 크기 비율로 고정)
+    if (rg > 0) { // 1~3개: 수확 후 나무 잎 위에 열매를 하나씩 (자리는 나무 크기 비율로 고정)
       const keep2 = ctx; ctx = c.getContext("2d"); ctx.setTransform(1, 0, 0, 1, 0, 0); const h = (SPRITE_GROUND - 6) * 2 - top, wd = r - l;
-      [[.36, .3], [.64, .38]].slice(0, rg).forEach(([fx, fy]) => fruit(l + wd * fx, top + h * fy, Math.max(22, wd * .07), FRUITS[t.fruit ?? 0], 0));
+      [[.36, .3], [.64, .38], [.5, .52]].slice(0, rg).forEach(([fx, fy]) => fruit(l + wd * fx, top + h * fy, Math.max(22, wd * .07), FRUITS[t.fruit ?? 0], 0));
       ctx = keep2; }
     return spriteCache[k] = { c, top, l, r, bx: 360, by: (SPRITE_GROUND - 6) * 2 };
   }
