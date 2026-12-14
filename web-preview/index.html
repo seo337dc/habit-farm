@@ -392,6 +392,14 @@ body.on-farm .app { display: none; }
 .fh-round .lbl { margin-top: -7px; font-size: 14px; color: #fff; -webkit-text-stroke: 3px #5b4030; paint-order: stroke fill; }
 .fh-plant { left: 0; right: 0; margin: 0 auto; bottom: calc(14px + env(safe-area-inset-bottom, 0px)); width: 160px; /* 가운데 맞춤을 transform으로 하면 누를 때(button:active translateY) 덮어써져서 옆으로 튐 */ height: 44px; border-radius: 14px; background: linear-gradient(#93c36a, #6fa64a); border: 2px solid #3f6a2a; box-shadow: 0 3px 0 #3f6a2a; color: #fff; font-size: 18px; -webkit-text-stroke: 3px #3f6a2a; paint-order: stroke fill; }
 .fh-plant.full { filter: grayscale(.6); opacity: .85; }
+/* 배치 모드(2026-12-14): 아래 버튼 대신 배치 바, 캔버스는 손가락으로 직접 끌기(스크롤도 직접 처리) */
+.fh-editbar { left: 12px; right: 12px; bottom: calc(14px + env(safe-area-inset-bottom, 0px)); padding: 10px 12px 12px; background: #fff8ea; border: 2px solid #5b4030; border-radius: 14px; box-shadow: 0 3px 0 rgb(91 64 48 / .25); text-align: center; pointer-events: auto; }
+.fh-editbar[hidden] { display: none; }
+.fh-editbar p { margin: 0 0 8px; color: #5b4030; font-family: var(--font-display); font-size: 15px; }
+.fh-editbar div { display: flex; gap: 8px; }
+.fh-editbar div .fh-btn { flex: 1; margin: 0; height: 42px; padding: 0 6px; font-size: 15px; }
+.farm-view.editing .fh-actions, .farm-view.editing .fh-plant, .farm-view.editing .fh-friend { display: none; }
+.farm-view.editing .farm-scroll canvas { touch-action: none; }
 .farm-view .shop { z-index: 6; }
 .farm-coin { background: #fff1c9 !important; color: #8a5a00 !important; font-size: 13px; }
 .farm-scroll { flex: 1; overflow: auto; overscroll-behavior: contain; -webkit-overflow-scrolling: touch; scrollbar-width: none; }
@@ -566,8 +574,11 @@ body:has(#farmView:not([hidden])) .toast { background: #fff8ea; color: #5b4030; 
   <div class="fhud fh-actions">
     <button class="fh-round" id="fhMine"><span class="disc"><svg viewBox="0 0 40 40" width="40" height="40" aria-hidden="true"><ellipse cx="20" cy="33" rx="14" ry="4.5" fill="#a9754a" stroke="#5b4030" stroke-width="1.6"/><path d="M19 33 C19 27 18.5 23 18 20 M20.5 33 C21 27 21.5 24 22 21" stroke="#5b4030" stroke-width="2.6" fill="none" stroke-linecap="round"/><path d="M8 18 C6 10 14 4 20 6 C26 3 35 9 32 17 C35 23 27 27 21 24 C15 28 6 25 8 18 Z" fill="#8dbb4f" stroke="#5b4030" stroke-width="1.8" stroke-linejoin="round"/><path d="M13 14 C16 11 19 11 21 12" stroke="#b9dc84" stroke-width="2" fill="none" stroke-linecap="round"/><circle cx="14" cy="19" r="2.3" fill="#e2483d" stroke="#5b4030" stroke-width="1"/><circle cx="25" cy="14" r="2.3" fill="#e2483d" stroke="#5b4030" stroke-width="1"/><circle cx="27" cy="21" r="2.3" fill="#e2483d" stroke="#5b4030" stroke-width="1"/></svg></span><span class="lbl">정원</span></button>
     <button class="fh-round" id="openShop"><span class="disc"><svg width="40" height="40" viewBox="0 0 40 40" aria-hidden="true"><path d="M10 12 C8 22 8 30 11 34 H29 C32 30 32 22 30 12 Z" fill="#f0c45a" stroke="#5b4030" stroke-width="1.8" stroke-linejoin="round"/><path d="M9 12 H31 L28 7 H12 Z" fill="#e2a93e" stroke="#5b4030" stroke-width="1.8" stroke-linejoin="round"/><ellipse cx="17" cy="24" rx="3" ry="4.5" fill="#8a5a36" transform="rotate(-25 17 24)"/><ellipse cx="23.5" cy="24" rx="3" ry="4.5" fill="#8a5a36" transform="rotate(25 23.5 24)"/><path d="M20 15 v5" stroke="#6f9a3e" stroke-width="1.8" stroke-linecap="round"/></svg></span><span class="lbl">상점</span></button>
+    <button class="fh-round" id="fhEdit"><span class="disc"><svg width="40" height="40" viewBox="0 0 40 40" aria-hidden="true"><path d="M20 6 L33 13.5 L20 21 L7 13.5 Z" fill="#a9c27a" stroke="#5b4030" stroke-width="1.8" stroke-linejoin="round"/><path d="M20 21 L20 34 M20 34 L16 30 M20 34 L24 30 M7 22 L33 22 M7 22 L11 19 M7 22 L11 25 M33 22 L29 19 M33 22 L29 25" stroke="#5b4030" stroke-width="2.2" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg></span><span class="lbl">배치</span></button>
   </div>
   <button class="fhud fh-plant" id="fhPlant">씨앗 심기</button>
+  <div class="fhud fh-editbar" id="fhEditBar" hidden><p>밭이나 건물을 끌어서 옮겨요</p>
+    <div><button class="fh-btn ghost" id="fhEditReset">처음 배치로</button><button class="fh-btn ghost" id="fhEditCancel">취소</button><button class="fh-btn" id="fhEditDone">완료</button></div></div>
   <div class="shop" id="shop" hidden role="dialog" aria-label="상점"></div>
 </div>
 <div id="overlayRoot"></div>
@@ -806,6 +817,8 @@ body:has(#farmView:not([hidden])) .toast { background: #fff8ea; color: #5b4030; 
       // 문구를 바꾸면 습관 종류(목표+열매)가 바뀜 → 새 종류가 늘어나는데 이미 다 찼으면 막음 (C# EditGoalText와 같음)
       const keys = new Set([...S.farm, ...S.trees].map(x => x === t ? hKey(goal, t.fruit) : hKey(x.goal, x.fruit)));
       if (keys.size > habitKinds() && keys.size > habitKindLimit()) return `새 습관은 레벨이 오르면 더 등록할 수 있어요(${habitKinds()}/${habitKindLimit()}). 예전에 등록한 문구로는 바꿀 수 있어요.`;
+      const oldK = `${t.goal}|${t.fruit ?? 0}#0`, alone = ![...S.farm, ...S.trees].some(x => x !== t && x.goal === t.goal && (x.fruit ?? 0) === (t.fruit ?? 0));
+      if (S.layout && alone && S.layout.obj[oldK]) { const nk = `${goal.trim()}|${t.fruit ?? 0}#0`; if (!S.layout.obj[nk]) S.layout.obj[nk] = S.layout.obj[oldK]; delete S.layout.obj[oldK]; } // 배치한 밭 자리 유지
       t.goal = goal.trim(); log(`목표 문구 수정: ${goal.trim()}`); return null;
     },
     achieve() {
@@ -1875,7 +1888,7 @@ body:has(#farmView:not([hidden])) .toast { background: #fff8ea; color: #5b4030; 
   const ISO = { TW: 64, TH: 32, OX: 195, OY: 150, ink: "#5b4030", grass: "#a9c27a", grass2: "#b4cb85", dirt: "#9b6b46", wood: "#c8925e", woodLt: "#deb07c", woodDk: "#a8744a", path: "#e6c58c", pathEdge: "#d2a96e" };
   const isoP = (x, y) => [ISO.OX + (x - y) * ISO.TW / 2, ISO.OY + (x + y) * ISO.TH / 2];
   const isoZ = (x0, y0, w = 3, h = 3) => ({ x0, y0, x1: x0 + w, y1: y0 + h });
-  let ISO_WELL = isoZ(8, 5.5); const ISO_HOUSE = isoZ(3.4, -1.5, 5, 4), ISO_STORE = isoZ(-1.6, 1.2, 3.4, 3.2); // ISO_STORE = 과일 창고(집 왼쪽 앞) // 우물, 집 자리 (동물이 피해 감). 우물은 첫 밭이 커지면 오른쪽 아래로 비켜남
+  let ISO_WELL = isoZ(8, 5.5), ISO_HOUSE = isoZ(3.4, -1.5, 5, 4), ISO_STORE = isoZ(-1.6, 1.2, 3.4, 3.2), ISO_MAIL = isoZ(0, 0, 1.2, 1.2); // ISO_STORE = 과일 창고(집 왼쪽 앞) // 우물, 집 자리 (동물이 피해 감). 우물은 첫 밭이 커지면 오른쪽 아래로 비켜남
   const ISO_SIDE = 160; // 화면 양옆으로 더 넓은 땅 (좌우로 밀어 봄)
   // 밭 자리 i번째: 첫 칸은 왼쪽 위, 그다음은 오솔길 오른쪽으로 오른쪽·왼쪽 번갈아 아래로 (격자 중심을 s=x+y, d=x-y로 정함)
   function isoSlot(i) {
@@ -1905,6 +1918,39 @@ body:has(#farmView:not([hidden])) .toast { background: #fff8ea; color: #5b4030; 
       cur[side] = sc + L + 3; cur[-side] = Math.max(cur[-side], sc - L + 2.5);
       const cx = (sc + d) / 2, cy = (sc - d) / 2; return isoZ(cx - Lx / 2, cy - Ly / 2, Lx, Ly); });
   }
+  // ───────── 배치(2026-12-14 동찬): 밭·건물 위치를 사용자가 옮김 ─────────
+  // S.layout = null → 자동 배치(예전 그대로). 한 번 옮기면 { path, obj: { id: [x0, y0] } } (격자 좌표, 위 꼭짓점).
+  // id: 밭 = "목표|열매#몇째 밭", 새 습관 빈 밭 = "new", 건물 = "well" | "house" | "store" | "mail".
+  // 크기는 저장하지 않음(밭은 나무 수로 커짐). 밭이 커져서 옆과 겹치면 가까운 빈 자리로 알아서 옮김.
+  const LAYOUT_GAP = .5, LAYOUT_STEP = .5;
+  const BUILD_SIZE = { well: [3, 3], house: [5, 4], store: [3.4, 3.2], mail: [1.2, 1.2] };
+  const zSize = (it) => it.empty ? [3, 3] : [plotSize(it.trees.length), plotDepth(it.trees.length)];
+  const zOverlap = (a, b, gap = LAYOUT_GAP) => a.x0 < b.x1 + gap && b.x0 < a.x1 + gap && a.y0 < b.y1 + gap && b.y0 < a.y1 + gap;
+  const zInBounds = z => z.x0 + z.y0 >= -3 && z.x1 - z.y0 < 40 && z.y1 - z.x0 < 40;
+  function nearFree(z, taken) { // z 근처에서 아무것과도 안 겹치는 자리(0.5칸씩 넓혀 가며 찾음)
+    const w = z.x1 - z.x0, h = z.y1 - z.y0, ok = q => zInBounds(q) && !taken.some(t => zOverlap(q, t));
+    for (let r = 0; r <= 30; r++) for (let dx = -r; dx <= r; dx++) for (let dy = -r; dy <= r; dy++) {
+      if (Math.max(Math.abs(dx), Math.abs(dy)) !== r) continue;
+      const q = isoZ(z.x0 + dx * LAYOUT_STEP, z.y0 + dy * LAYOUT_STEP, w, h); if (ok(q)) return q; }
+    return z;
+  }
+  // 저장된 배치를 자동 배치 위에 덮음. keep = 배치 모드(겹쳐도 그대로 둠, 놓을 때 검사)
+  function applyLayout(L, items, zones, keep) {
+    const moved = []; const taken = [];
+    const B = { well: ISO_WELL, house: ISO_HOUSE, store: ISO_STORE, mail: ISO_MAIL };
+    for (const id in B) { const [w, h] = BUILD_SIZE[id], p = L.obj[id]; if (p) B[id] = isoZ(p[0], p[1], w, h); else L.obj[id] = [B[id].x0, B[id].y0]; taken.push(B[id]); }
+    ISO_WELL = B.well; ISO_HOUSE = B.house; ISO_STORE = B.store; ISO_MAIL = B.mail;
+    const at = (i, p) => { const [w, h] = zSize(items[i]); zones[i] = isoZ(p[0], p[1], w, h); };
+    items.forEach((it, i) => { if (!it.empty && L.obj[it.id]) at(i, L.obj[it.id]); });
+    items.forEach((it, i) => { if (it.empty || L.obj[it.id] || !L.obj.new) return; at(i, L.obj.new); delete L.obj.new; it.fromNew = true; }); // 새로 생긴 밭은 "새 습관 밭" 자리에
+    items.forEach((it, i) => { if (it.empty && L.obj.new) at(i, L.obj.new); });
+    const order = items.map((it, i) => i).sort((a, b) => (!!items[a].empty - !!items[b].empty) || (!L.obj[items[a].id]) - (!L.obj[items[b].id])); // 자리 있던 밭 먼저, 빈 밭은 맨 끝
+    order.forEach(i => { const it = items[i], had = !!L.obj[it.id];
+      if (!keep && (taken.some(t => zOverlap(zones[i], t)) || !zInBounds(zones[i]))) { zones[i] = nearFree(zones[i], taken); if (had && !it.empty) moved.push(it); }
+      taken.push(zones[i]); L.obj[it.id] = [zones[i].x0, zones[i].y0]; });
+    if (!keep) for (const id in L.obj) if (id.includes("#") && !items.some(it => it.id === id)) delete L.obj[id]; // 없어진 밭 자리 정리
+    return moved;
+  }
   function drawFarm() {
     const sc = $("farmScroll"), c = $("farmCanvas");
     const Hv = sc.clientHeight, Wv = sc.clientWidth;
@@ -1915,11 +1961,21 @@ body:has(#farmView:not([hidden])) .toast { background: #fff8ea; color: #5b4030; 
     const zones = farmZones(items);
     const wdx = Math.max(0, zones[0].x1 - 6.5); ISO_WELL = isoZ(8 + wdx, 5.5); // 첫 밭이 커진 만큼 우물을 비켜 세움
     zones.forEach((z, i) => { if (i) { z.x0 += wdx; z.x1 += wdx; } }); // 오솔길과 다음 밭들도 같이 비켜남
+    ISO_HOUSE = isoZ(3.4, -1.5, 5, 4); ISO_STORE = isoZ(-1.6, 1.2, 3.4, 3.2); ISO_MAIL = isoZ(zones[0].x1 + .5, zones[0].y1 + .8, 1.2, 1.2); // 자동 자리(우편함 = 첫 밭 앞 오른쪽)
+    items.forEach(it => it.id = it.empty ? "new" : `${it.key}#${it.part}`);
+    let pathX = 13.6 + wdx;
+    const ED = FARM.edit, L = ED ? ED.L : S.layout;
+    if (L) { const before = JSON.stringify(L), moved = applyLayout(L, items, zones, !!ED); pathX = L.path ?? pathX;
+      if (!ED && JSON.stringify(L) !== before) { save(); if (moved.length) toast("밭이 커져서 가까운 빈 자리로 옮겼어요"); } }
+    FARM.cur = { path: pathX, obj: Object.fromEntries([...items.map((it, i) => [it.id, [zones[i].x0, zones[i].y0]]), ["well", [ISO_WELL.x0, ISO_WELL.y0]], ["house", [ISO_HOUSE.x0, ISO_HOUSE.y0]], ["store", [ISO_STORE.x0, ISO_STORE.y0]], ["mail", [ISO_MAIL.x0, ISO_MAIL.y0]]]) };
+    FARM.items = items; FARM.zones = zones;
     // 맵 폭: 가장 바깥 밭(+우물·집)까지 보이도록 자동으로 넓힘. 기본은 화면 + 양옆 ISO_SIDE, 밭이 커지면 양옆을 똑같이 늘림(가운데 유지)
-    const reach = Math.max(...[...zones, ISO_WELL, ISO_HOUSE, ISO_STORE].map(z => Math.max(z.y1 - z.x0, z.x1 - z.y0))) * ISO.TW / 2 + 70;
-    const side = FARM.side = Math.ceil(Math.max(ISO_SIDE, reach - Wv / 2)), Wd = Wv + side * 2;
-    const lastY = Math.max(...zones.map(z => isoP(z.x1, z.y1)[1]));
-    const WH = Math.max(Hv, lastY + 190); // 맨 아래 밭 + 아래 버튼 자리
+    const reach = Math.max(...[...zones, ISO_WELL, ISO_HOUSE, ISO_STORE, ISO_MAIL].map(z => Math.max(z.y1 - z.x0, z.x1 - z.y0))) * ISO.TW / 2 + 70;
+    let side = Math.ceil(Math.max(ISO_SIDE, reach - Wv / 2));
+    const lastY = Math.max(...[...zones, ISO_WELL, ISO_HOUSE, ISO_STORE, ISO_MAIL].map(z => isoP(z.x1, z.y1)[1]));
+    let WH = Math.max(Hv, lastY + 190); // 맨 아래 밭 + 아래 버튼 자리
+    if (ED) { ED.side = Math.max(ED.side || 0, side + 240); ED.WH = Math.max(ED.WH || 0, WH + 360); side = ED.side; WH = ED.WH; } // 배치 모드: 옮길 땅을 넉넉히, 끄는 동안 크기 고정
+    FARM.side = side; const Wd = Wv + side * 2;
     ISO.OX = Wd / 2;
     const dpr = Math.min(2, devicePixelRatio || 1);
     c.style.width = Wd + "px"; c.style.height = WH + "px"; c.width = Math.round(Wd * dpr); c.height = Math.round(WH * dpr);
@@ -1936,8 +1992,11 @@ body:has(#farmView:not([hidden])) .toast { background: #fff8ea; color: #5b4030; 
       g.fillStyle = "rgba(255,255,230,.07)"; g.beginPath(); [isoP(x, y), isoP(x + 2, y), isoP(x + 2, y + 2), isoP(x, y + 2)].forEach(([a, b], i) => i ? g.lineTo(a, b) : g.moveTo(a, b)); g.fill(); }
     g.strokeStyle = "rgba(80,110,40,.45)"; g.lineWidth = 1.2; g.lineCap = "round";
     for (let i = 0; i < WH / 6; i++) { const x = R() * Wd, y = 20 + R() * (WH - 30); g.beginPath(); g.moveTo(x - 3, y); g.lineTo(x - 4, y - 5); g.moveTo(x, y); g.lineTo(x, y - 7); g.moveTo(x + 3, y); g.lineTo(x + 4, y - 5); g.stroke(); }
+    if (ED) { g.strokeStyle = "rgba(255,255,240,.32)"; g.lineWidth = 1; g.beginPath(); // 배치 모드: 칸 격자
+      for (let k = -40; k <= 70; k++) { const a = isoP(k, -40), b = isoP(k, 70), c2 = isoP(-40, k), d2 = isoP(70, k); g.moveTo(a[0], a[1]); g.lineTo(b[0], b[1]); g.moveTo(c2[0], c2[1]); g.lineTo(d2[0], d2[1]); }
+      g.stroke(); }
     // 오솔길 (x ≈ 13.6 줄기, 화면 오른쪽 위 → 왼쪽 아래로 부드럽게 굽음)
-    const PATH = []; for (let y = -6; y <= 40; y += .5) PATH.push(isoP(13.6 + wdx + .6 * Math.sin(y * .35), y));
+    const PATH = []; for (let y = -6; y <= 40; y += .5) PATH.push(isoP(pathX + .6 * Math.sin(y * .35), y));
     const pathLine = (w, col) => { g.strokeStyle = col; g.lineWidth = w; g.lineJoin = g.lineCap = "round"; g.beginPath(); PATH.forEach(([a, b], i) => i ? g.lineTo(a, b) : g.moveTo(a, b)); g.stroke(); };
     pathLine(52, C.ink); pathLine(49, C.pathEdge); pathLine(42, C.path);
     for (let i = 0; i < 40; i++) { const [a, b] = PATH[Math.floor(R() * PATH.length)]; g.fillStyle = "rgba(160,120,70,.35)"; g.beginPath(); g.ellipse(a + (R() - .5) * 30, b + (R() - .5) * 14, 2.2, 1.3, 0, 0, 7); g.fill(); }
@@ -2020,9 +2079,9 @@ body:has(#farmView:not([hidden])) .toast { background: #fff8ea; color: #5b4030; 
       }
     });
     // 우물 (앞 왼쪽이 트인 울타리 안)
-    { const [x, y] = isoP(9.6 + wdx, 7.1); add(y, () => { shadow(x, y - 2, 34, 11, .22); const k = .06; if (WELL_IMG.complete) g.drawImage(WELL_IMG, x - (WELL_BASE[0] - WELL_VB[0]) * k, y + 3 - (WELL_BASE[1] - WELL_VB[1]) * k, WELL_VB[2] * k, WELL_VB[3] * k); }); }
+    { const [x, y] = isoP(ISO_WELL.x0 + 1.6, ISO_WELL.y0 + 1.6); add(y, () => { shadow(x, y - 2, 34, 11, .22); const k = .06; if (WELL_IMG.complete) g.drawImage(WELL_IMG, x - (WELL_BASE[0] - WELL_VB[0]) * k, y + 3 - (WELL_BASE[1] - WELL_VB[1]) * k, WELL_VB[2] * k, WELL_VB[3] * k); }); }
     // 집 (우물 위쪽 뒤) — 상점에서 고른 집. 풍차 날개는 매 프레임 돌아감
-    { const [x, y] = isoP(5.3, 1.7); add(y, () => { shadow(x + 10, y - 2, 70 * BUILDING_GROW, 16 * BUILDING_GROW, .2); drawHouse(g, x, y, performance.now()); }); } // 2026-12-08 동찬: 창고 자리 때문에 오른쪽으로
+    { const [x, y] = isoP(ISO_HOUSE.x0 + 1.9, ISO_HOUSE.y0 + 3.2); add(y, () => { shadow(x + 10, y - 2, 70 * BUILDING_GROW, 16 * BUILDING_GROW, .2); drawHouse(g, x, y, performance.now()); }); } // 2026-12-08 동찬: 창고 자리 때문에 오른쪽으로
     // 과일 창고(2026-12-08 동찬): 제미나이 창고 그림(docs/references/fruit-storehouse-gemini.png, 배경만 투명하게 줄인 webp) + "과일 창고" 팻말. 누르면 보관함 창
     { const [x, y] = isoP(ISO_STORE.x1 - .3, ISO_STORE.y1 - .2), w = 140 * BUILDING_GROW, h = w * 388 / 420;
       FARM.store = { l: x - w * .52, r: x + w * .48, t: y - h * .9, b: y + 8 };
@@ -2035,11 +2094,11 @@ body:has(#farmView:not([hidden])) .toast { background: #fff8ea; color: #5b4030; 
         if (bagTotal() > (S.bagSeen || 0)) { g.fillStyle = "#e2483d"; g.strokeStyle = "#fff8ea"; g.lineWidth = 2; g.beginPath(); g.arc(sx + 31, sy - 46, 6, 0, 7); g.fill(); g.stroke(); } }); // 새 열매가 들어오면 빨간 점(창고를 열면 사라짐)
       FARM.storeSign = { l: sx - 34, r: sx + 34, t: sy - 47, b: sy }; }
     // 우편함 (첫 밭 옆 오솔길 쪽)
-    { const [x, y] = isoP(zones[0].x1 + 1.1, zones[0].y1 + 1.4); add(y, () => { shadow(x + 3, y + 1, 14, 4.5);
+    { const [x, y] = isoP(ISO_MAIL.x0 + .6, ISO_MAIL.y0 + .6); add(y, () => { shadow(x + 3, y + 1, 14, 4.5);
       if (MAIL_IMG.complete && MAIL_IMG.naturalWidth) g.drawImage(MAIL_IMG, x - (MAIL_BASE[0] - MAIL_VB[0]) * MAIL_K, y - (MAIL_BASE[1] - MAIL_VB[1]) * MAIL_K, MAIL_VB[2] * MAIL_K, MAIL_VB[3] * MAIL_K); }); }
 
     // 둥근 나무·덤불·꽃: 화면 가장자리에, 밭·구역과 겹치지 않는 곳만
-    const busy = [...zones, ISO_WELL, ISO_HOUSE, ISO_STORE].map(z => { const p = corners(z); return { l: p[3][0] - 30, r: p[1][0] + 30, t: p[0][1] - 40, b: p[2][1] + 30 }; });
+    const busy = [...zones, ISO_WELL, ISO_HOUSE, ISO_STORE, ISO_MAIL].map(z => { const p = corners(z); return { l: p[3][0] - 30, r: p[1][0] + 30, t: p[0][1] - 40, b: p[2][1] + 30 }; });
     const free = (x, y) => !busy.some(b => x > b.l && x < b.r && y > b.t && y < b.b);
     const canopy = (x, y, blobs, col, dk) => { g.strokeStyle = C.ink; g.lineWidth = 3; blobs.forEach(([a, b, r]) => { g.beginPath(); g.arc(x + a, y + b, r, 0, 7); g.stroke(); });
       g.fillStyle = col; blobs.forEach(([a, b, r]) => { g.beginPath(); g.arc(x + a, y + b, r, 0, 7); g.fill(); });
@@ -2063,7 +2122,7 @@ body:has(#farmView:not([hidden])) .toast { background: #fff8ea; color: #5b4030; 
 
     g = c.getContext("2d"); g.setTransform(dpr, 0, 0, dpr, 0, 0);
     // 동물이 돌아다닐 수 있는 땅: 화면(월드) 안 + 밭·우물·집 구역 밖 (격자 좌표, 조금 넓혀서 피함)
-    const blocks = [...zones, ISO_WELL, ISO_HOUSE, ISO_STORE].map(z => isoZ(z.x0 - .5, z.y0 - .5, z.x1 - z.x0 + 1, z.y1 - z.y0 + 1));
+    const blocks = [...zones, ISO_WELL, ISO_HOUSE, ISO_STORE, ISO_MAIL].map(z => isoZ(z.x0 - .5, z.y0 - .5, z.x1 - z.x0 + 1, z.y1 - z.y0 + 1));
     const scene = FARM.scene = { g, bgC, Wd, Hv: WH, draws, tags, yard: { sAt: () => 1, blocks, minX: 30, maxX: Wd - 30, minY: ISO.OY + 60, maxY: WH - 150 } };
     // 말풍선 (나무 이름표): 시안처럼 흰 말풍선 + 갈색 외곽선 + 꼬리
     // 평소엔 밭 위에 작은 표시만, 밭을 누르면 말풍선이 3초 동안 뜸(2026-12-08 동찬: 말풍선이 화면을 너무 가림)
@@ -2104,7 +2163,15 @@ body:has(#farmView:not([hidden])) .toast { background: #fff8ea; color: #5b4030; 
       }
       g.restore();
     }); };
-    initAnimals(); farmFrame(performance.now());
+    // 배치 모드: 옮길 수 있는 것 목록(누르는 영역 = 바닥 마름모 + 위로 그림 높이)
+    FARM.objs = [...items.map((it, i) => ({ id: it.id, z: zones[i], h: it.empty ? 50 : 120, n: it.empty ? "새 습관 밭" : `${it.trees[0].t.goal} 밭` })),
+      { id: "house", z: ISO_HOUSE, h: 200, n: "집" }, { id: "store", z: ISO_STORE, h: 140, n: "과일 창고" }, { id: "well", z: ISO_WELL, h: 110, n: "우물" }, { id: "mail", z: ISO_MAIL, h: 70, n: "우체통" }];
+    scene.drawEdit = () => { if (!FARM.edit) return; const dr = FARM.edit.drag;
+      FARM.objs.forEach(o => { const p = corners(o.z), on = dr && dr.id === o.id;
+        g.save(); g.beginPath(); p.forEach(([a, b], i) => i ? g.lineTo(a, b) : g.moveTo(a, b)); g.closePath();
+        if (on) { g.fillStyle = FARM.edit.bad ? "rgba(226,72,61,.38)" : "rgba(111,190,80,.38)"; g.fill(); }
+        g.setLineDash(on ? [] : [7, 5]); g.lineWidth = on ? 3 : 2; g.strokeStyle = on ? (FARM.edit.bad ? "#e2483d" : "#4f9a45") : "rgba(255,253,246,.95)"; g.stroke(); g.restore(); }); };
+    if (!FARM.edit) initAnimals(); farmFrame(performance.now());
     return {};
   }
   // ───────── 농장 동물 (테스트: 5마리를 모두 풀어 둠) ─────────
@@ -2584,7 +2651,7 @@ body:has(#farmView:not([hidden])) .toast { background: #fff8ea; color: #5b4030; 
     } }));
     [...sc.draws, ...petDraws].sort((a, b) => a.y - b.y).forEach(d => d.f());
     if (isNight()) farmNight(g, sc, now);
-    sc.drawTags();
+    if (FARM.edit) sc.drawEdit(); else sc.drawTags();
     if (!$("farmView").hidden && !reduce) farmRaf = requestAnimationFrame(farmFrame);
   }
   // 농장 밤: 전체를 푸르스름하게 어둡게 + 하늘에 달·별
@@ -2745,9 +2812,62 @@ body:has(#farmView:not([hidden])) .toast { background: #fff8ea; color: #5b4030; 
     el.onclick = e => { if (e.target === el) close(); };
   }
   $("fhPlant").onclick = plantFromFarm;
+  // ───────── 배치 모드(2026-12-14 동찬): 밭·건물을 끌어서 옮기기 ─────────
+  // 0.5칸씩 딱딱 맞춰 움직이고, 다른 것과 겹치면 빨갛게 → 놓으면 원래 자리로. "완료"를 눌러야 저장(S.layout).
+  function redrawKeep() { const sc = $("farmScroll"), before = FARM.side; drawFarm(); sc.scrollLeft += FARM.side - before; } // 맵 폭이 바뀌어도 보던 곳 그대로
+  function setEditing(on) { $("farmView").classList.toggle("editing", on); $("fhEditBar").hidden = !on; FARM.openTag = null; }
+  function startEdit() { if (FARM.edit) return; FARM.edit = { L: S.layout ? JSON.parse(JSON.stringify(S.layout)) : null }; setEditing(true); redrawKeep(); }
+  function endEdit(keep) { if (!FARM.edit) return; const L = FARM.edit.L;
+    if (keep) { S.layout = L; save(); toast(L ? "배치를 저장했어요" : "처음 배치로 돌아갔어요"); }
+    FARM.edit = null; setEditing(false); redrawKeep(); }
+  $("fhEdit").onclick = startEdit;
+  $("fhEditDone").onclick = () => endEdit(true);
+  $("fhEditCancel").onclick = () => endEdit(false);
+  $("fhEditReset").onclick = () => { if (!FARM.edit) return; FARM.edit.L = null; redrawKeep(); toast("처음 배치로 돌려놨어요. 완료를 누르면 저장돼요"); };
+  const editHit = (x, y) => { // 앞(아래)에 있는 것부터
+    const inDia = (z) => { const [u, v] = toGrid(x, y); return u > z.x0 && u < z.x1 && v > z.y0 && v < z.y1; };
+    return [...(FARM.objs || [])].sort((a, b) => isoP(b.z.x1, b.z.y1)[1] - isoP(a.z.x1, a.z.y1)[1]).find(o => { if (inDia(o.z)) return true;
+      const l = isoP(o.z.x0, o.z.y1)[0], r = isoP(o.z.x1, o.z.y0)[0], top = isoP(o.z.x0, o.z.y0)[1], bot = isoP(o.z.x1, o.z.y1)[1];
+      return x > l + 10 && x < r - 10 && y > top - o.h && y < (top + bot) / 2; }) || null;
+  };
+  const editOk = (id, z) => zInBounds(z) && !(FARM.objs || []).some(o => o.id !== id && zOverlap(z, o.z));
+  $("farmCanvas").addEventListener("pointerdown", e => {
+    if (!FARM.edit) return; e.stopPropagation(); e.preventDefault();
+    const c = $("farmCanvas"), r = c.getBoundingClientRect(), x = e.clientX - r.left, y = e.clientY - r.top, o = editHit(x, y);
+    try { c.setPointerCapture(e.pointerId); } catch {}
+    if (!o) { FARM.edit.pan = { x: e.clientX, y: e.clientY, left: fsc.scrollLeft, top: fsc.scrollTop }; return; } // 빈 땅 → 화면 밀기
+    if (!FARM.edit.L) FARM.edit.L = JSON.parse(JSON.stringify(FARM.cur)); // 처음 옮길 때 지금 자리를 그대로 굳힘
+    const from = FARM.edit.L.obj[o.id] || [o.z.x0, o.z.y0];
+    FARM.edit.drag = { id: o.id, x: e.clientX, y: e.clientY, sl: fsc.scrollLeft, st: fsc.scrollTop, from: [...from], at: [...from], n: o.n };
+    FARM.edit.bad = false; farmFrame(performance.now());
+  });
+  $("farmCanvas").addEventListener("pointermove", e => {
+    const ED = FARM.edit; if (!ED) return;
+    if (ED.pan) { fsc.scrollLeft = ED.pan.left - (e.clientX - ED.pan.x); fsc.scrollTop = ED.pan.top - (e.clientY - ED.pan.y); return; }
+    const d = ED.drag; if (!d) return;
+    // 손가락이 화면 끝에 가까우면 그쪽으로 조금씩 밀어 줌
+    const vr = fsc.getBoundingClientRect(), edge = 36;
+    if (e.clientX < vr.left + edge) fsc.scrollLeft -= 8; else if (e.clientX > vr.right - edge) fsc.scrollLeft += 8;
+    if (e.clientY < vr.top + edge + 60) fsc.scrollTop -= 8; else if (e.clientY > vr.bottom - edge - 110) fsc.scrollTop += 8;
+    const dx = e.clientX - d.x + fsc.scrollLeft - d.sl, dy = e.clientY - d.y + fsc.scrollTop - d.st;
+    const a = dx / (ISO.TW / 2), b = dy / (ISO.TH / 2), snap = v => Math.round(v / LAYOUT_STEP) * LAYOUT_STEP;
+    const at = [d.from[0] + snap((a + b) / 2), d.from[1] + snap((b - a) / 2)];
+    if (at[0] === d.at[0] && at[1] === d.at[1]) return;
+    const o = FARM.objs.find(q => q.id === d.id), w = o.z.x1 - o.z.x0, h = o.z.y1 - o.z.y0, z = isoZ(at[0], at[1], w, h);
+    const [lx] = isoP(z.x0, z.y1), [rx] = isoP(z.x1, z.y0), by = isoP(z.x1, z.y1)[1], sc = FARM.scene;
+    if (lx < 12 || rx > sc.Wd - 12 || by > sc.Hv - 40) return; // 땅 밖으로는 안 나감
+    d.at = at; ED.L.obj[d.id] = at; if (d.id === "new") ED.L.obj.new = at;
+    ED.bad = !editOk(d.id, z); drawFarm();
+  });
+  const editUp = () => { const ED = FARM.edit; if (!ED) return; ED.pan = null; const d = ED.drag; if (!d) return; ED.drag = null;
+    if (ED.bad) { ED.L.obj[d.id] = d.from; toast("다른 것과 겹쳐서 원래 자리로 돌아갔어요"); }
+    ED.bad = false; drawFarm(); };
+  $("farmCanvas").addEventListener("pointerup", editUp);
+  $("farmCanvas").addEventListener("pointercancel", editUp);
   addEventListener("popstate", () => { if (!$("farmView").hidden) closeFarm(true); });
   function closeFarm(fromBack) {
     if (fromBack !== true) { try { if (history.state?.farm) { history.back(); return; } } catch {} } // 뒤로가기로 닫아 기록도 정리 → popstate에서 다시 불림
+    if (FARM.edit) { FARM.edit = null; setEditing(false); }
     document.body.classList.remove("on-farm"); clearTimeout(shopTimer); $("shop").classList.remove("open"); $("shop").hidden = true; cancelAnimationFrame(farmRaf); farmLast = 0; $("farmView").hidden = true; document.body.style.overflow = ""; render(); }
   // 좌우 이동: 손가락(기본 스크롤) + 마우스 끌기 + 마우스 휠 + 화살표 버튼
   const fsc = $("farmScroll");
@@ -2760,6 +2880,7 @@ body:has(#farmView:not([hidden])) .toast { background: #fff8ea; color: #5b4030; 
   $("farmLeft").onclick = () => fsc.scrollBy({ left: -FARM.DX * 1.5, behavior: reduce ? "auto" : "smooth" });
   $("farmRight").onclick = () => fsc.scrollBy({ left: FARM.DX * 1.5, behavior: reduce ? "auto" : "smooth" });
   $("farmCanvas").onclick = e => {
+    if (FARM.edit) return; // 배치 모드에선 누르기 대신 끌기
     const r = $("farmCanvas").getBoundingClientRect(), x = e.clientX - r.left, y = e.clientY - r.top;
     if (dragged) { dragged = false; return; } // 끌어서 옮긴 거면 누른 걸로 안 봄
     const pet = (FARM.pets || []).find(q => Math.abs(x - q.x) < 24 && y > q.y - ANIMAL_H && y < q.y + 6);
