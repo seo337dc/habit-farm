@@ -2794,7 +2794,7 @@ body:has(#farmView:not([hidden])) .toast { background: #fff8ea; color: #5b4030; 
   function openFarm() {
     peek = null;
     $("farmView").hidden = false; document.body.style.overflow = "hidden"; document.body.classList.add("on-farm"); $("devPanel").hidden = true;
-    try { if (!history.state?.farm) history.pushState({ farm: 1 }, ""); } catch {} // 휴대폰 뒤로가기 = 정원으로
+    try { if (!IN_FRAME && !history.state?.farm) history.pushState({ farm: 1 }, ""); } catch {} // 휴대폰 뒤로가기 = 습관 화면으로(미리보기 아티팩트처럼 다른 화면 안에 들어 있으면 안 씀)
     farmHud(); FARM.openedAt = performance.now();
     drawFarm(); const sc = $("farmScroll");
     sc.scrollTop = 0; sc.scrollLeft = FARM.side; // 맨 위, 좌우 가운데부터
@@ -2912,8 +2912,10 @@ body:has(#farmView:not([hidden])) .toast { background: #fff8ea; color: #5b4030; 
   $("farmCanvas").addEventListener("pointerup", editUp);
   $("farmCanvas").addEventListener("pointercancel", editUp);
   addEventListener("popstate", () => { if (!$("farmView").hidden) closeFarm(true); });
+  // 다른 화면(아티팩트 미리보기 틀) 안에서는 history.back()이 바깥 화면에 먹히거나 아무 일도 안 일어나서 농장이 안 닫혔음(2026-12-14 동찬: "습관" 버튼이 안 눌림)
+  var IN_FRAME = (() => { try { return window.top !== window; } catch { return true; } })();
   function closeFarm(fromBack) {
-    if (fromBack !== true) { try { if (history.state?.farm) { history.back(); return; } } catch {} } // 뒤로가기로 닫아 기록도 정리 → popstate에서 다시 불림
+    if (fromBack !== true && !IN_FRAME) { try { if (history.state?.farm) { history.back(); setTimeout(() => { if (!$("farmView").hidden) closeFarm(true); }, 400); return; } } catch {} } // 뒤로가기로 닫아 기록도 정리 → popstate에서 다시 불림. 안 불리면 0.4초 뒤 직접 닫음
     if (FARM.edit) { FARM.edit = null; setEditing(false); }
     document.body.classList.remove("on-farm"); clearTimeout(shopTimer); $("shop").classList.remove("open"); $("shop").hidden = true; cancelAnimationFrame(farmRaf); farmLast = 0; $("farmView").hidden = true; document.body.style.overflow = ""; render(); }
   // 좌우 이동: 손가락(기본 스크롤) + 마우스 끌기 + 마우스 휠 + 화살표 버튼
